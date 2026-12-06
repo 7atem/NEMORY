@@ -1087,7 +1087,7 @@ struct CollectionsListView: View {
                                             .font(.headline.weight(.semibold))
                                     }
 
-                                    Text("\(collection.itemCount) item\(collection.itemCount == 1 ? "" : "s")")
+                                    Text("\(Int(collection.itemCount)) items")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
@@ -1305,7 +1305,7 @@ struct ItemCollectionsSheet: View {
                                         Text(collection.name)
                                             .font(.headline)
                                             .foregroundStyle(.primary)
-                                        Text("\(collection.itemCount) item\(collection.itemCount == 1 ? "" : "s")")
+                                        Text("\(Int(collection.itemCount)) items")
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }

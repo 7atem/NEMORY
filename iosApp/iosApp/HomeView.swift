@@ -238,7 +238,9 @@ struct HomeView: View {
                                 HStack(spacing: 5) {
                                     Image(systemName: "checklist")
                                         .font(.caption2)
-                                    Text("\(reminders.syncedCount > 0 ? "\(reminders.syncedCount) Synced" : "Reminders Ready")")
+                                    (reminders.syncedCount > 0
+                                        ? Text("\(reminders.syncedCount) Synced")
+                                        : Text("Reminders Ready"))
                                         .font(.caption2.weight(.medium))
                                 }
                                 .padding(.horizontal, 8)
@@ -274,7 +276,7 @@ struct HomeView: View {
                         } label: {
                             DashboardHubCard(
                                 title: "Vault",
-                                subtitle: "\(items.count) item\(items.count == 1 ? "" : "s")",
+                                subtitle: "\(items.count) items",
                                 systemImage: "archivebox.fill",
                                 gradient: [Color.blue, Color.cyan]
                             )
@@ -287,7 +289,7 @@ struct HomeView: View {
                         } label: {
                             DashboardHubCard(
                                 title: "Collections",
-                                subtitle: "\(collections.count) folder\(collections.count == 1 ? "" : "s")",
+                                subtitle: "\(collections.count) folders",
                                 systemImage: "folder.fill",
                                 gradient: [Color.indigo, Color.purple]
                             )
@@ -952,8 +954,9 @@ struct HomeView: View {
 // MARK: - Subviews
 
 private struct DashboardHubCard: View {
-    let title: String
-    let subtitle: String
+    // LocalizedStringKey so literal arguments are looked up in Localizable.xcstrings.
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     let systemImage: String
     let gradient: [Color]
 
@@ -1022,9 +1025,9 @@ private struct RecentItemCard: View {
 }
 
 private struct CapabilityRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let icon: String
-    let subtitle: String
+    let subtitle: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 14) {

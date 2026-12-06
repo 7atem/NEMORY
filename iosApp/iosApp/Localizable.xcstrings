@@ -51,6 +51,16 @@
         }
       }
     },
+    "%lld Synced": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت المزامنة: %lld"
+          }
+        }
+      }
+    },
     "%lld Tracked": {
       "localizations": {
         "ar": {
@@ -77,6 +87,272 @@
           "stringUnit": {
             "state": "translated",
             "value": "الأيام المتبقية: %lld"
+          }
+        }
+      }
+    },
+    "%lld expiring soon": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنتهي قريبًا: %lld"
+          }
+        }
+      }
+    },
+    "%lld folders": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld folder"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld folders"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد مجلدات"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "مجلد واحد"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "مجلدان"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مجلدات"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مجلدًا"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مجلد"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر واحد"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items flagged for review": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item flagged for review"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items flagged for review"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر بحاجة إلى المراجعة"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر واحد بحاجة إلى المراجعة"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران بحاجة إلى المراجعة"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر بحاجة إلى المراجعة"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا بحاجة إلى المراجعة"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر بحاجة إلى المراجعة"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld new items in the last day": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new item in the last day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new items in the last day"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر جديدة خلال آخر يوم"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر جديد واحد خلال آخر يوم"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران جديدان خلال آخر يوم"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر جديدة خلال آخر يوم"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا جديدًا خلال آخر يوم"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر جديد خلال آخر يوم"
+                }
+              }
+            }
           }
         }
       }
@@ -463,6 +739,16 @@
         }
       }
     },
+    "Arabic & English dynamic localization": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توطين ديناميكي بالعربية والإنجليزية"
+          }
+        }
+      }
+    },
     "Archive": {
       "localizations": {
         "ar": {
@@ -662,6 +948,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "دفعات الملفات، ومسح ألبوم الكاميرا، والحزم الجاهزة"
+          }
+        }
+      }
+    },
+    "Bilingual Engine": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محرك ثنائي اللغة"
+          }
+        }
+      }
+    },
+    "Biometric & Decoy Auth": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المصادقة الحيوية ووضع التمويه"
           }
         }
       }
@@ -1082,6 +1388,16 @@
         }
       }
     },
+    "Daily digest": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموجز اليومي"
+          }
+        }
+      }
+    },
     "Date": {
       "localizations": {
         "ar": {
@@ -1158,6 +1474,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "حذف"
+          }
+        }
+      }
+    },
+    "Delete \"%@\"? Items inside stay in the vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف \"%@\"؟ تبقى العناصر الموجودة داخلها في الخزنة."
           }
         }
       }
@@ -1691,6 +2017,16 @@
         }
       }
     },
+    "Face ID and duress isolation": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID وعزل حالات الإكراه"
+          }
+        }
+      }
+    },
     "Fetch Reminders": {
       "localizations": {
         "ar": {
@@ -1807,6 +2143,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "رحلة قصيرة"
+          }
+        }
+      }
+    },
+    "Good afternoon": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طاب يومك"
+          }
+        }
+      }
+    },
+    "Good evening": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مساء الخير"
+          }
+        }
+      }
+    },
+    "Good morning": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صباح الخير"
+          }
+        }
+      }
+    },
+    "Good night": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصبح على خير"
           }
         }
       }
@@ -2864,6 +3240,16 @@
         }
       }
     },
+    "Physics-tuned feedback profiles": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنماط اهتزاز مضبوطة فيزيائيًا"
+          }
+        }
+      }
+    },
     "Pinned": {
       "localizations": {
         "ar": {
@@ -2940,6 +3326,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "العدسة الأساسية"
+          }
+        }
+      }
+    },
+    "Private Notifications": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إشعارات خاصة"
+          }
+        }
+      }
+    },
+    "Private lockscreen alerts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنبيهات خاصة على شاشة القفل"
           }
         }
       }
@@ -3060,6 +3466,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "التذكيرات والمنبّهات"
+          }
+        }
+      }
+    },
+    "Reminders Ready": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التذكيرات جاهزة"
           }
         }
       }
@@ -3674,6 +4090,16 @@
         }
       }
     },
+    "Tactile Haptics Engine": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محرك الاهتزاز اللمسي"
+          }
+        }
+      }
+    },
     "Take Photo": {
       "localizations": {
         "ar": {
@@ -4026,6 +4452,34 @@
     },
     "XEA-904810294": {
       "shouldTranslate": false
+    },
+    "Your vault is quiet — %lld items total, nothing urgent.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Your vault is quiet — %lld item total, nothing urgent."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Your vault is quiet — %lld items total, nothing urgent."
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خزنتك هادئة — إجمالي العناصر: %lld، ولا شيء عاجل."
+          }
+        }
+      }
     },
     "Zero active FDA recalls found matching your medications • Batch purity clear": {
       "localizations": {

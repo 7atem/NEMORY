@@ -131,9 +131,11 @@ minimum) to 11pt. iOS is bilingual (en, ar): SwiftUI string literals are looked 
 `InfoPlist.xcstrings`; add the Arabic for any new user-facing literal there.
 Interpolated literals use the key SwiftUI generates (`String` -> `%@`, `Int` -> `%lld`,
 literal `%` -> `%%`); translations must keep the same placeholders and types (use
-positional `%1$@` to reorder). Still English-only: strings that build English plurals
-inline (`item\(n == 1 ? "" : "s")` — needs plural variations) or format numbers with
-`String(format:)`, and non-literal `String` values.
+positional `%1$@` to reorder). Counts use catalog plural variations (English
+one/other; Arabic zero/one/two/few/many/other) — write `"\(n) items"`, never build
+English plurals inline. Wrap Kotlin-bridged counts (`Int32`) in `Int(...)` so keys use
+`%lld`. Components that render caller-supplied text take `LocalizedStringKey`; plain
+`String` values in code use `String(localized:)`.
 
 ## Navigation
 
