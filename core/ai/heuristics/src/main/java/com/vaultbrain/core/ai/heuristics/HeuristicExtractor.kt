@@ -16,7 +16,15 @@ import javax.inject.Singleton
  * when ML models are unavailable and as a pre-filter for downstream classifiers.
  */
 @Singleton
-class HeuristicExtractor @Inject constructor() {
+class HeuristicExtractor(
+    /**
+     * Wall-clock source for "is this date still ahead?" decisions (alerts, MRZ century
+     * inference). Injectable so benchmarks and tests run on a pinned clock instead of
+     * silently changing behaviour as real time passes fixture dates.
+     */
+    private val clock: () -> Long
+) {
+    @Inject constructor() : this(System::currentTimeMillis)
 
     fun extract(
         text: String,
@@ -532,7 +540,8 @@ class HeuristicExtractor @Inject constructor() {
                         val gender = match.groupValues[6].replace("<", "")
                         val expRaw = match.groupValues[7]
                         val dobYY = dobRaw.substring(0, 2).toInt()
-                        val currentYY = java.time.LocalDate.now().year % 100
+                        val currentYY = java.time.Instant.ofEpochMilli(clock())
+                            .atZone(java.time.ZoneId.systemDefault()).year % 100
                         val dobYear = if (dobYY > currentYY) "19${dobRaw.substring(0, 2)}" else "20${dobRaw.substring(0, 2)}"
                         val expYear = "20${expRaw.substring(0, 2)}"
                         put("document_number", docNum)
@@ -835,7 +844,7 @@ class HeuristicExtractor @Inject constructor() {
         val parsed = dates.mapNotNull(MetadataValueNormalizer::parseDateToEpochMillis).sorted()
 
 
-        val now = System.currentTimeMillis()
+        val now = clock()
         
         // Find explicitly labeled due dates for invoices
         val dueDateMatch = DUE_DATE_PATTERN.find(text)
