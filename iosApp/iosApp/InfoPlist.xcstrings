@@ -1,0 +1,96 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCalendarsUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتصل نيموري بتقويم Apple لربط أحداث المستندات والرحلات وتواريخ انتهاء الصلاحية."
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم نيموري الكاميرا لالتقاط المستندات والصور وحفظها في خزنتك."
+          }
+        }
+      }
+    },
+    "NSContactsUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يكتشف نيموري جهات الاتصال الإدارية مثل الأطباء وشركات التأمين لربطها بمستنداتك."
+          }
+        }
+      }
+    },
+    "NSFaceIDUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم نيموري Face ID لعرض طبقة المصادقة المشتركة."
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يزامن نيموري مؤشراتك الصحية وقياساتك الطبية في خزنتك الآمنة."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكن لنيموري تسجيل البيانات الصحية وجداول الأدوية بإذنك."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكن لنيموري إرفاق موقعك الحالي بالالتقاطات لتتذكّر أين حدثت."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتيح لك نيموري اختيار صور من مكتبتك لحفظها في خزنتك."
+          }
+        }
+      }
+    },
+    "NSRemindersUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتصل نيموري بتذكيرات Apple لمزامنة المواعيد النهائية وتذكيرات الفواتير وتنبيهات انتهاء الصلاحية."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

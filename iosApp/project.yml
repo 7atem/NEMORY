@@ -1,6 +1,7 @@
 name: iosApp
 options:
   bundleIdPrefix: com.nemory
+  developmentLanguage: en
   deploymentTarget:
     iOS: 17.0
 settings:
@@ -21,6 +22,11 @@ targets:
       path: iosApp/Info.plist
       properties:
         CADisableMinimumFrameDurationOnPhone: true
+        # English and Arabic, matching the Android app; strings live in Localizable.xcstrings.
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - ar
         CFBundleVersion: "11"
         NSFaceIDUsageDescription: "Nemory uses Face ID to demo the shared authentication layer."
         NSCameraUsageDescription: "Nemory uses the camera to capture documents and photos into your vault."
