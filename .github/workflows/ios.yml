@@ -124,14 +124,23 @@ jobs:
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO \
             test 2>&1 | tee iosApp/build/xcodebuild.log
-      - name: Print xcodebuild failures
+      # Full logs are kept in the private "ios-validation-<sha>" artifact below. Only the
+      # error lines go into the job summary; never send build logs to third-party paste sites.
+      - name: Summarize xcodebuild failures
         if: always()
         run: |
-          if [ -f iosApp/build/xcodebuild.log ]; then
-            URL=$(cat iosApp/build/xcodebuild.log | nc termbin.com 9999 || echo "Termbin failed")
-            echo "LOG FILE UPLOADED TO: $URL"
-            echo "::notice title=Logs Uploaded::$URL"
-          fi
+          for log in iosApp/build/xcodebuild-release.log iosApp/build/xcodebuild.log; do
+            [ -f "$log" ] || continue
+            errors=$(grep -E "error:|\*\* (BUILD|TEST) FAILED \*\*|Test Case .* failed" "$log" | head -n 50 || true)
+            if [ -n "$errors" ]; then
+              {
+                echo "### Failures in $(basename "$log")"
+                echo '```'
+                echo "$errors"
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
       - name: Copy UI screenshots to workspace
         if: always()
         run: |
