@@ -194,7 +194,9 @@ class ComplicatedScenariosBenchmarkTest(private val mode: String, private val na
     }
 
     private fun classifyScenario() {
-        val result = HeuristicExtractor().extract(
+        // Same pinned clock as every other scenario; the real clock made date-dependent
+        // fixtures (e.g. a 2026-11-20 flight) fail once that date passed.
+        val result = HeuristicExtractor(clock = { now }).extract(
             text = value("text"),
             visionObjects = items("vision").map { it.jsonPrimitive.content }
         )
