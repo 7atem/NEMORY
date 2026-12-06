@@ -55,7 +55,7 @@ struct ConnectorsHubView: View {
                                     .fill(LinearGradient(colors: [Color.blue, Color.cyan], startPoint: .topLeading, endPoint: .bottomTrailing))
                                     .frame(width: 36, height: 36)
                                 Image(systemName: "airplane.departure")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .scaledFont(size: 16, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
                             VStack(alignment: .leading, spacing: 2) {
@@ -63,7 +63,7 @@ struct ConnectorsHubView: View {
                                     Text("Trip Binders & Gate Pass")
                                         .font(.subheadline.weight(.semibold))
                                     Text("TRAVEL")
-                                        .font(.system(size: 8, weight: .bold))
+                                        .scaledFont(size: 8, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.blue.opacity(0.18), in: Capsule())
@@ -86,7 +86,7 @@ struct ConnectorsHubView: View {
                                     .fill(LinearGradient(colors: [Color.green, Color.mint], startPoint: .topLeading, endPoint: .bottomTrailing))
                                     .frame(width: 36, height: 36)
                                 Image(systemName: "chart.pie.fill")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .scaledFont(size: 16, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
                             VStack(alignment: .leading, spacing: 2) {
@@ -94,7 +94,7 @@ struct ConnectorsHubView: View {
                                     Text("Financial Analytics & Spend")
                                         .font(.subheadline.weight(.semibold))
                                     Text("FINANCE")
-                                        .font(.system(size: 8, weight: .bold))
+                                        .scaledFont(size: 8, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.green.opacity(0.18), in: Capsule())
@@ -117,7 +117,7 @@ struct ConnectorsHubView: View {
                                     .fill(LinearGradient(colors: [Color.red, Color.pink], startPoint: .topLeading, endPoint: .bottomTrailing))
                                     .frame(width: 36, height: 36)
                                 Image(systemName: "heart.text.square.fill")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .scaledFont(size: 16, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
                             VStack(alignment: .leading, spacing: 2) {
@@ -125,7 +125,7 @@ struct ConnectorsHubView: View {
                                     Text("Health & Medical Hub")
                                         .font(.subheadline.weight(.semibold))
                                     Text("HEALTH")
-                                        .font(.system(size: 8, weight: .bold))
+                                        .scaledFont(size: 8, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.red.opacity(0.18), in: Capsule())
@@ -148,7 +148,7 @@ struct ConnectorsHubView: View {
                                     .fill(LinearGradient(colors: [Color.orange, Color(red: 0.95, green: 0.5, blue: 0.15)], startPoint: .topLeading, endPoint: .bottomTrailing))
                                     .frame(width: 36, height: 36)
                                 Image(systemName: "box.truck.fill")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .scaledFont(size: 16, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
                             VStack(alignment: .leading, spacing: 2) {
@@ -156,7 +156,7 @@ struct ConnectorsHubView: View {
                                     Text("Amazon & Package Deliveries")
                                         .font(.subheadline.weight(.semibold))
                                     Text("ARRIVALS")
-                                        .font(.system(size: 8, weight: .bold))
+                                        .scaledFont(size: 8, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.orange.opacity(0.18), in: Capsule())
@@ -186,7 +186,7 @@ struct ConnectorsHubView: View {
                                     .fill(LinearGradient(colors: [Color.purple, Color.indigo], startPoint: .topLeading, endPoint: .bottomTrailing))
                                     .frame(width: 36, height: 36)
                                 Image(systemName: "sparkles.rectangle.stack.fill")
-                                    .font(.system(size: 16, weight: .semibold))
+                                    .scaledFont(size: 16, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
                             VStack(alignment: .leading, spacing: 2) {
@@ -194,7 +194,7 @@ struct ConnectorsHubView: View {
                                     Text("Day-One Ingestion Hub")
                                         .font(.subheadline.weight(.semibold))
                                     Text("ENRICH")
-                                        .font(.system(size: 8, weight: .bold))
+                                        .scaledFont(size: 8, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.purple.opacity(0.18), in: Capsule())
@@ -276,7 +276,7 @@ struct ConnectorsHubView: View {
                                         .font(.subheadline.weight(.semibold))
                                     Spacer()
                                     Text(event.matchedCategory)
-                                        .font(.system(size: 10, weight: .bold))
+                                        .scaledFont(size: 10, weight: .bold)
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
                                         .background(Color.blue.opacity(0.12), in: Capsule())

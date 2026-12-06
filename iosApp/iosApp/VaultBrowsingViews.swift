@@ -74,12 +74,13 @@ struct VaultItemDetailView: View {
                                         showingFullScreenImage = true
                                     } label: {
                                         Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                            .font(.system(size: 13, weight: .bold))
+                                            .scaledFont(size: 13, weight: .bold)
                                             .foregroundStyle(.white)
                                             .padding(8)
                                             .background(.ultraThinMaterial, in: Circle())
                                             .padding(10)
                                     }
+                                    .accessibilityLabel("View image full screen")
                                     .buttonStyle(.plain)
                                 }
 
@@ -95,7 +96,7 @@ struct VaultItemDetailView: View {
                                                     .frame(height: 16)
                                             } else {
                                                 Image(systemName: "sparkles")
-                                                    .font(.system(size: 15, weight: .semibold))
+                                                    .scaledFont(size: 15, weight: .semibold)
                                                     .foregroundStyle(Color.accentColor)
                                             }
                                             Text(isAnalyzingItem ? "Analyzing..." : "Vision AI")
@@ -111,7 +112,7 @@ struct VaultItemDetailView: View {
                                     ShareLink(item: shareSummaryText) {
                                         VStack(spacing: 4) {
                                             Image(systemName: "square.and.arrow.up")
-                                                .font(.system(size: 15, weight: .semibold))
+                                                .scaledFont(size: 15, weight: .semibold)
                                                 .foregroundStyle(Color.accentColor)
                                             Text("Share")
                                                 .font(.caption2.weight(.medium))
@@ -125,7 +126,7 @@ struct VaultItemDetailView: View {
                                     ShareLink(item: SmartRedactionEngine.shared.redactText(shareSummaryText).sanitizedText) {
                                         VStack(spacing: 4) {
                                             Image(systemName: "eye.slash.fill")
-                                                .font(.system(size: 15, weight: .semibold))
+                                                .scaledFont(size: 15, weight: .semibold)
                                                 .foregroundStyle(Color.indigo)
                                             Text("Redact & Share")
                                                 .font(.caption2.weight(.medium))
@@ -146,7 +147,7 @@ struct VaultItemDetailView: View {
                                     } label: {
                                         VStack(spacing: 4) {
                                             Image(systemName: copiedSummary ? "checkmark" : "doc.on.doc")
-                                                .font(.system(size: 15, weight: .semibold))
+                                                .scaledFont(size: 15, weight: .semibold)
                                                 .foregroundStyle(copiedSummary ? .green : Color.accentColor)
                                             Text(copiedSummary ? "Copied" : "Copy")
                                                 .font(.caption2.weight(.medium))
@@ -168,7 +169,7 @@ struct VaultItemDetailView: View {
                                     } label: {
                                         VStack(spacing: 4) {
                                             Image(systemName: "checklist")
-                                                .font(.system(size: 15, weight: .semibold))
+                                                .scaledFont(size: 15, weight: .semibold)
                                                 .foregroundStyle(Color.accentColor)
                                             Text("Reminder")
                                                 .font(.caption2.weight(.medium))
@@ -185,7 +186,7 @@ struct VaultItemDetailView: View {
                                         } label: {
                                             VStack(spacing: 4) {
                                                 Image(systemName: "calendar.badge.plus")
-                                                    .font(.system(size: 15, weight: .semibold))
+                                                    .scaledFont(size: 15, weight: .semibold)
                                                     .foregroundStyle(Color.accentColor)
                                                 Text("Calendar")
                                                     .font(.caption2.weight(.medium))
@@ -204,7 +205,7 @@ struct VaultItemDetailView: View {
                                     } label: {
                                         HStack(spacing: 8) {
                                             Image(systemName: "airplane.departure")
-                                                .font(.system(size: 14, weight: .bold))
+                                                .scaledFont(size: 14, weight: .bold)
                                                 .foregroundStyle(.white)
                                             Text("Boarding Gate Pass")
                                                 .font(.caption.weight(.bold))
@@ -231,10 +232,10 @@ struct VaultItemDetailView: View {
                                     VStack(alignment: .leading, spacing: 6) {
                                         HStack(spacing: 5) {
                                             Image(systemName: "sparkle.magnifyingglass")
-                                                .font(.system(size: 11))
+                                                .scaledFont(size: 11)
                                                 .foregroundStyle(.secondary)
                                             Text("VERIFIED EVIDENCE GROUNDING")
-                                                .font(.system(size: 10, weight: .bold))
+                                                .scaledFont(size: 10, weight: .bold)
                                                 .foregroundStyle(.secondary)
                                         }
 
@@ -249,7 +250,7 @@ struct VaultItemDetailView: View {
                                                     } label: {
                                                         HStack(spacing: 4) {
                                                             Image(systemName: iconForEvidenceKey(field))
-                                                                .font(.system(size: 10))
+                                                                .scaledFont(size: 10)
                                                             Text(field)
                                                                 .font(.caption2.weight(.medium))
                                                         }
@@ -321,11 +322,11 @@ struct VaultItemDetailView: View {
                         if let total = metadataValue(for: "Total Amount") {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("TOTAL CHARGE")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .scaledFont(size: 10, weight: .bold)
                                     .foregroundStyle(.secondary)
                                 HStack(alignment: .firstTextBaseline) {
                                     Text(total)
-                                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                                        .scaledFont(size: 26, weight: .bold, design: .rounded)
                                         .foregroundStyle(Color.accentColor)
                                     Spacer()
                                     if let subtotal = metadataValue(for: "Subtotal") {
@@ -538,6 +539,7 @@ struct VaultItemDetailView: View {
                                                 .foregroundStyle(.secondary)
                                                 .font(.caption)
                                         }
+                                        .accessibilityLabel("Clear search")
                                     }
                                 }
                                 .padding(6)
@@ -656,6 +658,7 @@ struct VaultItemDetailView: View {
                 } label: {
                     Image(systemName: "folder.badge.plus")
                 }
+                .accessibilityLabel("Manage collections")
                 .accessibilityIdentifier("itemManageCollections")
                 .disabled(detail == nil)
             }
@@ -991,6 +994,18 @@ struct FullScreenImageViewer: View {
                                 }
                             }
                         }
+                        // Pinch and double-tap are unavailable to VoiceOver users; expose the
+                        // same zoom through VoiceOver's zoom gesture.
+                        .accessibilityZoomAction { action in
+                            withAnimation(.spring()) {
+                                switch action.direction {
+                                case .zoomIn: scale = min(scale + 1.0, 5.0)
+                                case .zoomOut: scale = max(scale - 1.0, 1.0)
+                                @unknown default: break
+                                }
+                                lastScale = scale
+                            }
+                        }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black.ignoresSafeArea())
@@ -1065,7 +1080,7 @@ struct CollectionsListView: View {
                                     HStack(spacing: 6) {
                                         if collection.isPinned {
                                             Image(systemName: "pin.fill")
-                                                .font(.system(size: 11))
+                                                .scaledFont(size: 11)
                                                 .foregroundStyle(Color.orange)
                                         }
                                         Text(collection.name)
@@ -1118,6 +1133,7 @@ struct CollectionsListView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .accessibilityLabel("New collection")
                 .accessibilityIdentifier("collectionAdd")
             }
         }

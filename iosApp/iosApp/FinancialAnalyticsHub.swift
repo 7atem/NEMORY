@@ -243,7 +243,7 @@ struct FinancialAnalyticsHubView: View {
                     Image(systemName: "chart.line.uptrend.xyaxis")
                         .font(.caption.weight(.bold))
                     Text("MONTHLY SPEND PULSE")
-                        .font(.system(size: 10, weight: .bold))
+                        .scaledFont(size: 10, weight: .bold)
                         .tracking(1.0)
                 }
                 .padding(.horizontal, 8)
@@ -255,7 +255,7 @@ struct FinancialAnalyticsHubView: View {
 
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 10, weight: .bold))
+                        .scaledFont(size: 10, weight: .bold)
                     Text(engine.monthlyChangePercentage)
                         .font(.caption.weight(.bold))
                 }
@@ -321,7 +321,7 @@ struct FinancialAnalyticsHubView: View {
                                     .fill(cat.color.opacity(0.15))
                                     .frame(width: 32, height: 32)
                                 Image(systemName: cat.icon)
-                                    .font(.system(size: 14))
+                                    .scaledFont(size: 14)
                                     .foregroundStyle(cat.color)
                             }
                             Text(cat.name)
@@ -407,7 +407,7 @@ struct FinancialAnalyticsHubView: View {
                         Spacer()
 
                         Text("Ref: \(war.policyNumber)")
-                            .font(.system(size: 10, design: .monospaced))
+                            .scaledFont(size: 10, design: .monospaced)
                             .foregroundStyle(.secondary)
                     }
 
@@ -447,7 +447,7 @@ struct FinancialAnalyticsHubView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("TOTAL DEDUCTIBLE QUALIFIED")
-                        .font(.system(size: 9, weight: .bold))
+                        .scaledFont(size: 9, weight: .bold)
                         .foregroundStyle(.secondary)
                     Text(engine.totalTaxDeductible)
                         .font(.title2.weight(.heavy))
@@ -520,7 +520,7 @@ struct FinancialAnalyticsHubView: View {
                         .foregroundStyle(Color.indigo)
                     Spacer()
                     Text("ECB LIVE")
-                        .font(.system(size: 9, weight: .bold))
+                        .scaledFont(size: 9, weight: .bold)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Color.indigo.opacity(0.15), in: Capsule())
@@ -544,7 +544,7 @@ struct FinancialAnalyticsHubView: View {
                         .foregroundStyle(Color.orange)
                     Spacer()
                     Text("COINGECKO LIVE")
-                        .font(.system(size: 9, weight: .bold))
+                        .scaledFont(size: 9, weight: .bold)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(Color.orange.opacity(0.15), in: Capsule())
@@ -586,7 +586,7 @@ struct FinancialAnalyticsHubView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     Text("\(asset.change24h >= 0 ? "+" : "")\(String(format: "%.2f", asset.change24h))%")
-                        .font(.system(size: 9, weight: .bold))
+                        .scaledFont(size: 9, weight: .bold)
                         .foregroundStyle(asset.change24h >= 0 ? Color.green : Color.red)
                 }
             }
@@ -614,7 +614,7 @@ struct FinancialAnalyticsHubView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Color.indigo)
                 Text("Live European Central Bank FX")
-                    .font(.system(size: 9))
+                    .scaledFont(size: 9)
                     .foregroundStyle(.secondary)
             }
         }
@@ -634,7 +634,7 @@ struct FinancialAnalyticsHubView: View {
                     .foregroundStyle(Color.red)
                 Spacer()
                 Text("1-TAP NOTICE")
-                    .font(.system(size: 9, weight: .bold))
+                    .scaledFont(size: 9, weight: .bold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.red.opacity(0.15), in: Capsule())
@@ -700,7 +700,7 @@ struct FinancialAnalyticsHubView: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 Text("PRE-FILLED LEGAL CANCELLATION LETTER")
-                    .font(.system(size: 10, weight: .bold))
+                    .scaledFont(size: 10, weight: .bold)
                     .foregroundStyle(.secondary)
 
                 let noticeText = """

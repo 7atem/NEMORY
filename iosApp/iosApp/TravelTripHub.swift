@@ -296,7 +296,7 @@ struct TravelTripHubView: View {
                     .foregroundStyle(Color.indigo)
                 Spacer()
                 Text("NAGER.DATE LIVE")
-                    .font(.system(size: 9, weight: .bold))
+                    .scaledFont(size: 9, weight: .bold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.indigo.opacity(0.15), in: Capsule())
@@ -312,7 +312,7 @@ struct TravelTripHubView: View {
                                     .font(.subheadline.weight(.semibold))
                                 if holiday.isLongWeekend {
                                     Text("LONG WEEKEND")
-                                        .font(.system(size: 8, weight: .bold))
+                                        .scaledFont(size: 8, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.green.opacity(0.15), in: Capsule())
@@ -368,7 +368,7 @@ struct TravelTripHubView: View {
                     .foregroundStyle(Color.orange)
                 Spacer()
                 Text("OPEN-METEO LIVE")
-                    .font(.system(size: 9, weight: .bold))
+                    .scaledFont(size: 9, weight: .bold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.orange.opacity(0.15), in: Capsule())
@@ -416,7 +416,7 @@ struct TravelTripHubView: View {
                     .foregroundStyle(Color.teal)
                 Spacer()
                 Text("LIVE FARES")
-                    .font(.system(size: 9, weight: .bold))
+                    .scaledFont(size: 9, weight: .bold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.teal.opacity(0.15), in: Capsule())
@@ -490,7 +490,7 @@ struct TravelTripHubView: View {
                     Image(systemName: "airplane")
                         .font(.caption.weight(.bold))
                     Text("ACTIVE TRIP BINDER")
-                        .font(.system(size: 10, weight: .bold))
+                        .scaledFont(size: 10, weight: .bold)
                         .tracking(1.0)
                 }
                 .padding(.horizontal, 8)
@@ -523,7 +523,7 @@ struct TravelTripHubView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("DOCUMENTS LINKED")
-                        .font(.system(size: 9, weight: .bold))
+                        .scaledFont(size: 9, weight: .bold)
                         .foregroundStyle(.white.opacity(0.7))
                     Text("\(trip.flightItems.count + trip.lodgingItems.count + trip.identityItems.count) Vault Items")
                         .font(.subheadline.weight(.bold))
@@ -534,7 +534,7 @@ struct TravelTripHubView: View {
 
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("TRIP EXPENSES SUM")
-                        .font(.system(size: 9, weight: .bold))
+                        .scaledFont(size: 9, weight: .bold)
                         .foregroundStyle(.white.opacity(0.7))
                     Text(trip.totalSpendFormatted)
                         .font(.subheadline.weight(.bold))
@@ -606,7 +606,7 @@ struct TravelTripHubView: View {
                                 .fill(Color.blue.opacity(0.12))
                                 .frame(width: 40, height: 40)
                             Image(systemName: item.icon)
-                                .font(.system(size: 18))
+                                .scaledFont(size: 18)
                                 .foregroundStyle(Color.blue)
                         }
 
@@ -660,7 +660,7 @@ struct TravelTripHubView: View {
                             .fill(Color.indigo.opacity(0.12))
                             .frame(width: 40, height: 40)
                         Image(systemName: item.icon)
-                            .font(.system(size: 18))
+                            .scaledFont(size: 18)
                             .foregroundStyle(Color.indigo)
                     }
 
@@ -729,7 +729,7 @@ struct TravelTripHubView: View {
                                     .foregroundStyle(.white)
                             }
                             Text(place.name.prefix(16))
-                                .font(.system(size: 8, weight: .bold))
+                                .scaledFont(size: 8, weight: .bold)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 2)
                                 .background(.ultraThinMaterial, in: Capsule())
@@ -758,7 +758,7 @@ struct TravelTripHubView: View {
                                 ))
                                 .frame(width: 48, height: 48)
                             Image(systemName: activePlace.icon)
-                                .font(.system(size: 22, weight: .bold))
+                                .scaledFont(size: 22, weight: .bold)
                                 .foregroundStyle(.white)
                         }
 
@@ -768,7 +768,7 @@ struct TravelTripHubView: View {
                                     .font(.subheadline.weight(.bold))
                                     .lineLimit(1)
                                 Text(activePlace.category.uppercased())
-                                    .font(.system(size: 8, weight: .bold))
+                                    .scaledFont(size: 8, weight: .bold)
                                     .padding(.horizontal, 5)
                                     .padding(.vertical, 2)
                                     .background(colorForHex(activePlace.pinColorHex).opacity(0.18), in: Capsule())
@@ -779,7 +779,7 @@ struct TravelTripHubView: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                             Text("ETA: ~\(activePlace.etaMinutes) mins from Midtown • \(activePlace.photoLabel)")
-                                .font(.system(size: 10, weight: .medium))
+                                .scaledFont(size: 10, weight: .medium)
                                 .foregroundStyle(Color.teal)
                                 .lineLimit(1)
                         }
@@ -838,7 +838,7 @@ struct TravelTripHubView: View {
                         } label: {
                             HStack(spacing: 6) {
                                 Image(systemName: p.icon)
-                                    .font(.system(size: 11))
+                                    .scaledFont(size: 11)
                                 Text(p.name)
                                     .font(.caption2.weight(.semibold))
                             }
@@ -909,7 +909,7 @@ struct TravelTripHubView: View {
                             .fill(Color.purple.opacity(0.12))
                             .frame(width: 40, height: 40)
                         Image(systemName: item.icon)
-                            .font(.system(size: 18))
+                            .scaledFont(size: 18)
                             .foregroundStyle(Color.purple)
                     }
 
@@ -955,7 +955,7 @@ struct TravelTripHubView: View {
                             .fill(Color.teal.opacity(0.12))
                             .frame(width: 36, height: 36)
                         Image(systemName: item.icon)
-                            .font(.system(size: 16))
+                            .scaledFont(size: 16)
                             .foregroundStyle(Color.teal)
                     }
 
@@ -1029,7 +1029,7 @@ struct GatePassModalView: View {
                 // Top Close Bar
                 HStack {
                     Text("BRIGHTNESS BOOSTED FOR SCANNING")
-                        .font(.system(size: 10, weight: .bold))
+                        .scaledFont(size: 10, weight: .bold)
                         .foregroundStyle(.white.opacity(0.6))
                     Spacer()
                     Button {
@@ -1039,6 +1039,7 @@ struct GatePassModalView: View {
                             .font(.title2)
                             .foregroundStyle(.white.opacity(0.8))
                     }
+                    .accessibilityLabel("Close")
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
@@ -1074,7 +1075,7 @@ struct GatePassModalView: View {
 
                         VStack(spacing: 4) {
                             Text("13h 45m")
-                                .font(.system(size: 10, weight: .bold))
+                                .scaledFont(size: 10, weight: .bold)
                                 .foregroundStyle(.secondary)
                             Image(systemName: "arrow.right")
                                 .font(.title3.weight(.bold))
@@ -1101,7 +1102,7 @@ struct GatePassModalView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("PASSENGER")
-                                .font(.system(size: 9, weight: .bold))
+                                .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
                             Text("EL SAYED / HATEM")
                                 .font(.subheadline.weight(.heavy))
@@ -1109,7 +1110,7 @@ struct GatePassModalView: View {
                         Spacer()
                         VStack(alignment: .center, spacing: 2) {
                             Text("GATE")
-                                .font(.system(size: 9, weight: .bold))
+                                .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
                             Text("B22")
                                 .font(.title3.weight(.heavy))
@@ -1118,7 +1119,7 @@ struct GatePassModalView: View {
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("SEAT")
-                                .font(.system(size: 9, weight: .bold))
+                                .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
                             Text("14A")
                                 .font(.title3.weight(.heavy))
@@ -1133,7 +1134,7 @@ struct GatePassModalView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("DATE")
-                                .font(.system(size: 9, weight: .bold))
+                                .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
                             Text("05 NOV 2026")
                                 .font(.caption.weight(.bold))
@@ -1141,7 +1142,7 @@ struct GatePassModalView: View {
                         Spacer()
                         VStack(alignment: .center, spacing: 2) {
                             Text("BOARDING")
-                                .font(.system(size: 9, weight: .bold))
+                                .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
                             Text("07:45 AM")
                                 .font(.caption.weight(.bold))
@@ -1150,7 +1151,7 @@ struct GatePassModalView: View {
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
                             Text("CLASS")
-                                .font(.system(size: 9, weight: .bold))
+                                .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
                             Text("BUSINESS")
                                 .font(.caption.weight(.bold))
@@ -1166,7 +1167,7 @@ struct GatePassModalView: View {
                             .font(.system(size: 90))
                             .foregroundStyle(.black)
                         Text("ETKT: 1762849102847 • SEC: 041")
-                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .scaledFont(size: 10, weight: .bold, design: .monospaced)
                             .foregroundStyle(.black.opacity(0.8))
                     }
                     .frame(maxWidth: .infinity)

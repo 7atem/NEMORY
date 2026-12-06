@@ -219,7 +219,7 @@ struct DeliveriesTrackerHubView: View {
                     Image(systemName: "box.truck.fill")
                         .font(.caption.weight(.bold))
                     Text("NEXT PACKAGE ARRIVAL")
-                        .font(.system(size: 10, weight: .bold))
+                        .scaledFont(size: 10, weight: .bold)
                         .tracking(1.0)
                 }
                 .padding(.horizontal, 8)
@@ -230,7 +230,7 @@ struct DeliveriesTrackerHubView: View {
                 Spacer()
 
                 Text(item.status.rawValue.uppercased())
-                    .font(.system(size: 9, weight: .bold))
+                    .scaledFont(size: 9, weight: .bold)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
                     .background(Color.green, in: Capsule())
@@ -264,7 +264,7 @@ struct DeliveriesTrackerHubView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("TRACKING NUMBER")
-                        .font(.system(size: 8, weight: .bold))
+                        .scaledFont(size: 8, weight: .bold)
                         .foregroundStyle(.white.opacity(0.7))
                     Text("\(item.carrier): \(item.trackingNumber)")
                         .font(.system(.caption, design: .monospaced).weight(.semibold))
@@ -339,7 +339,7 @@ struct DeliveriesTrackerHubView: View {
                         .frame(height: 5)
 
                     Text(stepLabel(index))
-                        .font(.system(size: 8, weight: index == status.stepIndex ? .heavy : .medium))
+                        .scaledFont(size: 8, weight: index == status.stepIndex ? .heavy : .medium)
                         .foregroundStyle(index <= status.stepIndex ? .white : .white.opacity(0.5))
                 }
             }
@@ -379,7 +379,7 @@ struct DeliveriesTrackerHubView: View {
                                 .fill(Color.orange.opacity(0.14))
                                 .frame(width: 42, height: 42)
                             Image(systemName: item.icon)
-                                .font(.system(size: 18))
+                                .scaledFont(size: 18)
                                 .foregroundStyle(Color.orange)
                         }
 
@@ -475,7 +475,7 @@ struct DeliveriesTrackerHubView: View {
                             .fill(Color.green.opacity(0.12))
                             .frame(width: 38, height: 38)
                         Image(systemName: "checkmark")
-                            .font(.system(size: 14, weight: .bold))
+                            .scaledFont(size: 14, weight: .bold)
                             .foregroundStyle(Color.green)
                     }
 

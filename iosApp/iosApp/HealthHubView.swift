@@ -206,6 +206,7 @@ struct HealthHubView: View {
                         .font(.title3)
                         .foregroundStyle(Color.red)
                 }
+                .accessibilityLabel("Add medication")
             }
         }
         .sheet(isPresented: $showingAddMedSheet) {
@@ -256,7 +257,7 @@ struct HealthHubView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("AIR QUALITY INDEX")
-                        .font(.system(size: 9, weight: .bold))
+                        .scaledFont(size: 9, weight: .bold)
                         .foregroundStyle(.secondary)
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text("\(snap.aqi)")
@@ -272,7 +273,7 @@ struct HealthHubView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("FINE PARTICLES PM2.5")
-                        .font(.system(size: 9, weight: .bold))
+                        .scaledFont(size: 9, weight: .bold)
                         .foregroundStyle(.secondary)
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text(String(format: "%.1f", snap.pm25))
@@ -288,7 +289,7 @@ struct HealthHubView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("UV INDEX")
-                        .font(.system(size: 9, weight: .bold))
+                        .scaledFont(size: 9, weight: .bold)
                         .foregroundStyle(.secondary)
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text(String(format: "%.1f", snap.uvIndex))
@@ -332,7 +333,7 @@ struct HealthHubView: View {
                 Spacer()
 
                 Text("LIVE AUDIT")
-                    .font(.system(size: 9, weight: .bold))
+                    .scaledFont(size: 9, weight: .bold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 3)
                     .background(Color.green.opacity(0.15), in: Capsule())
@@ -345,7 +346,7 @@ struct HealthHubView: View {
                         .fill(Color.green.opacity(0.15))
                         .frame(width: 44, height: 44)
                     Image(systemName: "shield.lefthalf.filled.badge.checkmark")
-                        .font(.system(size: 20))
+                        .scaledFont(size: 20)
                         .foregroundStyle(Color.green)
                 }
 
@@ -360,11 +361,11 @@ struct HealthHubView: View {
 
             HStack {
                 Text("OpenFDA Enforcement API • On-Device Match Only")
-                    .font(.system(size: 10))
+                    .scaledFont(size: 10)
                     .foregroundStyle(.secondary)
                 Spacer()
                 Text("No PII Transmitted")
-                    .font(.system(size: 10, weight: .semibold))
+                    .scaledFont(size: 10, weight: .semibold)
                     .foregroundStyle(Color.secondary)
             }
         }
@@ -595,10 +596,10 @@ struct HealthHubView: View {
 
                             VStack(spacing: 0) {
                                 Text("\(item.daysRemaining)")
-                                    .font(.system(size: 15, weight: .heavy))
+                                    .scaledFont(size: 15, weight: .heavy)
                                     .foregroundStyle(item.daysRemaining <= 7 ? Color.red : Color.primary)
                                 Text("days")
-                                    .font(.system(size: 8, weight: .bold))
+                                    .scaledFont(size: 8, weight: .bold)
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -611,7 +612,7 @@ struct HealthHubView: View {
 
                                 if item.daysRemaining <= 7 {
                                     Text("REFILL SOON")
-                                        .font(.system(size: 8, weight: .bold))
+                                        .scaledFont(size: 8, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.red.opacity(0.18), in: Capsule())
@@ -638,6 +639,9 @@ struct HealthHubView: View {
                                 .font(.title2)
                                 .foregroundStyle(item.didTakeDoseToday ? Color.green : Color.secondary)
                         }
+                        .accessibilityLabel("Today's dose")
+                        .accessibilityValue(item.didTakeDoseToday ? "Taken" : "Not taken")
+                        .accessibilityAddTraits(.isToggle)
                         .buttonStyle(.plain)
                     }
 
@@ -699,6 +703,7 @@ struct HealthHubView: View {
                                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
                                     .foregroundStyle(.primary)
                             }
+                            .accessibilityLabel("Call pharmacy")
                             .buttonStyle(.plain)
                         }
                     }
@@ -728,7 +733,7 @@ struct HealthHubView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("BLOOD TYPE")
-                            .font(.system(size: 9, weight: .bold))
+                            .scaledFont(size: 9, weight: .bold)
                             .foregroundStyle(.secondary)
                         Text("O Positive (O+)")
                             .font(.subheadline.weight(.heavy))
@@ -739,7 +744,7 @@ struct HealthHubView: View {
 
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("KNOWN ALLERGIES")
-                            .font(.system(size: 9, weight: .bold))
+                            .scaledFont(size: 9, weight: .bold)
                             .foregroundStyle(.secondary)
                         Text("Penicillin • Peanuts")
                             .font(.subheadline.weight(.semibold))
@@ -751,7 +756,7 @@ struct HealthHubView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("INSURANCE PROVIDER")
-                            .font(.system(size: 9, weight: .bold))
+                            .scaledFont(size: 9, weight: .bold)
                             .foregroundStyle(.secondary)
                         Text("BlueCross BlueShield Premier")
                             .font(.subheadline.weight(.bold))
@@ -761,7 +766,7 @@ struct HealthHubView: View {
 
                     VStack(alignment: .trailing, spacing: 2) {
                         Text("MEMBER ID")
-                            .font(.system(size: 9, weight: .bold))
+                            .scaledFont(size: 9, weight: .bold)
                             .foregroundStyle(.secondary)
                         Text("XEA-904810294")
                             .font(.system(.subheadline, design: .monospaced).weight(.semibold))

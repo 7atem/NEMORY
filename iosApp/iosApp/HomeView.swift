@@ -137,16 +137,16 @@ struct HomeView: View {
                                     .fill(Color.orange.opacity(0.18))
                                     .frame(width: 38, height: 38)
                                 Image(systemName: "doc.on.clipboard.fill")
-                                    .font(.system(size: 16, weight: .bold))
+                                    .scaledFont(size: 16, weight: .bold)
                                     .foregroundStyle(.orange)
                             }
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
                                     Text(snippet.category.uppercased())
-                                        .font(.system(size: 9, weight: .bold))
+                                        .scaledFont(size: 9, weight: .bold)
                                         .foregroundStyle(.orange)
                                     Text("COPIED ON IPHONE")
-                                        .font(.system(size: 9, weight: .semibold))
+                                        .scaledFont(size: 9, weight: .semibold)
                                         .foregroundStyle(.secondary)
                                 }
                                 Text(snippet.displayTitle)
@@ -175,6 +175,7 @@ struct HomeView: View {
                                     .padding(6)
                                     .background(.ultraThinMaterial, in: Circle())
                             }
+                            .accessibilityLabel("Dismiss clipboard suggestion")
                             .buttonStyle(.plain)
                         }
                         .padding(12)
@@ -194,7 +195,7 @@ struct HomeView: View {
                                     .fill(Color.green)
                                     .frame(width: 8, height: 8)
                                 Text("TODAY'S LIFE PULSE")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .scaledFont(size: 11, weight: .bold)
                                     .tracking(1.0)
                                     .foregroundStyle(Color.green)
                             }
@@ -206,7 +207,7 @@ struct HomeView: View {
                                     Text("Ecosystem")
                                         .font(.caption.weight(.semibold))
                                     Image(systemName: "chevron.right")
-                                        .font(.system(size: 10, weight: .bold))
+                                        .scaledFont(size: 10, weight: .bold)
                                 }
                                 .foregroundStyle(Color.accentColor)
                             }
@@ -329,13 +330,13 @@ struct HomeView: View {
                                 Image(systemName: "shield.lefthalf.filled")
                                     .font(.caption.weight(.bold))
                                 Text("VAULT HEALTH & AUDIT")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .scaledFont(size: 11, weight: .bold)
                                     .tracking(1.0)
                             }
                             .foregroundStyle(Color.indigo)
                             Spacer()
                             Text("85% COMPLETE")
-                                .font(.system(size: 10, weight: .heavy))
+                                .scaledFont(size: 10, weight: .heavy)
                                 .padding(.horizontal, 7)
                                 .padding(.vertical, 3)
                                 .background(Color.indigo.opacity(0.15), in: Capsule())
@@ -385,7 +386,7 @@ struct HomeView: View {
                                     ))
                                     .frame(width: 40, height: 40)
                                 Image(systemName: "antenna.radiowaves.left.and.right")
-                                    .font(.system(size: 18, weight: .semibold))
+                                    .scaledFont(size: 18, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
 
@@ -394,7 +395,7 @@ struct HomeView: View {
                                     Text("Ecosystem Connectors")
                                         .font(.subheadline.weight(.semibold))
                                     Text("LIVE")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .scaledFont(size: 9, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.green.opacity(0.2), in: Capsule())
@@ -434,7 +435,7 @@ struct HomeView: View {
                                     ))
                                     .frame(width: 40, height: 40)
                                 Image(systemName: "sparkles.rectangle.stack.fill")
-                                    .font(.system(size: 18, weight: .semibold))
+                                    .scaledFont(size: 18, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
 
@@ -443,7 +444,7 @@ struct HomeView: View {
                                     Text("Day-One Ingestion Hub")
                                         .font(.subheadline.weight(.semibold))
                                     Text("INSTANT")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .scaledFont(size: 9, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.purple.opacity(0.2), in: Capsule())
@@ -483,7 +484,7 @@ struct HomeView: View {
                                     ))
                                     .frame(width: 40, height: 40)
                                 Image(systemName: "airplane.circle.fill")
-                                    .font(.system(size: 20, weight: .semibold))
+                                    .scaledFont(size: 20, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
 
@@ -492,7 +493,7 @@ struct HomeView: View {
                                     Text("Trip Binders & Gate Pass")
                                         .font(.subheadline.weight(.semibold))
                                     Text("TRAVEL")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .scaledFont(size: 9, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.blue.opacity(0.2), in: Capsule())
@@ -532,7 +533,7 @@ struct HomeView: View {
                                     ))
                                     .frame(width: 40, height: 40)
                                 Image(systemName: "chart.pie.fill")
-                                    .font(.system(size: 18, weight: .semibold))
+                                    .scaledFont(size: 18, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
 
@@ -541,7 +542,7 @@ struct HomeView: View {
                                     Text("Finance & Spend Hub")
                                         .font(.subheadline.weight(.semibold))
                                     Text("ANALYTICS")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .scaledFont(size: 9, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.green.opacity(0.2), in: Capsule())
@@ -581,7 +582,7 @@ struct HomeView: View {
                                     ))
                                     .frame(width: 40, height: 40)
                                 Image(systemName: "heart.text.square.fill")
-                                    .font(.system(size: 20, weight: .semibold))
+                                    .scaledFont(size: 20, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
 
@@ -590,7 +591,7 @@ struct HomeView: View {
                                     Text("Health & Medical Hub")
                                         .font(.subheadline.weight(.semibold))
                                     Text("HEALTH")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .scaledFont(size: 9, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.red.opacity(0.18), in: Capsule())
@@ -630,7 +631,7 @@ struct HomeView: View {
                                     ))
                                     .frame(width: 40, height: 40)
                                 Image(systemName: "box.truck.fill")
-                                    .font(.system(size: 18, weight: .semibold))
+                                    .scaledFont(size: 18, weight: .semibold)
                                     .foregroundStyle(.white)
                             }
 
@@ -639,7 +640,7 @@ struct HomeView: View {
                                     Text("Amazon & Package Deliveries")
                                         .font(.subheadline.weight(.semibold))
                                     Text("ARRIVALS")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .scaledFont(size: 9, weight: .bold)
                                         .padding(.horizontal, 5)
                                         .padding(.vertical, 2)
                                         .background(Color.orange.opacity(0.2), in: Capsule())
@@ -670,16 +671,16 @@ struct HomeView: View {
                         HStack {
                             HStack(spacing: 6) {
                                 Image(systemName: "platter.2.filled.iphone")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .scaledFont(size: 11, weight: .bold)
                                     .foregroundStyle(Color.cyan)
                                 Text("DYNAMIC ISLAND & LIVE ACTIVITIES")
-                                    .font(.system(size: 10, weight: .bold))
+                                    .scaledFont(size: 10, weight: .bold)
                                     .tracking(0.8)
                                     .foregroundStyle(Color.cyan)
                             }
                             Spacer()
                             Text(liveActivities.isFlightActivityActive || liveActivities.isDeliveryActivityActive ? "ACTIVE" : "STANDBY")
-                                .font(.system(size: 8, weight: .bold))
+                                .scaledFont(size: 8, weight: .bold)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(
@@ -1004,7 +1005,7 @@ private struct RecentItemCard: View {
 
             if !item.lensTags.isEmpty {
                 Text(item.lensTags.first ?? "")
-                    .font(.system(size: 10, weight: .semibold))
+                    .scaledFont(size: 10, weight: .semibold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(Color.accentColor.opacity(0.12), in: Capsule())
@@ -1141,7 +1142,7 @@ struct VaultHealthAuditCardView: View {
                                 Text(p.name)
                                     .font(.caption.weight(.bold))
                                 Text(p.advice)
-                                    .font(.system(size: 10))
+                                    .scaledFont(size: 10)
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
