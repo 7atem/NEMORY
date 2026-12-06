@@ -128,8 +128,12 @@ size-constrained Live Activity / App Intent views. Every icon-only `Button` need
 `.accessibilityLabel`. `scaledFont` also raises sizes below 11pt (Apple's legibility
 minimum) to 11pt. iOS is bilingual (en, ar): SwiftUI string literals are looked up in
 `Localizable.xcstrings` (keyed by the English text) and permission prompts in
-`InfoPlist.xcstrings`; add the Arabic for any new user-facing literal there. Strings
-with `\(...)` interpolation and non-literal `String` values are not yet localized.
+`InfoPlist.xcstrings`; add the Arabic for any new user-facing literal there.
+Interpolated literals use the key SwiftUI generates (`String` -> `%@`, `Int` -> `%lld`,
+literal `%` -> `%%`); translations must keep the same placeholders and types (use
+positional `%1$@` to reorder). Still English-only: strings that build English plurals
+inline (`item\(n == 1 ? "" : "s")` — needs plural variations) or format numbers with
+`String(format:)`, and non-literal `String` values.
 
 ## Navigation
 

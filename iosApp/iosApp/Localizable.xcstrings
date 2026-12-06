@@ -1,6 +1,86 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ • Gate %@ • Seat %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ • البوابة %2$@ • المقعد %3$@"
+          }
+        }
+      }
+    },
+    "%lld Active": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النشطة: %lld"
+          }
+        }
+      }
+    },
+    "%lld Locations": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المواقع: %lld"
+          }
+        }
+      }
+    },
+    "%lld Packages": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الطرود: %lld"
+          }
+        }
+      }
+    },
+    "%lld Passes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البطاقات: %lld"
+          }
+        }
+      }
+    },
+    "%lld Tracked": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قيد التتبّع: %lld"
+          }
+        }
+      }
+    },
+    "%lld Vault Items": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عناصر الخزنة: %lld"
+          }
+        }
+      }
+    },
+    "%lld days left": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأيام المتبقية: %lld"
+          }
+        }
+      }
+    },
     "05 NOV 2026": {
       "shouldTranslate": false
     },
@@ -89,6 +169,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "التحليلات"
+          }
+        }
+      }
+    },
+    "AQI %lld • %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤشر جودة الهواء %1$lld • %2$@"
           }
         }
       }
@@ -586,6 +676,16 @@
         }
       }
     },
+    "Biometrics: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القياسات الحيوية: %@"
+          }
+        }
+      }
+    },
     "BlueCross BlueShield Premier": {
       "shouldTranslate": false
     },
@@ -992,6 +1092,16 @@
         }
       }
     },
+    "Date: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التاريخ: %@"
+          }
+        }
+      }
+    },
     "Dates": {
       "localizations": {
         "ar": {
@@ -1098,6 +1208,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "المغادرة بعد 3 أيام"
+          }
+        }
+      }
+    },
+    "Deploy %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفعيل %@"
+          }
+        }
+      }
+    },
+    "Detected lenses: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العدسات المكتشفة: %@"
           }
         }
       }
@@ -1212,6 +1342,16 @@
         }
       }
     },
+    "Due %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاستحقاق %@"
+          }
+        }
+      }
+    },
     "ECB LIVE": {
       "localizations": {
         "ar": {
@@ -1234,6 +1374,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إثراء"
+          }
+        }
+      }
+    },
+    "ETA: ~%lld mins from Midtown • %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوصول المتوقع: ~%1$lld دقيقة من وسط المدينة • %2$@"
           }
         }
       }
@@ -1631,6 +1781,16 @@
         }
       }
     },
+    "Gate %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البوابة %@"
+          }
+        }
+      }
+    },
     "Gate Pass": {
       "localizations": {
         "ar": {
@@ -1747,6 +1907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "الفنادق والإقامة"
+          }
+        }
+      }
+    },
+    "Humidity: %lld%% • Wind: %lld km/h": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرطوبة: %1$lld%% • الرياح: %2$lld كم/س"
           }
         }
       }
@@ -1970,6 +2140,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "عطلة نهاية أسبوع طويلة"
+          }
+        }
+      }
+    },
+    "Last Month: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشهر الماضي: %@"
+          }
+        }
+      }
+    },
+    "Last result: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر نتيجة: %@"
+          }
+        }
+      }
+    },
+    "Last synced: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر مزامنة: %@"
           }
         }
       }
@@ -2794,6 +2994,16 @@
         }
       }
     },
+    "Ref: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المرجع: %@"
+          }
+        }
+      }
+    },
     "Refill Schedule": {
       "localizations": {
         "ar": {
@@ -3274,6 +3484,16 @@
         }
       }
     },
+    "Status: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحالة: %@"
+          }
+        }
+      }
+    },
     "Steps Today (Goal: 10k)": {
       "localizations": {
         "ar": {
@@ -3320,6 +3540,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إشعار إنهاء الاشتراك"
+          }
+        }
+      }
+    },
+    "Subtotal: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموع الفرعي: %@"
           }
         }
       }
@@ -3530,6 +3760,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إجمالي الإنفاق عبر إيصالات الخزنة المعروفة هذا الشهر"
+          }
+        }
+      }
+    },
+    "Total: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإجمالي: %@"
           }
         }
       }
