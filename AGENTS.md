@@ -135,7 +135,10 @@ positional `%1$@` to reorder). Counts use catalog plural variations (English
 one/other; Arabic zero/one/two/few/many/other) — write `"\(n) items"`, never build
 English plurals inline. Wrap Kotlin-bridged counts (`Int32`) in `Int(...)` so keys use
 `%lld`. Components that render caller-supplied text take `LocalizedStringKey`; plain
-`String` values in code use `String(localized:)`.
+`String` values in code use `String(localized:)`. `LayoutScreenshotTests` (UI tests)
+captures Home, Vault, Collections, Brain and Briefing in Arabic and at the largest
+accessibility text size; review them in the `ios-validation-<sha>` CI artifact
+(`screenshots/`). It never asserts on layout.
 
 ## Navigation
 
