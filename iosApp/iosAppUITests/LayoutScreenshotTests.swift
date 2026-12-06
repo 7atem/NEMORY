@@ -82,15 +82,20 @@ final class LayoutScreenshotTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    /// Large text pushes hub cards below the fold; scroll down, then up, until hittable.
+    /// Large text pushes hub cards below the fold; scroll the home scroll view down, then
+    /// back up, until the card is hittable.
     private func scrollIntoView(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
-        for _ in 0..<4 where !element.isHittable { app.swipeUp() }
-        for _ in 0..<6 where !element.isHittable { app.swipeDown() }
+        let scrollView = app.scrollViews.firstMatch
+        let surface: XCUIElement = scrollView.exists ? scrollView : app
+        for _ in 0..<8 where !element.isHittable { surface.swipeUp() }
+        for _ in 0..<12 where !element.isHittable { surface.swipeDown() }
         return element.isHittable
     }
 
     private func snapshot(_ app: XCUIApplication, _ name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
+        // Full-screen capture (same as the smoke tests); app.screenshot() is cropped to
+        // the app's frame and would hide letterboxing or content running off-screen.
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)

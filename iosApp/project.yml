@@ -22,6 +22,11 @@ targets:
       path: iosApp/Info.plist
       properties:
         CADisableMinimumFrameDurationOnPhone: true
+        # Required: without a launch screen key iOS runs the app in legacy 320x480
+        # compatibility mode (scaled up and letterboxed with black bars). XcodeGen
+        # regenerates Info.plist from these properties, so it must be declared here.
+        UILaunchScreen:
+          UIImageRespectsSafeAreaInsets: false
         # English and Arabic, matching the Android app; strings live in Localizable.xcstrings.
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations:
