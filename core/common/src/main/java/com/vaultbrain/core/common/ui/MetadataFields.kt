@@ -19,10 +19,31 @@ object MetadataFields {
         val priority = PRIORITY_BY_CLASSIFICATION[classification].orEmpty() + DEFAULT_PRIORITY
         val rank = priority.distinct().withIndex().associate { (index, key) -> key to index }
         return metadata.entries
-            .filter { it.value.isNotBlank() }
+            .filter { it.value.isNotBlank() && !isInternalKey(it.key) }
             .sortedWith(compareBy<Map.Entry<String, String>> { rank[it.key] ?: Int.MAX_VALUE })
             .map { it.key to it.value }
     }
+
+    /**
+     * App-owned bookkeeping stored alongside extracted metadata. It means nothing to the
+     * user (e.g. "Media Mime Type: image/jpeg"), so cards and the detail screen skip it.
+     * `ai_highlights` is shown in its own card on the detail screen.
+     */
+    private val INTERNAL_KEYS = setOf(
+        "media_mime_type",
+        "ai_classification",
+        "ai_confidence",
+        "ai_highlights",
+        "source_type",
+        "source_item_ids",
+        "share_source",
+        "share_source_package",
+        "share_received_at",
+        "android_share"
+    )
+
+    fun isInternalKey(key: String): Boolean =
+        key in INTERNAL_KEYS || key.startsWith("enrichment_")
 
     /** Top [limit] fields after priority ordering. */
     fun topFields(

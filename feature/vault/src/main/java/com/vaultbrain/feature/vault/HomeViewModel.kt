@@ -299,6 +299,11 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { vaultReminderManager.complete(id) }
     }
 
+    /** Undo for [completeReminder]; [previous] is the reminder as it was before completion. */
+    fun reopenReminder(previous: com.vaultbrain.shared.model.VaultReminder) {
+        viewModelScope.launch { vaultReminderManager.reopen(previous) }
+    }
+
     fun executeAction(action: ProactiveAction, item: VaultItem) {
         viewModelScope.launch {
             actionExecutor.execute(action, item)

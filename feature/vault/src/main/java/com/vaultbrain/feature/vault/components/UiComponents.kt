@@ -204,7 +204,10 @@ fun VaultItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val uri = item.capturedImageUri
-                if (uri != null) {
+                // A missing/undecryptable file used to leave an empty 64dp gap; fall back to
+                // the lens placeholder whenever there is no image or it failed to load.
+                var imageFailed by remember(uri) { mutableStateOf(false) }
+                if (uri != null && !imageFailed) {
                     val context = LocalContext.current
                     var imageModifier = Modifier
                         .size(64.dp)
@@ -222,30 +225,17 @@ fun VaultItemCard(
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(uri)
-                            .crossfade(true)
+                            .crossfade(!reducedMotion)
                             .build(),
                         contentDescription = stringResource(R.string.vault_item_image_desc, item.title),
                         modifier = imageModifier,
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Crop,
+                        onError = { imageFailed = true }
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
                 } else {
-                    val containerColor = lensId?.let { lensContainerColor(it) }
-                        ?: MaterialTheme.colorScheme.surfaceVariant
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(containerColor),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = lensId?.let { lensEmoji(it) } ?: "📁",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    VaultItemThumbnailPlaceholder(lensId)
                 }
+                Spacer(modifier = Modifier.width(12.dp))
 
                 Column(
                     modifier = Modifier.weight(1f),
@@ -304,14 +294,16 @@ fun VaultItemCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = presentation.category,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
+                        presentation.category?.let { category ->
+                            Text(
+                                text = bidi.unicodeWrap(category),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                        }
                         Text(
                             text = statusText,
                             style = MaterialTheme.typography.labelSmall,
@@ -325,6 +317,25 @@ fun VaultItemCard(
                 }
             }
         }
+    }
+}
+
+/** Lens-colored placeholder used when an item has no image or its image cannot load. */
+@Composable
+private fun VaultItemThumbnailPlaceholder(lensId: String?) {
+    val containerColor = lensId?.let { lensContainerColor(it) }
+        ?: MaterialTheme.colorScheme.surfaceVariant
+    Box(
+        modifier = Modifier
+            .size(64.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(containerColor),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = lensId?.let { lensEmoji(it) } ?: "📁",
+            style = MaterialTheme.typography.headlineMedium
+        )
     }
 }
 

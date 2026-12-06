@@ -101,6 +101,53 @@ class VaultReminderManagerTest {
     }
 
     @Test
+    fun `reopen restores a completed reminder and reschedules a future due time`() = runTest {
+        val dueAt = System.currentTimeMillis() + 60_000
+        val completed = VaultReminderEntity("r1", "Call", dueAt, VaultReminderStatus.COMPLETED, createdAt = 1, updatedAt = 2)
+        coEvery { dao.get("r1") } returns completed
+        coEvery { dao.update(any()) } returns 1
+
+        val previous = VaultReminder(id = "r1", title = "Call", dueAt = dueAt, status = VaultReminderStatus.SNOOZED)
+        assertThat(manager.reopen(previous)).isTrue()
+
+        val restored = slot<VaultReminderEntity>()
+        coVerify { dao.update(capture(restored)) }
+        assertThat(restored.captured.status).isEqualTo(VaultReminderStatus.SNOOZED)
+        assertThat(restored.captured.dueAt).isEqualTo(dueAt)
+        verify {
+            workManager.enqueueUniqueWork(VaultReminderManager.workName("r1"), ExistingWorkPolicy.REPLACE, any<OneTimeWorkRequest>())
+        }
+    }
+
+    @Test
+    fun `reopen of an overdue reminder restores state without firing again`() = runTest {
+        val overdue = System.currentTimeMillis() - 60_000
+        coEvery { dao.get("r1") } returns
+            VaultReminderEntity("r1", "Call", overdue, VaultReminderStatus.COMPLETED, createdAt = 1, updatedAt = 2)
+        coEvery { dao.update(any()) } returns 1
+
+        assertThat(manager.reopen(VaultReminder(id = "r1", title = "Call", dueAt = overdue))).isTrue()
+        coVerify { dao.update(match { it.status == VaultReminderStatus.SCHEDULED }) }
+        verify(exactly = 0) { workManager.enqueueUniqueWork(any(), any(), any<OneTimeWorkRequest>()) }
+    }
+
+    @Test
+    fun `reopen does nothing when the reminder changed after completion`() = runTest {
+        coEvery { dao.get("r1") } returns
+            VaultReminderEntity("r1", "Call", 1, VaultReminderStatus.SCHEDULED, createdAt = 1, updatedAt = 3)
+
+        assertThat(manager.reopen(VaultReminder(id = "r1", title = "Call", dueAt = 1))).isFalse()
+        coVerify(exactly = 0) { dao.update(any()) }
+    }
+
+    @Test
+    fun `reopen is rejected in decoy mode`() = runTest {
+        DecoySessionState.setDecoyMode(true)
+        assertThat(manager.reopen(VaultReminder(id = "r1", title = "Call", dueAt = 1))).isFalse()
+        coVerify(exactly = 0) { dao.get(any()) }
+    }
+
+    @Test
     fun `decoy mode hides and rejects reminders`() = runTest {
         DecoySessionState.setDecoyMode(true)
         assertThat(manager.create(VaultReminder(id = "r1", title = "Private", dueAt = 1))).isFalse()

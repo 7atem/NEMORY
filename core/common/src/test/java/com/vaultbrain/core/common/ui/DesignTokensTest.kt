@@ -36,6 +36,18 @@ class DesignTokensTest {
     }
 
     @Test
+    fun `two-line top bar keeps the default height at normal font size`() {
+        // titleLarge 28sp + bodySmall 16sp at font scale 1.0
+        assertEquals(DefaultTopBarHeight, twoLineTopBarHeight(28.dp, 16.dp))
+    }
+
+    @Test
+    fun `two-line top bar grows with large fonts so the subtitle is not clipped`() {
+        // Same styles at font scale 2.0: 56dp + 32dp of text plus padding
+        assertEquals(104.dp, twoLineTopBarHeight(56.dp, 32.dp))
+    }
+
+    @Test
     fun `responsive width tokens are positive and ordered`() {
         assertTrue(VaultSpacing.maxFocusedWidth > 0.dp)
         assertTrue(VaultSpacing.maxReadableWidth > VaultSpacing.maxFocusedWidth)

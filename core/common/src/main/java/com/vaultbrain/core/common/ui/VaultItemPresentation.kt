@@ -9,7 +9,8 @@ data class VaultCardPresentation(
     val summary: String?,
     val dateMillis: Long,
     val dateKind: VaultCardDateKind,
-    val category: String,
+    /** Item-specific category, or null when the item has none (the card then omits it). */
+    val category: String?,
     val lensId: String?,
     val isUrgent: Boolean
 )
@@ -41,12 +42,13 @@ object VaultItemPresenter {
         return VaultCardPresentation(keyFact, summary, dateMillis, dateKind, category, lensId, isUrgent)
     }
 
-    private fun buildCategoryLabel(item: VaultItem): String =
+    // No hard-coded fallback: a generic "Saved item" was untranslated and only repeated
+    // the status label shown beside it.
+    private fun buildCategoryLabel(item: VaultItem): String? =
         item.subtype?.takeIf(String::isNotBlank)
             ?: item.topics.firstOrNull(String::isNotBlank)
             ?: item.entities.firstOrNull(String::isNotBlank)
             ?: item.tags.firstOrNull(String::isNotBlank)
-            ?: "Saved item"
 
     private fun topAiHighlight(item: VaultItem): String? =
         item.customFields["ai_highlights"]
@@ -57,7 +59,7 @@ object VaultItemPresenter {
 
     private fun topMetadataEntry(metadata: Map<String, String>): String? =
         metadata.entries
-            .firstOrNull { it.key != "media_mime_type" && it.key != "barcodes" && it.value.isNotBlank() }
+            .firstOrNull { !MetadataFields.isInternalKey(it.key) && it.key != "barcodes" && it.value.isNotBlank() }
             ?.let { (key, value) -> "${MetadataFields.prettifyKey(key)}: $value" }
 
 }

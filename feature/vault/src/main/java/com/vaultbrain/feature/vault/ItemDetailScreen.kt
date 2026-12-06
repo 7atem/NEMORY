@@ -311,7 +311,7 @@ internal fun ItemDetailContent(
         topBar = {
             TopAppBar(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = ComposeColor.Transparent),
-                title = { Text(text = stringResource(R.string.detail_title)) },
+                title = { Text(text = stringResource(R.string.detail_title), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -983,7 +983,13 @@ private fun AiActionCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The title takes the remaining width and wraps; the button keeps its natural
+                // width. Without the weight, long titles crushed the button letter-by-letter.
+                Row(
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Icon(Icons.Default.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(stringResource(R.string.detail_ai_doc_intelligence), style = MaterialTheme.typography.titleSmall)
                 }
@@ -1022,7 +1028,13 @@ private fun TranslationCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // The title takes the remaining width and wraps; the button keeps its natural
+                // width. Without the weight, long titles crushed the button letter-by-letter.
+                Row(
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Icon(Icons.Default.Translate, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     Text(stringResource(R.string.detail_translate), style = MaterialTheme.typography.titleSmall)
                 }

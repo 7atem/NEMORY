@@ -104,6 +104,28 @@ class VaultReminderManager @Inject constructor(
 
     suspend fun dismiss(id: String): Boolean = setTerminalStatus(id, VaultReminderStatus.DISMISSED)
 
+    /**
+     * Undo for [complete]: restores the status and due time captured in [previous].
+     * Only acts while the reminder is still COMPLETED, so a later edit is never overwritten.
+     * Reschedules only when the due time is still ahead; an overdue reminder is not re-fired.
+     */
+    suspend fun reopen(previous: VaultReminder): Boolean {
+        if (DecoySessionState.isDecoy.value) return false
+        val current = reminderDao.get(previous.id) ?: return false
+        if (current.status != VaultReminderStatus.COMPLETED) return false
+        val restoredStatus = previous.status.takeUnless {
+            it == VaultReminderStatus.COMPLETED || it == VaultReminderStatus.DISMISSED
+        } ?: VaultReminderStatus.SCHEDULED
+        val restored = current.copy(
+            dueAt = previous.dueAt,
+            status = restoredStatus,
+            updatedAt = System.currentTimeMillis()
+        )
+        reminderDao.update(restored)
+        if (restored.dueAt > System.currentTimeMillis()) enqueue(restored.toDomain())
+        return true
+    }
+
     private suspend fun setTerminalStatus(id: String, status: VaultReminderStatus): Boolean {
         if (DecoySessionState.isDecoy.value) return false
         val changed = reminderDao.setStatus(id, status, System.currentTimeMillis()) > 0

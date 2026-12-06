@@ -3,6 +3,7 @@ package com.vaultbrain.feature.vault.components
 import com.vaultbrain.shared.model.Classification
 import com.vaultbrain.shared.model.VaultItem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import com.vaultbrain.core.common.ui.VaultItemPresenter
 import com.vaultbrain.core.common.ui.VaultCardDateKind
@@ -22,7 +23,7 @@ class VaultItemPresenterTest {
         )
 
         assertEquals("Merchant: Nile Market", result.keyFact)
-        assertEquals("Saved item", result.category)
+        assertNull(result.category)
     }
 
     @Test
@@ -49,7 +50,7 @@ class VaultItemPresenterTest {
         assertEquals("Remember this", result.summary)
         assertEquals(VaultCardDateKind.SAVED, result.dateKind)
         assertEquals(900L, result.dateMillis)
-        assertEquals("Saved item", result.category)
+        assertNull(result.category)
     }
 
     @Test
