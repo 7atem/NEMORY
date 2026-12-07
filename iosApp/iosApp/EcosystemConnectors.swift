@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import shared
 @preconcurrency import EventKit
 @preconcurrency import WatchConnectivity
 import UserNotifications
@@ -408,10 +409,23 @@ final class CalendarConnector: NSObject, ObservableObject {
         }
     }
 
+    private var isDemoModeEnabled: Bool {
+        UserDefaults.standard.bool(forKey: "nemory_demo_mode")
+    }
+
     func fetchUpcomingEvents() async -> [UpcomingLifeEvent] {
+        guard !DecoySessionState.shared.isDecoy else {
+            self.upcomingEvents = []
+            return []
+        }
+
         if !isAuthorized {
             let granted = await requestAccess()
-            guard granted else { return demoEvents() }
+            guard granted else {
+                let fallback = isDemoModeEnabled ? demoEvents() : []
+                self.upcomingEvents = fallback
+                return fallback
+            }
         }
 
         isLoading = true
@@ -423,7 +437,7 @@ final class CalendarConnector: NSObject, ObservableObject {
         let rawEvents = eventStore.events(matching: predicate)
 
         if rawEvents.isEmpty {
-            let fallback = demoEvents()
+            let fallback = isDemoModeEnabled ? demoEvents() : []
             self.upcomingEvents = fallback
             return fallback
         }
@@ -448,12 +462,16 @@ final class CalendarConnector: NSObject, ObservableObject {
     }
 
     private func loadInitialEvents() {
+        guard !DecoySessionState.shared.isDecoy else {
+            self.upcomingEvents = []
+            return
+        }
         if isAuthorized {
             Task {
                 _ = await fetchUpcomingEvents()
             }
         } else {
-            self.upcomingEvents = demoEvents()
+            self.upcomingEvents = isDemoModeEnabled ? demoEvents() : []
         }
     }
 

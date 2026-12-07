@@ -281,7 +281,11 @@ struct CaptureSheet: View {
                 continue
             }
             let tempPath = NSTemporaryDirectory() + "nemory-import-\(UUID().uuidString).jpg"
-            guard FileManager.default.createFile(atPath: tempPath, contents: jpeg) else {
+            guard FileManager.default.createFile(
+            atPath: tempPath,
+            contents: jpeg,
+            attributes: [.protectionKey: FileProtectionType.complete]
+        ) else {
                 failures += 1
                 continue
             }

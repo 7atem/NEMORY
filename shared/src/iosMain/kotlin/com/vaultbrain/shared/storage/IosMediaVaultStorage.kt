@@ -23,10 +23,22 @@ class IosMediaVaultStorage : MediaVaultStorage {
         val paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, true)
         val documentDirectory = paths.first() as String
         val vaultDir = "$documentDirectory/nemory_vault"
-        
+        val dirAttributes = mapOf<Any?, Any?>(
+            NSFileProtectionKey to NSFileProtectionComplete
+        )
+
         if (!fileManager.fileExistsAtPath(vaultDir)) {
-            fileManager.createDirectoryAtPath(vaultDir, withIntermediateDirectories = true, attributes = null, error = null)
+            fileManager.createDirectoryAtPath(
+                vaultDir,
+                withIntermediateDirectories = true,
+                attributes = dirAttributes,
+                error = null
+            )
+        } else {
+            fileManager.setAttributes(dirAttributes, ofItemAtPath = vaultDir, error = null)
         }
+        NSURL.fileURLWithPath(vaultDir)
+            .setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
         vaultDir
     }
 

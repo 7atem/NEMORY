@@ -990,7 +990,7 @@ struct HomeView: View {
 
         guard let jpeg = cardImage.jpegData(compressionQuality: 0.85) else { return }
         let tempPath = NSTemporaryDirectory() + "clip-\(UUID().uuidString).jpg"
-        FileManager.default.createFile(atPath: tempPath, contents: jpeg)
+        FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
 
         bridge.importCapturedDocument(
             tempPath: tempPath,

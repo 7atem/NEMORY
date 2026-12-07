@@ -589,7 +589,7 @@ struct ConnectorsHubView: View {
 
         guard let jpeg = cardImage.jpegData(compressionQuality: 0.85) else { return }
         let tempPath = NSTemporaryDirectory() + "email-\(UUID().uuidString).jpg"
-        FileManager.default.createFile(atPath: tempPath, contents: jpeg)
+        FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
 
         bridge.importCapturedDocument(
             tempPath: tempPath,
@@ -634,7 +634,7 @@ struct ConnectorsHubView: View {
 
         guard let jpeg = cardImage.jpegData(compressionQuality: 0.85) else { return }
         let tempPath = NSTemporaryDirectory() + "note-\(UUID().uuidString).jpg"
-        FileManager.default.createFile(atPath: tempPath, contents: jpeg)
+        FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
 
         bridge.importCapturedDocument(
             tempPath: tempPath,
@@ -677,7 +677,7 @@ struct ConnectorsHubView: View {
 
         guard let jpeg = cardImage.jpegData(compressionQuality: 0.85) else { return }
         let tempPath = NSTemporaryDirectory() + "calevent-\(UUID().uuidString).jpg"
-        FileManager.default.createFile(atPath: tempPath, contents: jpeg)
+        FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
 
         let expiry = Int64(event.startDate.timeIntervalSince1970 * 1000)
 

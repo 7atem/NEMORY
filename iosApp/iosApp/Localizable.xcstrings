@@ -5277,6 +5277,96 @@
           }
         }
       }
+    },
+    "Demo candidates loaded (Photos permission not granted)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم تحميل عناصر تجريبية (لم يُمنح إذن الصور)"
+          }
+        }
+      }
+    },
+    "Photos permission not granted.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُمنح إذن الوصول إلى الصور."
+          }
+        }
+      }
+    },
+    "Found 3 demo candidate documents ready for ingestion": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم العثور على 3 مستندات تجريبية جاهزة للاستيراد"
+          }
+        }
+      }
+    },
+    "No receipt or document candidates found in recent photos.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم العثور على إيصالات أو مستندات في الصور الحديثة."
+          }
+        }
+      }
+    },
+    "Demo Life Directory loaded (Contacts access not granted)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم تحميل دليل تجريبي (لم يُمنح إذن جهات الاتصال)"
+          }
+        }
+      }
+    },
+    "Contacts access not granted.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُمنح إذن الوصول إلى جهات الاتصال."
+          }
+        }
+      }
+    },
+    "Loaded 4 demo Life Directory contacts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم تحميل 4 جهات اتصال تجريبية للدليل"
+          }
+        }
+      }
+    },
+    "No matching life-admin contacts found.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم العثور على جهات اتصال مطابقة."
+          }
+        }
+      }
+    },
+    "Unable to read contacts.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت قراءة جهات الاتصال."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

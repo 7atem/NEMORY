@@ -106,8 +106,13 @@ final class LiveActivityManager: ObservableObject {
         origin: String = "DXB",
         destination: String = "JFK",
         gate: String = "B22",
-        seat: String = "14A"
+        seat: String = "14A",
+        passengerName: String = ""
     ) {
+        guard !DecoySessionState.shared.isDecoy else {
+            stopAllActivities()
+            return
+        }
         self.activeFlightNumber = flightNumber
         self.activeOrigin = origin
         self.activeDestination = destination
@@ -127,7 +132,7 @@ final class LiveActivityManager: ObservableObject {
                 flightNumber: flightNumber,
                 originCode: origin,
                 destinationCode: destination,
-                passengerName: "Hatem El Sayed"
+                passengerName: passengerName
             )
             let content = ActivityContent(state: state, staleDate: nil)
             self.flightActivity = try? Activity.request(attributes: attributes, content: content)
@@ -149,6 +154,10 @@ final class LiveActivityManager: ObservableObject {
         itemTitle: String = "Anker Prime 100W GaN Fast Charger",
         orderNumber: String = "114-8920193-4829104"
     ) {
+        guard !DecoySessionState.shared.isDecoy else {
+            stopAllActivities()
+            return
+        }
         self.activeDeliveryMerchant = merchant
         self.activeDeliveryItem = itemTitle
 
@@ -180,6 +189,11 @@ final class LiveActivityManager: ObservableObject {
         Task { @MainActor in
             await activity?.end(nil, dismissalPolicy: .immediate)
         }
+    }
+
+    func stopAllActivities() {
+        stopFlightLiveActivity()
+        stopDeliveryLiveActivity()
     }
 }
 

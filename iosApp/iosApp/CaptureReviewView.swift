@@ -338,7 +338,11 @@ struct CaptureReviewView: View {
         }
 
         let tempPath = NSTemporaryDirectory() + "nemory-doc-\(UUID().uuidString).jpg"
-        guard FileManager.default.createFile(atPath: tempPath, contents: jpeg) else {
+        guard FileManager.default.createFile(
+            atPath: tempPath,
+            contents: jpeg,
+            attributes: [.protectionKey: FileProtectionType.complete]
+        ) else {
             onCancel()
             return
         }

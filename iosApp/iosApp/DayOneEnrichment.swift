@@ -96,11 +96,22 @@ final class PhotoLibraryScanner: ObservableObject {
     }
 
     func scanRecentPhotos(limit: Int = 10) async {
+        guard !DecoySessionState.shared.isDecoy else {
+            self.candidates = []
+            self.statusMessage = ""
+            return
+        }
+        let isDemoMode = UserDefaults.standard.bool(forKey: "nemory_demo_mode")
         if !isAuthorized {
             let granted = await requestAccess()
             guard granted else {
-                self.candidates = demoDiscoveredCandidates()
-                self.statusMessage = "Demo candidates loaded (Photos permission not granted)"
+                if isDemoMode {
+                    self.candidates = demoDiscoveredCandidates()
+                    self.statusMessage = String(localized: "Demo candidates loaded (Photos permission not granted)")
+                } else {
+                    self.candidates = []
+                    self.statusMessage = String(localized: "Photos permission not granted.")
+                }
                 return
             }
         }
@@ -145,8 +156,13 @@ final class PhotoLibraryScanner: ObservableObject {
         }
 
         if found.isEmpty {
-            self.candidates = demoDiscoveredCandidates()
-            self.statusMessage = "Found 3 candidate documents ready for ingestion"
+            if isDemoMode {
+                self.candidates = demoDiscoveredCandidates()
+                self.statusMessage = String(localized: "Found 3 demo candidate documents ready for ingestion")
+            } else {
+                self.candidates = []
+                self.statusMessage = String(localized: "No receipt or document candidates found in recent photos.")
+            }
         } else {
             self.candidates = found
             self.statusMessage = "Discovered \(found.count) document\(found.count == 1 ? "" : "s") in camera roll"
@@ -274,7 +290,7 @@ final class PhotoLibraryScanner: ObservableObject {
 
         guard let jpeg = cardImage.jpegData(compressionQuality: 0.85) else { return false }
         let tempPath = NSTemporaryDirectory() + "discovered-\(UUID().uuidString).jpg"
-        FileManager.default.createFile(atPath: tempPath, contents: jpeg)
+        FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
 
         return await withCheckedContinuation { continuation in
             bridge.importCapturedDocument(
@@ -446,7 +462,7 @@ final class BatchFilesImporter: ObservableObject {
     private func saveImportedFile(title: String, text: String, thumbnail: UIImage, lens: String, source: String) async -> Bool {
         guard let jpeg = thumbnail.jpegData(compressionQuality: 0.85) else { return false }
         let tempPath = NSTemporaryDirectory() + "batch-\(UUID().uuidString).jpg"
-        FileManager.default.createFile(atPath: tempPath, contents: jpeg)
+        FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
 
         let metadataPairs: [(String, String)] = [
             ("Document Type", "Imported File"),
@@ -516,7 +532,7 @@ final class LifeStarterPacksEngine: ObservableObject {
 
             guard let jpeg = cardImage.jpegData(compressionQuality: 0.85) else { continue }
             let tempPath = NSTemporaryDirectory() + "pack-\(UUID().uuidString).jpg"
-            FileManager.default.createFile(atPath: tempPath, contents: jpeg)
+            FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
 
             var metaDict: [String: String] = [:]
             for (k, v) in item.metadata { metaDict[k] = v }
@@ -817,12 +833,23 @@ final class ContactsLifeAdminScanner: ObservableObject {
     }
 
     func scanLifeAdminContacts() async {
+        guard !DecoySessionState.shared.isDecoy else {
+            self.contacts = []
+            self.statusMessage = ""
+            return
+        }
+        let isDemoMode = UserDefaults.standard.bool(forKey: "nemory_demo_mode")
         if !isAuthorized {
             let granted = (try? await store.requestAccess(for: .contacts)) ?? false
             self.isAuthorized = granted
             guard granted else {
-                self.contacts = demoContacts()
-                self.statusMessage = "Demo Life Directory loaded (Contacts access not granted)"
+                if isDemoMode {
+                    self.contacts = demoContacts()
+                    self.statusMessage = String(localized: "Demo Life Directory loaded (Contacts access not granted)")
+                } else {
+                    self.contacts = []
+                    self.statusMessage = String(localized: "Contacts access not granted.")
+                }
                 return
             }
         }
@@ -868,15 +895,20 @@ final class ContactsLifeAdminScanner: ObservableObject {
             }
 
             if results.isEmpty {
-                self.contacts = demoContacts()
-                self.statusMessage = "Loaded 4 essential Life Directory contacts"
+                if isDemoMode {
+                    self.contacts = demoContacts()
+                    self.statusMessage = String(localized: "Loaded 4 demo Life Directory contacts")
+                } else {
+                    self.contacts = []
+                    self.statusMessage = String(localized: "No matching life-admin contacts found.")
+                }
             } else {
                 self.contacts = results
                 self.statusMessage = "Discovered \(results.count) Life Admin contact\(results.count == 1 ? "" : "s")"
             }
         } catch {
-            self.contacts = demoContacts()
-            self.statusMessage = "Loaded 4 essential Life Directory contacts"
+            self.contacts = []
+            self.statusMessage = String(localized: "Unable to read contacts.")
         }
     }
 

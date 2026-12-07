@@ -12,6 +12,9 @@ struct ShowGatePassIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard !DecoySessionState.shared.isDecoy else {
+            return .result(dialog: "No active boarding passes found.")
+        }
         LiveActivityManager.shared.startFlightLiveActivity(
             flightNumber: "EK 203",
             origin: "DXB",
@@ -32,6 +35,9 @@ struct LogMedicationDoseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard !DecoySessionState.shared.isDecoy else {
+            return .result(dialog: "Open Nemory to log a medication dose.")
+        }
         // Haptic feedback & logging
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         return .result(dialog: "Logged your daily medication dose in Nemory. Stay healthy!")
@@ -47,12 +53,12 @@ struct TrackDeliveryIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let active = DeliveriesTrackerEngine.shared.activeDeliveries.first
-        let title = active?.title ?? "Anker Prime Fast Charger"
-        let status = active?.status.rawValue ?? "Out for Delivery"
-        let eta = active?.estimatedDelivery ?? "Today by 8:00 PM"
+        guard !DecoySessionState.shared.isDecoy,
+              let active = DeliveriesTrackerEngine.shared.activeDeliveries.first else {
+            return .result(dialog: "No active deliveries found in your vault.")
+        }
 
-        return .result(dialog: "\(title) is currently \(status). Estimated arrival: \(eta).")
+        return .result(dialog: "\(active.title) is currently \(active.status.rawValue). Estimated arrival: \(active.estimatedDelivery).")
     }
 }
 
@@ -68,6 +74,9 @@ struct SearchVaultIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard !DecoySessionState.shared.isDecoy else {
+            return .result(dialog: "Open Nemory to search.")
+        }
         return .result(dialog: "Searching Nemory vault for \"\(query)\".")
     }
 }
@@ -126,6 +135,7 @@ struct NemoryShortcutsProvider: AppShortcutsProvider {
 // MARK: - Siri Shortcuts Card View for In-App Dashboard
 
 struct SiriShortcutsHubCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var didTriggerSiriDemo = false
     @State private var feedbackMessage = ""
 
@@ -246,9 +256,17 @@ struct SiriShortcutsHubCard: View {
 
     private func showFeedback(_ msg: String) {
         feedbackMessage = msg
-        withAnimation { didTriggerSiriDemo = true }
+        if reduceMotion {
+            didTriggerSiriDemo = true
+        } else {
+            withAnimation { didTriggerSiriDemo = true }
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-            withAnimation { didTriggerSiriDemo = false }
+            if reduceMotion {
+                didTriggerSiriDemo = false
+            } else {
+                withAnimation { didTriggerSiriDemo = false }
+            }
         }
     }
 }
