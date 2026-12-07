@@ -56,7 +56,7 @@ class MediaVaultStorage @Inject constructor(
 
         val displayName = queryDisplayName(uri)
         val extension = displayName.substringAfterLast('.', "")
-            .takeIf { it.matches(Regex("[A-Za-z0-9]{1,8}")) }
+            .takeIf { it.matches(EXTENSION_REGEX) }
             ?: extensionFor(context.contentResolver.getType(uri))
         val destination = File(
             mediaDirectory,
@@ -194,6 +194,7 @@ class MediaVaultStorage @Inject constructor(
         private const val GCM_TAG_BITS = 128
         private const val HEADER_SIZE = 5 + IV_BYTES // 4 magic + 1 version + 12 iv = 17 bytes
         private const val CIPHER_TRANSFORMATION = "AES/GCM/NoPadding"
+        private val EXTENSION_REGEX = Regex("[A-Za-z0-9]{1,8}")
         private val secureRandom = SecureRandom()
     }
 }

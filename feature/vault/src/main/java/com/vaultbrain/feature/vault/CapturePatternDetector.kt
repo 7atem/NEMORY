@@ -24,15 +24,16 @@ class CapturePatternDetector @Inject constructor() {
     fun detectPattern(items: List<VaultItem>, now: Long = System.currentTimeMillis()): CaptureSuggestion? {
         if (items.isEmpty()) return null
 
-        val currentZdt = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+        val zone = ZoneId.systemDefault()
+        val currentZdt = Instant.ofEpochMilli(now).atZone(zone)
         val currentDayOfWeek = currentZdt.dayOfWeek
         val currentHour = currentZdt.hour
 
         // Rule 1: Lunch receipts
         if (currentHour in 12..14) {
-            val lunchReceipts = items.count { 
-                it.effectiveClassification == Classification.RECEIPT && 
-                Instant.ofEpochMilli(it.createdAt).atZone(ZoneId.systemDefault()).hour in 12..14
+            val lunchReceipts = items.count {
+                it.effectiveClassification == Classification.RECEIPT &&
+                    Instant.ofEpochMilli(it.createdAt).atZone(zone).hour in 12..14
             }
             if (lunchReceipts >= 3) {
                 return CaptureSuggestion(
@@ -43,15 +44,16 @@ class CapturePatternDetector @Inject constructor() {
         }
 
         // Rule 2: Day of week patterns
-        val recentItemsDayMatch = items.take(30).count {
-            val itemDate = Instant.ofEpochMilli(it.createdAt).atZone(ZoneId.systemDefault())
-            itemDate.dayOfWeek == currentDayOfWeek
-        }
-        
-        if (recentItemsDayMatch >= 5) {
-            val relatedItem = items.firstOrNull {
-                Instant.ofEpochMilli(it.createdAt).atZone(ZoneId.systemDefault()).dayOfWeek == currentDayOfWeek 
+        var recentItemsDayMatch = 0
+        var relatedItem: VaultItem? = null
+        for (item in items.take(30)) {
+            if (Instant.ofEpochMilli(item.createdAt).atZone(zone).dayOfWeek == currentDayOfWeek) {
+                recentItemsDayMatch++
+                if (relatedItem == null) relatedItem = item
             }
+        }
+
+        if (recentItemsDayMatch >= 5) {
             val category = relatedItem?.subtype ?: relatedItem?.topics?.firstOrNull() ?: "item"
             
             val dayName = currentDayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }

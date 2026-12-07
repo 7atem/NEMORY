@@ -88,6 +88,8 @@ object DefaultDeliveriesProvider {
         )
     }
 
+    private val TRACKING_REGEX = Regex("""([A-Z0-9]{10,20})""")
+
     fun parseEmailText(rawText: String): DeliveryItem {
         val isAmazon = rawText.contains("amazon", ignoreCase = true)
         val isApple = rawText.contains("apple", ignoreCase = true)
@@ -107,8 +109,7 @@ object DefaultDeliveriesProvider {
             else -> "Standard Carrier"
         }
 
-        val trackingRegex = Regex("""([A-Z0-9]{10,20})""")
-        val foundCode = trackingRegex.find(rawText)?.value ?: "TRK-${System.currentTimeMillis() % 1000000}"
+        val foundCode = TRACKING_REGEX.find(rawText)?.value ?: "TRK-${System.currentTimeMillis() % 1000000}"
 
         return DeliveryItem(
             id = "scanned-${System.currentTimeMillis()}",

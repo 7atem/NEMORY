@@ -20,6 +20,10 @@ class CollectionSuggestionMatcher @Inject constructor(
 ) {
 
     suspend fun match(item: VaultItem) = withContext(Dispatchers.Default) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@withContext
+        if (item.isStealth || item.isArchived ||
+            item.enrichmentState == com.vaultbrain.shared.model.EnrichmentState.SKIPPED_PRIVACY
+        ) return@withContext
         if (!textEmbeddingModel.isAvailable()) return@withContext
 
         embeddingManager.ensureCollectionEmbeddingsCurrent()

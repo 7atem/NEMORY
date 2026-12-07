@@ -39,7 +39,10 @@ open class BrainConversationRepository @Inject constructor(
         if (isDecoy) return@combine emptyList()
         val sourceIds = messages.flatMap(BrainMessageEntity::sourceItemIds).distinct()
         val sources = if (sourceIds.isEmpty()) emptyMap() else {
-            vaultItemDao.getByIds(sourceIds).associate { it.id to VaultItemMapper.toDomain(it) }
+            sourceIds.chunked(SQLITE_BIND_CHUNK_SIZE)
+                .flatMap { chunk -> vaultItemDao.getByIds(chunk) }
+                .filter { !it.isStealth && !it.isArchived }
+                .associate { it.id to VaultItemMapper.toDomain(it) }
         }
         messages.map { entity ->
             StoredBrainMessage(
@@ -91,5 +94,6 @@ open class BrainConversationRepository @Inject constructor(
     companion object {
         const val ROLE_USER = "USER"
         const val ROLE_ASSISTANT = "ASSISTANT"
+        private const val SQLITE_BIND_CHUNK_SIZE = 900
     }
 }

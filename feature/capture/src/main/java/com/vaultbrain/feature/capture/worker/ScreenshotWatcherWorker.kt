@@ -28,9 +28,11 @@ class ScreenshotWatcherWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return Result.success()
         val triggerUris = inputData.getStringArray("KEY_TRIGGER_URIS") ?: return Result.success()
 
         for (uriString in triggerUris) {
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return Result.success()
             val uri = Uri.parse(uriString)
             if (!isScreenshot(uri)) continue
 
@@ -39,8 +41,8 @@ class ScreenshotWatcherWorker @AssistedInject constructor(
                 val inputImage = InputImage.fromFilePath(context, uri)
                 val visionText = suspendCancellableCoroutine { continuation ->
                     latinRecognizer.process(inputImage)
-                        .addOnSuccessListener { continuation.resume(it) }
-                        .addOnFailureListener { continuation.resumeWithException(it) }
+                        .addOnSuccessListener { if (continuation.isActive) continuation.resume(it) }
+                        .addOnFailureListener { if (continuation.isActive) continuation.resumeWithException(it) }
                 }
                 val text = visionText.text
 
@@ -91,6 +93,8 @@ class ScreenshotWatcherWorker @AssistedInject constructor(
                         // Do not bother user for random unclassified screenshots
                     }
                 }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to analyze magic screenshot", e)
             }
@@ -99,15 +103,20 @@ class ScreenshotWatcherWorker @AssistedInject constructor(
     }
 
     private fun isScreenshot(uri: Uri): Boolean {
-        var isScreenshot = false
-        val projection = arrayOf(MediaStore.Images.Media.DATA)
-        context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val path = cursor.getString(0) ?: ""
-                isScreenshot = path.contains("Screenshots", ignoreCase = true)
-            }
-        }
-        return isScreenshot
+        val projection = arrayOf(
+            MediaStore.Images.Media.RELATIVE_PATH,
+            MediaStore.Images.Media.DISPLAY_NAME,
+            MediaStore.Images.Media.DATA
+        )
+        return runCatching {
+            context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+                if (!cursor.moveToFirst()) return@use false
+                (0 until cursor.columnCount).any { idx ->
+                    val value = cursor.getString(idx).orEmpty()
+                    value.contains("screenshot", ignoreCase = true)
+                }
+            } ?: false
+        }.getOrDefault(false)
     }
 
     companion object {
