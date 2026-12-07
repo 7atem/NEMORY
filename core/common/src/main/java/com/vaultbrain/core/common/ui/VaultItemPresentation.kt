@@ -12,8 +12,20 @@ data class VaultCardPresentation(
     /** Item-specific category, or null when the item has none (the card then omits it). */
     val category: String?,
     val lensId: String?,
-    val isUrgent: Boolean
+    val isUrgent: Boolean,
+    /**
+     * Metadata key behind [keyFact] when it came from metadata (null for AI highlights).
+     * UIs render it with the bilingual [MetadataFields.label] via [keyFactText] and can
+     * skip that key in their own field lists so it isn't shown twice.
+     */
+    val keyFactKey: String? = null,
+    val keyFactValue: String? = null
 )
+
+/** [VaultCardPresentation.keyFact] with a localized label when it comes from metadata. */
+@androidx.compose.runtime.Composable
+fun VaultCardPresentation.keyFactText(): String? =
+    if (keyFactKey != null && keyFactValue != null) "${MetadataFields.label(keyFactKey)}: $keyFactValue" else keyFact
 
 /** Deterministic, category-aware content for compact vault cards. */
 object VaultItemPresenter {
@@ -22,7 +34,11 @@ object VaultItemPresenter {
 
     fun present(item: VaultItem): VaultCardPresentation {
         val metadata = item.parsedMetadata
-        val keyFact = (topAiHighlight(item) ?: topMetadataEntry(metadata))?.takeIf(String::isNotBlank)
+        val aiHighlight = topAiHighlight(item)?.takeIf(String::isNotBlank)
+        // Most relevant field for this classification, not whichever key was stored first.
+        val metadataFact = if (aiHighlight == null) topMetadataEntry(item) else null
+        val keyFact = aiHighlight
+            ?: metadataFact?.let { (key, value) -> "${MetadataFields.prettifyKey(key)}: $value" }
 
         val summary = item.summary?.takeIf(String::isNotBlank)
 
@@ -39,7 +55,11 @@ object VaultItemPresenter {
         val isUrgent = dateMillis >= System.currentTimeMillis() &&
             dateMillis <= System.currentTimeMillis() + URGENCY_DAYS * MILLIS_PER_DAY &&
             dateKind in setOf(VaultCardDateKind.EXPIRES, VaultCardDateKind.DUE, VaultCardDateKind.EVENT)
-        return VaultCardPresentation(keyFact, summary, dateMillis, dateKind, category, lensId, isUrgent)
+        return VaultCardPresentation(
+            keyFact, summary, dateMillis, dateKind, category, lensId, isUrgent,
+            keyFactKey = metadataFact?.first,
+            keyFactValue = metadataFact?.second
+        )
     }
 
     // No hard-coded fallback: a generic "Saved item" was untranslated and only repeated
@@ -57,9 +77,8 @@ object VaultItemPresenter {
             ?.removePrefix("• ")
             ?.trim()
 
-    private fun topMetadataEntry(metadata: Map<String, String>): String? =
-        metadata.entries
-            .firstOrNull { !MetadataFields.isInternalKey(it.key) && it.key != "barcodes" && it.value.isNotBlank() }
-            ?.let { (key, value) -> "${MetadataFields.prettifyKey(key)}: $value" }
+    private fun topMetadataEntry(item: VaultItem): Pair<String, String>? =
+        MetadataFields.orderedFields(item.effectiveClassification, item.parsedMetadata)
+            .firstOrNull { (key, _) -> key != "barcodes" }
 
 }

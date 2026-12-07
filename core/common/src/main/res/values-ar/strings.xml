@@ -94,4 +94,5 @@
     <string name="meta_national_id">الرقم القومي</string>
     <string name="meta_patient_name">اسم المريض</string>
     <string name="meta_url">الرابط</string>
+    <string name="meta_type">النوع</string>
 </resources>

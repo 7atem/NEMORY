@@ -212,8 +212,9 @@ fun ReviewScreen(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column {
-                    Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
-                        draft.capturedImageUri?.let { uri ->
+                    // Text/link captures have no media: skip the empty 200dp preview box.
+                    draft.capturedImageUri?.let { uri ->
+                        Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {
                             if (draft.parsedMetadata["media_mime_type"] == "application/pdf") {
                                 Box(
                                     modifier = Modifier.fillMaxSize(),
@@ -234,7 +235,6 @@ fun ReviewScreen(
                                 )
                             }
                         }
-                        
                     }
 
                     Column(
@@ -302,8 +302,13 @@ fun ReviewScreen(
                 }
             }
 
-            // Card 2: Smart Details
-            if (draft.parsedMetadata.isNotEmpty()) {
+            // Card 2: Smart Details. App bookkeeping (share provenance, MIME type, ...) is
+            // stored with the metadata but must never appear as an editable "detail".
+            val visibleMetadata = draft.parsedMetadata.filterKeys { key ->
+                !com.vaultbrain.core.common.ui.MetadataFields.isInternalKey(key) &&
+                    key !in REVIEW_HIDDEN_KEYS
+            }
+            if (visibleMetadata.isNotEmpty()) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                     shape = MaterialTheme.shapes.large,
@@ -323,15 +328,13 @@ fun ReviewScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            draft.parsedMetadata.forEach { (key, value) ->
-                                if (key != "media_mime_type" && key != "barcodes" && key != "media_type" && key != "media_status") {
-                                    EditableMetadataChip(
-                                        key = key,
-                                        value = value,
-                                        isUserEdited = key in editedMetadataKeys,
-                                        onValueChange = { onMetadataChange?.invoke(key, it) }
-                                    )
-                                }
+                            visibleMetadata.forEach { (key, value) ->
+                                EditableMetadataChip(
+                                    key = key,
+                                    value = value,
+                                    isUserEdited = key in editedMetadataKeys,
+                                    onValueChange = { onMetadataChange?.invoke(key, it) }
+                                )
                             }
                         }
                     }
@@ -480,3 +483,6 @@ private fun ExpandableSection(
         }
     }
 }
+
+/** Review-only exclusions on top of [com.vaultbrain.core.common.ui.MetadataFields.isInternalKey]. */
+private val REVIEW_HIDDEN_KEYS = setOf("barcodes", "media_type", "media_status")

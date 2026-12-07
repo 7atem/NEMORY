@@ -27,6 +27,30 @@ class VaultItemPresenterTest {
     }
 
     @Test
+    fun `key fact follows classification priority, not storage order`() {
+        // "type" was stored first; the ticket priority puts flight_number ahead of it.
+        val result = VaultItemPresenter.present(
+            item(
+                classification = Classification.TICKET,
+                metadata = linkedMapOf(
+                    "type" to "ticket",
+                    "_vision_label_scores" to "Paper:0.823",
+                    "flight_number" to "QR1302"
+                )
+            )
+        )
+
+        assertEquals("flight_number", result.keyFactKey)
+        assertEquals("QR1302", result.keyFactValue)
+    }
+
+    @Test
+    fun `underscore-prefixed metadata keys are internal`() {
+        assertEquals(true, com.vaultbrain.core.common.ui.MetadataFields.isInternalKey("_vision_label_scores"))
+        assertEquals(false, com.vaultbrain.core.common.ui.MetadataFields.isInternalKey("flight_number"))
+    }
+
+    @Test
     fun `due document uses actionable date instead of capture date`() {
         val result = VaultItemPresenter.present(
             item(

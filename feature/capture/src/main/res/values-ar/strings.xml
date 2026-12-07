@@ -100,9 +100,9 @@
     <string name="feature_capture_verify_details">راجع التفاصيل المستخرجة وقارنها بالأصل قبل الحفظ.</string>
     <string name="feature_capture_ai_highlights">أبرز النقاط المستخرجة</string>
     <string name="feature_capture_summary_notes">الملخص والملاحظات</string>
-    <string name="feature_capture_discard_confirm_title">إلغاء الالتقاط؟</string>
-    <string name="feature_capture_discard_confirm_body">هل أنت متأكد من إلغاء هذا المستند؟ ستفقد جميع التفاصيل المستخرجة.</string>
-    <string name="feature_capture_discard_confirm">إلغاء</string>
+    <string name="feature_capture_discard_confirm_title">تجاهل هذا الالتقاط؟</string>
+    <string name="feature_capture_discard_confirm_body">هل تريد تجاهل هذا المستند؟ ستفقد جميع التفاصيل المستخرجة.</string>
+    <string name="feature_capture_discard_confirm">تجاهل</string>
     <string name="feature_capture_cancel">تراجع</string>
     <string name="feature_capture_saved_success">تم الحفظ بنجاح!</string>
     <string name="feature_capture_saved_insight_expires">ينتهي في %1$s — سنذكّرك.</string>

@@ -3,6 +3,9 @@ package com.vaultbrain.feature.capture.share
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Attachment
-import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenuItem
@@ -53,7 +55,7 @@ import coil.request.ImageRequest
 import com.vaultbrain.shared.model.PersonalCollection
 import com.vaultbrain.feature.capture.R
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ShareReviewScreen(
     share: IncomingShare,
@@ -82,26 +84,35 @@ fun ShareReviewScreen(
             )
         },
         bottomBar = {
-            BottomAppBar {
-                TextButton(onClick = onCancel, modifier = Modifier.padding(start = VaultSpacing.sm)) {
-                    Text(stringResource(R.string.feature_capture_discard))
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                OutlinedButton(
-                    onClick = {
-                        onSave(selectedCollectionId(selectedCollectionIndex, collections), true)
-                    },
-                    modifier = Modifier.padding(end = VaultSpacing.sm)
+            // A wrapping row instead of a fixed-height BottomAppBar: at large font scales
+            // (notably Arabic at 200%) the fixed bar crushed the primary Save button to an
+            // unreadable sliver. Buttons now flow onto extra lines instead.
+            androidx.compose.material3.Surface(tonalElevation = 3.dp) {
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = VaultSpacing.sm, vertical = VaultSpacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(VaultSpacing.sm, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(VaultSpacing.xs)
                 ) {
-                    Text(stringResource(R.string.feature_capture_share_save_without_ai))
-                }
-                Button(
-                    onClick = {
-                        onSave(selectedCollectionId(selectedCollectionIndex, collections), false)
-                    },
-                    modifier = Modifier.padding(end = VaultSpacing.sm)
-                ) {
-                    Text(stringResource(R.string.feature_capture_share_save))
+                    TextButton(onClick = onCancel) {
+                        Text(stringResource(R.string.feature_capture_discard))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onSave(selectedCollectionId(selectedCollectionIndex, collections), true)
+                        }
+                    ) {
+                        Text(stringResource(R.string.feature_capture_share_save_without_ai))
+                    }
+                    Button(
+                        onClick = {
+                            onSave(selectedCollectionId(selectedCollectionIndex, collections), false)
+                        }
+                    ) {
+                        Text(stringResource(R.string.feature_capture_share_save))
+                    }
                 }
             }
         }

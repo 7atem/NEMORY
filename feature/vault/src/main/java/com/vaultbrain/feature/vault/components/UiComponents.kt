@@ -48,6 +48,7 @@ import com.vaultbrain.shared.model.VaultItem
 import com.vaultbrain.core.common.ui.VaultItemPresenter
 import com.vaultbrain.core.common.ui.VaultCardDateKind
 import com.vaultbrain.core.common.ui.MetadataFields
+import com.vaultbrain.core.common.ui.keyFactText
 import com.vaultbrain.shared.model.ItemProcessingStatus
 import com.vaultbrain.feature.vault.R
 import androidx.compose.ui.res.stringResource
@@ -247,7 +248,7 @@ fun VaultItemCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    presentation.keyFact?.let { keyFact ->
+                    presentation.keyFactText()?.let { keyFact ->
                         Text(
                             text = bidi.unicodeWrap(keyFact),
                             style = MaterialTheme.typography.bodyMedium,

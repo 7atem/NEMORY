@@ -42,7 +42,7 @@ fun SharedItemCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            presentation.keyFact?.let { keyFact ->
+            presentation.keyFactText()?.let { keyFact ->
                 Text(
                     text = keyFact,
                     style = MaterialTheme.typography.bodyMedium,
@@ -60,7 +60,9 @@ fun SharedItemCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+            // Skip the field already shown as the key fact above.
             val topFields = MetadataFields.topFields(item.effectiveClassification, item.parsedMetadata)
+                .filterNot { (key, _) -> key == presentation.keyFactKey }
             if (topFields.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 topFields.forEach { (key, value) ->

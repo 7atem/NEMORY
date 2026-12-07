@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vaultbrain.feature.capture.R
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import com.vaultbrain.core.common.util.humanize
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,7 +78,7 @@ fun EditableMetadataChip(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = key.humanize(),
+                    text = com.vaultbrain.core.common.ui.MetadataFields.label(key),
                     style = MaterialTheme.typography.labelSmall,
                     color = contentColor.copy(alpha = 0.7f)
                 )
@@ -150,7 +149,7 @@ fun EditableMetadataChip(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${key.humanize()}: $value",
+                    text = "${com.vaultbrain.core.common.ui.MetadataFields.label(key)}: $value",
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

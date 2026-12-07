@@ -43,7 +43,8 @@ object MetadataFields {
     )
 
     fun isInternalKey(key: String): Boolean =
-        key in INTERNAL_KEYS || key.startsWith("enrichment_")
+        // A leading underscore marks app-private keys (e.g. `_vision_label_scores`).
+        key in INTERNAL_KEYS || key.startsWith("enrichment_") || key.startsWith("_")
 
     /** Top [limit] fields after priority ordering. */
     fun topFields(
@@ -120,6 +121,7 @@ object MetadataFields {
         "gate" -> R.string.meta_gate
         "seat" -> R.string.meta_seat
         "pnr" -> R.string.meta_pnr
+        "type" -> R.string.meta_type
         "passenger" -> R.string.meta_passenger
         "confirmation" -> R.string.meta_confirmation
         "hotel_name" -> R.string.meta_hotel_name
