@@ -117,7 +117,7 @@ struct CaptureReviewView: View {
                     .font(.caption2)
                     .foregroundStyle(.green)
                 Text(analysis?.rawText.isEmpty == false ? "On-Device OCR Verified" : "Vision Protected")
-                    .font(.system(size: 11, weight: .semibold))
+                    .scaledFont(size: 11, weight: .semibold)
                     .foregroundStyle(.primary)
             }
             .padding(.horizontal, 10)
@@ -134,7 +134,7 @@ struct CaptureReviewView: View {
                     .foregroundStyle(Color.accentColor)
                     .font(.caption)
                 Text("EXTRACTED EVIDENCE")
-                    .font(.system(size: 11, weight: .bold))
+                    .scaledFont(size: 11, weight: .bold)
                     .foregroundStyle(.secondary)
             }
 
@@ -142,14 +142,14 @@ struct CaptureReviewView: View {
                 ForEach(Array(analysis.metadata.sorted(by: { $0.key < $1.key })), id: \.key) { key, val in
                     HStack(spacing: 6) {
                         iconForMetadataKey(key)
-                            .font(.system(size: 11))
+                            .scaledFont(size: 11)
                             .foregroundStyle(Color.accentColor)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(key)
-                                .font(.system(size: 9, weight: .medium))
+                                .scaledFont(size: 9, weight: .medium)
                                 .foregroundStyle(.secondary)
                             Text(val)
-                                .font(.system(size: 12, weight: .semibold))
+                                .scaledFont(size: 12, weight: .semibold)
                                 .foregroundStyle(.primary)
                         }
                     }
@@ -173,7 +173,7 @@ struct CaptureReviewView: View {
             // Title Field
             VStack(alignment: .leading, spacing: 6) {
                 Text("DOCUMENT TITLE")
-                    .font(.system(size: 11, weight: .bold))
+                    .scaledFont(size: 11, weight: .bold)
                     .foregroundStyle(.secondary)
                 TextField("e.g. Starbucks Coffee Receipt", text: $title)
                     .font(.headline)
@@ -184,7 +184,7 @@ struct CaptureReviewView: View {
             // Lens Selector
             VStack(alignment: .leading, spacing: 8) {
                 Text("ASSIGN LENS")
-                    .font(.system(size: 11, weight: .bold))
+                    .scaledFont(size: 11, weight: .bold)
                     .foregroundStyle(.secondary)
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -248,7 +248,7 @@ struct CaptureReviewView: View {
     private var notesCard: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("USER NOTES (OPTIONAL)")
-                .font(.system(size: 11, weight: .bold))
+                .scaledFont(size: 11, weight: .bold)
                 .foregroundStyle(.secondary)
             TextField("Add any personal notes, tags, or context…", text: $notes, axis: .vertical)
                 .lineLimit(3...5)

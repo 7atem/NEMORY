@@ -186,6 +186,13 @@ UI and accessibility conventions (`core/common/ui/DesignTokens.kt`):
   Today, select/delete in Vault). Selection mode exits on system back, and unselected
   cards show an empty selection ring.
 - Destructive confirmations (delete item, bulk delete, clear Brain chat) use error colors.
+- Two-line top bars (Today greeting/date, Brain title/subtitle) grow with the font scale via
+  `rememberTwoLineTopBarHeight()`; header lines are single-line with an ellipsis.
+- Internal metadata keys (`MetadataFields.isInternalKey`) never appear as card pills or
+  detail fields. Cards omit the category line when an item has no real category.
+- Card thumbnails fall back to the lens placeholder when an image is missing or fails to load.
+- Brain chat bubbles use content-based text direction for mixed English/Arabic text.
+- Completing a reminder on Today offers Undo (`VaultReminderManager.reopen`).
 
 ### 2.2 Authentication and onboarding
 

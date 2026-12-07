@@ -153,6 +153,7 @@ struct BrainView: View {
                                     : Color.accentColor
                             )
                     }
+                    .accessibilityLabel("Ask Nemory")
                     .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty || isThinking)
                     .accessibilityIdentifier("brainSend")
                 }
@@ -229,9 +230,9 @@ private struct MessageBubble: View {
                 if message.role != "user" && message.text.contains("Apple Foundation Models") {
                     HStack(spacing: 4) {
                         Image(systemName: "sparkles")
-                            .font(.system(size: 9))
+                            .scaledFont(size: 9)
                         Text("Apple Intelligence Grounded")
-                            .font(.system(size: 10, weight: .medium))
+                            .scaledFont(size: 10, weight: .medium)
                     }
                     .foregroundStyle(.secondary)
                     .padding(.leading, 6)

@@ -166,6 +166,7 @@ struct VaultListView: View {
                     Image(systemName: "plus")
                         .font(.headline)
                 }
+                .accessibilityLabel("Add to vault")
                 .accessibilityIdentifier("vaultAdd")
             }
         }
@@ -227,7 +228,7 @@ private struct VaultCardRow: View {
                 HStack(spacing: 6) {
                     if item.isPinned {
                         Image(systemName: "pin.fill")
-                            .font(.system(size: 11))
+                            .scaledFont(size: 11)
                             .foregroundStyle(Color.orange)
                     }
                     Text(item.title)
@@ -252,7 +253,7 @@ private struct VaultCardRow: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                         Text(firstLens.capitalized)
-                            .font(.system(size: 10, weight: .semibold))
+                            .scaledFont(size: 10, weight: .semibold)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
                             .background(Color.primary.opacity(0.06), in: Capsule())

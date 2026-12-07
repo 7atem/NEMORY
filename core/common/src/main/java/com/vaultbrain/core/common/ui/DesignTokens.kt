@@ -146,6 +146,32 @@ fun InfoPill(
     }
 }
 
+/** Material's default small top app bar height. */
+val DefaultTopBarHeight: Dp = 64.dp
+
+/**
+ * Height for a top bar whose title is two lines (title + subtitle). Grows with the
+ * user's font size so the subtitle is never clipped, and never goes below the default.
+ */
+fun twoLineTopBarHeight(titleLine: Dp, subtitleLine: Dp): Dp =
+    maxOf(DefaultTopBarHeight, titleLine + subtitleLine + VaultSpacing.lg)
+
+/**
+ * [twoLineTopBarHeight] for a `titleLarge` title over a [subtitleStyle] subtitle, measured
+ * at the current font scale. Pass it as `TopAppBar(expandedHeight = ...)`.
+ */
+@Composable
+fun rememberTwoLineTopBarHeight(
+    subtitleStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodySmall
+): Dp {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val titleLineHeight = MaterialTheme.typography.titleLarge.lineHeight
+    val subtitleLineHeight = subtitleStyle.lineHeight
+    return remember(density, titleLineHeight, subtitleLineHeight) {
+        with(density) { twoLineTopBarHeight(titleLineHeight.toDp(), subtitleLineHeight.toDp()) }
+    }
+}
+
 /** Section title announced as a heading so TalkBack users can jump between sections. */
 @Composable
 fun SectionHeading(

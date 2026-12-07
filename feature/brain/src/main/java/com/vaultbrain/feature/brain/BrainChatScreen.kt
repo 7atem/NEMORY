@@ -204,17 +204,26 @@ fun BrainChatScreen(onSourceClick: (String) -> Unit = {},
     Scaffold(
         topBar = {
             TopAppBar(
+                // Title + subtitle: grow with the font size so the subtitle is never clipped.
+                expandedHeight = com.vaultbrain.core.common.ui.rememberTwoLineTopBarHeight(
+                    MaterialTheme.typography.labelSmall
+                ),
                 title = {
                     Column {
+                        // One line each: the bar height budgets exactly one title + one subtitle line.
                         Text(
                             if (isAiCoreEnabled) stringResource(R.string.brain_chat_title)
-                            else stringResource(R.string.brain_chat_title_standard)
+                            else stringResource(R.string.brain_chat_title_standard),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             if (isAiCoreEnabled) stringResource(R.string.brain_chat_private)
                             else stringResource(R.string.brain_chat_subtitle_standard),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -589,7 +598,7 @@ private fun UserBubble(text: String, modifier: Modifier = Modifier) {
                 if (text.isNotBlank()) {
                     Text(
                         text = text,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge.withContentDirection()
                     )
                 }
             }
@@ -1031,7 +1040,10 @@ private fun ChatInputBar(
                                 onSuggestedQuery(query)
                                 showSuggestions = false
                             },
-                            label = { Text(query, maxLines = 1, softWrap = false) }
+                            // Cap the width so one long prompt never runs off-screen at large
+                            // font sizes; the ellipsis shows there is more text.
+                            label = { Text(query, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            modifier = Modifier.widthIn(max = 280.dp)
                         )
                     }
                 }

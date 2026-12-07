@@ -1045,7 +1045,7 @@ struct DayOneHubView: View {
                                     .font(.caption.weight(.medium))
                                 Spacer()
                                 Text(item.category)
-                                    .font(.system(size: 9, weight: .semibold))
+                                    .scaledFont(size: 9, weight: .semibold)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
                                     .background(Color.primary.opacity(0.06), in: Capsule())
@@ -1127,11 +1127,11 @@ struct DayOneHubView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
                                 Text(doc.category.uppercased())
-                                    .font(.system(size: 9, weight: .bold))
+                                    .scaledFont(size: 9, weight: .bold)
                                     .foregroundStyle(Color.accentColor)
                                 if let amt = doc.detectedAmount {
                                     Text("• \(amt)")
-                                        .font(.system(size: 9, weight: .bold))
+                                        .scaledFont(size: 9, weight: .bold)
                                         .foregroundStyle(.green)
                                 }
                             }
@@ -1270,7 +1270,7 @@ struct DayOneHubView: View {
                                 .font(.subheadline.weight(.semibold))
                             Spacer()
                             Text(c.role)
-                                .font(.system(size: 9, weight: .bold))
+                                .scaledFont(size: 9, weight: .bold)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
                                 .background(Color.teal.opacity(0.15), in: Capsule())

@@ -196,9 +196,16 @@ fun HomeScreen(
             viewModel.snoozeReminder(it.id)
             scope.launch { snackbarHostState.showSnackbar(reminderSnoozedMessage) }
         },
-        onCompleteReminder = {
-            viewModel.completeReminder(it.id)
-            scope.launch { snackbarHostState.showSnackbar(reminderCompletedMessage) }
+        onCompleteReminder = { reminder ->
+            viewModel.completeReminder(reminder.id)
+            scope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = reminderCompletedMessage,
+                    actionLabel = undoLabel,
+                    duration = SnackbarDuration.Short
+                )
+                if (result == SnackbarResult.ActionPerformed) viewModel.reopenReminder(reminder)
+            }
         }
     )
 
@@ -281,6 +288,8 @@ internal fun HomeContent(
     Scaffold(
         topBar = {
             TopAppBar(
+                // Greeting + date: grow with the font size so the date is never clipped.
+                expandedHeight = com.vaultbrain.core.common.ui.rememberTwoLineTopBarHeight(),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -301,12 +310,15 @@ internal fun HomeContent(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
-                            Text(text = greetingText(), style = MaterialTheme.typography.titleLarge)
+                            // One line each: the bar height budgets exactly one title + one date line.
+                            Text(text = greetingText(), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(
                                 text = java.text.DateFormat.getDateInstance(java.text.DateFormat.FULL)
                                     .format(java.util.Date()),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
                         }
                     }

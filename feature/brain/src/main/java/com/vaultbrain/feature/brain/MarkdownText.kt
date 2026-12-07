@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
@@ -89,11 +91,11 @@ private fun MarkdownBlockColumn(
             when (block) {
                 is MarkdownBlock.Header -> Text(
                     text = boldAnnotatedString(block.text),
-                    style = if (block.level <= 2) {
+                    style = (if (block.level <= 2) {
                         MaterialTheme.typography.titleMedium
                     } else {
                         MaterialTheme.typography.titleSmall
-                    },
+                    }).withContentDirection(),
                     fontWeight = FontWeight.Bold,
                     color = color
                 )
@@ -106,19 +108,25 @@ private fun MarkdownBlockColumn(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = boldAnnotatedString(block.text),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.withContentDirection(),
                         color = color
                     )
                 }
                 is MarkdownBlock.Paragraph -> Text(
                     text = boldAnnotatedString(block.text),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyLarge.withContentDirection(),
                     color = color
                 )
             }
         }
     }
 }
+
+/**
+ * Paragraph direction follows the text itself rather than the app locale, so an English
+ * answer in the Arabic UI keeps its punctuation in place (and vice versa).
+ */
+internal fun TextStyle.withContentDirection(): TextStyle = copy(textDirection = TextDirection.Content)
 
 private sealed interface MarkdownBlock {
     data class Header(val level: Int, val text: String) : MarkdownBlock

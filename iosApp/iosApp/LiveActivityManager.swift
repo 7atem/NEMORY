@@ -411,6 +411,7 @@ struct DynamicIslandFlightView: View {
                     .font(.title3)
                     .foregroundStyle(.secondary)
             }
+            .accessibilityLabel("End flight Live Activity")
             .buttonStyle(.plain)
         }
         .padding(12)
@@ -497,6 +498,7 @@ struct DynamicIslandDeliveryView: View {
                         .font(.title3)
                         .foregroundStyle(.secondary)
                 }
+                .accessibilityLabel("End delivery Live Activity")
                 .buttonStyle(.plain)
             }
             .padding(12)
