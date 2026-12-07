@@ -107,12 +107,24 @@ object KeywordDictionary {
         )
     )
 
+    /**
+     * Characters that count as part of a word for keyword boundaries: ASCII letters/digits,
+     * accented Latin, and Arabic letters, digits and marks (Arabic punctuation such as ، ؛ ؟
+     * ٪ ٫ ٬ ۔ is excluded so it still acts as a boundary). Explicit ranges instead of
+     * `\p{L}`/`\p{N}`: Kotlin/Native's regex engine on iOS did not honour those classes, which
+     * made every keyword lookup fail on iOS while passing on the JVM.
+     */
+    private const val WORD_CHARS =
+        "a-zA-Z0-9_À-ɏ" +
+            "ؐ-ؚؠ-٩ٮ-ۓە-ۿ" +
+            "ݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-ﻼ"
+
     private val COMPILED_HIERARCHY: Map<String, List<Pair<String, Regex>>> by lazy {
         HIERARCHY.mapValues { (_, subModules) ->
             subModules.map { sub ->
                 val sorted = sub.keywords.sortedByDescending { it.length }
                 val pattern = sorted.joinToString("|") { Regex.escape(it.lowercase()) }
-                sub.name to Regex("(?i)(?:^|[^\\p{L}\\p{N}_])(?:$pattern)(?:[^\\p{L}\\p{N}_]|$)")
+                sub.name to Regex("(?i)(?:^|[^$WORD_CHARS])(?:$pattern)(?:[^$WORD_CHARS]|$)")
             }
         }
     }
