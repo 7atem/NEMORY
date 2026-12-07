@@ -38,25 +38,35 @@ fun HealthLensScreen(
     modifier: Modifier = Modifier,
     onQuickAdd: () -> Unit = {}
 ) {
-    val now = System.currentTimeMillis()
+    val now = remember(items) { System.currentTimeMillis() }
     val sevenDays = now + 7 * 24 * 60 * 60 * 1000L
-    val alertCount = items.count { it.secondaryAlertDate?.let { date -> date >= now } == true }
-    val expiringSoonCount = items.count {
-        it.expiryDate?.let { date -> date in now..sevenDays } == true
+    val alertCount = remember(items, now) {
+        items.count { it.secondaryAlertDate?.let { date -> date >= now } == true }
     }
-    val prescriptionCount = items.count {
-        it.effectiveClassification?.name.equals("PRESCRIPTION", ignoreCase = true) ||
-            it.parsedMetadata["type"].equals("prescription", ignoreCase = true) ||
-            it.title.contains("prescription", ignoreCase = true)
+    val expiringSoonCount = remember(items, now, sevenDays) {
+        items.count {
+            it.expiryDate?.let { date -> date in now..sevenDays } == true
+        }
+    }
+    val prescriptionCount = remember(items) {
+        items.count {
+            it.effectiveClassification?.name.equals("PRESCRIPTION", ignoreCase = true) ||
+                it.parsedMetadata["type"].equals("prescription", ignoreCase = true) ||
+                it.title.contains("prescription", ignoreCase = true)
+        }
     }
 
-    val nextDose = items
-        .filter { it.recurringRule != null || it.title.contains("dose", ignoreCase = true) }
-        .mapNotNull { it.secondaryAlertDate }
-        .filter { it > now }
-        .minOrNull()
+    val nextDose = remember(items, now) {
+        items
+            .filter { it.recurringRule != null || it.title.contains("dose", ignoreCase = true) }
+            .mapNotNull { it.secondaryAlertDate }
+            .filter { it > now }
+            .minOrNull()
+    }
 
-    val labResults = items.filter { it.effectiveClassification?.name.equals("LAB_RESULT", ignoreCase = true) }
+    val labResults = remember(items) {
+        items.filter { it.effectiveClassification?.name.equals("LAB_RESULT", ignoreCase = true) }
+    }
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val isDemoMode = remember(context) { com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context) }
@@ -76,8 +86,8 @@ fun HealthLensScreen(
         fdaAudit = LiveDrugSafetyClient.auditDrugSafety(prescriptionCount)
     }
 
-    val recentItems = items.filter { (now - it.createdAt) <= 7 * 24 * 60 * 60 * 1000L }
-    val olderItems = items.filter { (now - it.createdAt) > 7 * 24 * 60 * 60 * 1000L }
+    val recentItems = remember(items, now) { items.filter { (now - it.createdAt) <= 7 * 24 * 60 * 60 * 1000L } }
+    val olderItems = remember(items, now) { items.filter { (now - it.createdAt) > 7 * 24 * 60 * 60 * 1000L } }
 
     com.vaultbrain.core.common.ui.ResponsiveContainer(modifier = modifier.fillMaxSize()) {
     LazyColumn(

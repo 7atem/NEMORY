@@ -21,7 +21,6 @@ struct ConnectorsHubView: View {
     @State private var didCreateEventDoc = false
 
     var body: some View {
-        NavigationStack {
             List {
                 // Intro header
                 Section {
@@ -36,6 +35,7 @@ struct ConnectorsHubView: View {
                                 ))
                             Text("Connected Ecosystem")
                                 .font(.title2.weight(.bold))
+                                .accessibilityAddTraits(.isHeader)
                         }
                         Text("Nemory bridges on-device with your Apple ecosystem — sync calendar events, reminders, ingest emails, glance on Apple Watch, and import notes.")
                             .font(.footnote)
@@ -564,7 +564,6 @@ struct ConnectorsHubView: View {
                     }
                 }
             }
-        }
     }
 
     private func saveParsedEmailToVault(_ email: EmailIngestionResult) {

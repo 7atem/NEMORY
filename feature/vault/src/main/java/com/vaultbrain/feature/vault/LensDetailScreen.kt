@@ -25,11 +25,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -50,7 +51,7 @@ fun LensDetailScreen(
     LaunchedEffect(lensId) {
         viewModel.loadLens(lensId)
     }
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     LensDetailContent(
         state = state,
         onBack = onBack,
@@ -69,7 +70,14 @@ internal fun LensDetailContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = com.vaultbrain.feature.vault.components.lensDisplayName(state.lensId).takeIf { state.lensId.isNotBlank() } ?: state.title) },
+                title = {
+                    Text(
+                        text = com.vaultbrain.feature.vault.components.lensDisplayName(state.lensId)
+                            .takeIf { state.lensId.isNotBlank() } ?: state.title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -84,13 +92,16 @@ internal fun LensDetailContent(
             )
         }
     ) { padding ->
-        LazyColumn(
+        com.vaultbrain.core.common.ui.ResponsiveContainer(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(padding)
         ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             item {
                 StatsRow(
                     total = state.totalCount,
@@ -121,6 +132,7 @@ internal fun LensDetailContent(
                     )
                 }
             }
+        }
         }
     }
 }

@@ -34,7 +34,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,7 +58,8 @@ fun ConnectionsScreen(
     onBack: () -> Unit,
     viewModel: ConnectionsViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var showDisconnectCalendarDialog by remember { mutableStateOf(false) }
     val nonCalendarConnections = uiState.connections.filterNot {
         it.connectorId == CalendarConnector.CONNECTOR_ID
@@ -85,6 +86,7 @@ fun ConnectionsScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                         showDisconnectCalendarDialog = false
                         viewModel.disconnectCalendar()
                     },
@@ -175,7 +177,10 @@ fun ConnectionsScreen(
                                 verticalArrangement = Arrangement.spacedBy(VaultSpacing.xs)
                             ) {
                                 Button(
-                                    onClick = viewModel::syncCalendar,
+                                    onClick = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        viewModel.syncCalendar()
+                                    },
                                     enabled = uiState.calendar.selectedIds.isNotEmpty() && !uiState.calendar.isSyncing
                                 ) {
                                     Text(
