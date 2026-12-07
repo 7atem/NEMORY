@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -19,11 +21,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vaultbrain.core.common.ui.SharedItemCard
+import com.vaultbrain.core.common.ui.VaultSpacing
 import com.vaultbrain.shared.model.VaultItem
 import java.util.Locale
 
@@ -933,6 +938,8 @@ private fun SubscriptionCancellationDialog(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
 
+    var emailUnavailable by remember { mutableStateOf(false) }
+
     val letterText = """
 Subject: Formal Notice of Subscription Cancellation - $targetName
 
@@ -943,8 +950,8 @@ Please accept this communication as formal notice to terminate my subscription f
 Please ensure that no further recurring payments are debited from my payment method on file, and send written confirmation of this termination to my email.
 
 Sincerely,
-Hatem El Sayed
-Account Reference: #VAULT-MEM-84910
+[Your Name]
+Account Reference: [Your Account Reference]
 """.trimIndent()
 
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
@@ -954,7 +961,9 @@ Account Reference: #VAULT-MEM-84910
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
@@ -965,10 +974,14 @@ Account Reference: #VAULT-MEM-84910
                     Text(
                         text = stringResource(R.string.money_cancel_dialog_title),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = null)
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = stringResource(R.string.money_cancel_dialog_close)
+                        )
                     }
                 }
 
@@ -982,8 +995,20 @@ Account Reference: #VAULT-MEM-84910
                         .padding(12.dp)
                 )
 
+                if (emailUnavailable) {
+                    Text(
+                        text = stringResource(R.string.money_cancel_dialog_no_email_app),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics {
+                            liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite
+                        }
+                    )
+                }
+
                 Button(
                     onClick = {
+                        emailUnavailable = false
                         val intent = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
                             data = android.net.Uri.parse("mailto:")
                             putExtra(android.content.Intent.EXTRA_SUBJECT, "Formal Notice of Subscription Cancellation - $targetName")
@@ -991,10 +1016,17 @@ Account Reference: #VAULT-MEM-84910
                         }
                         try {
                             context.startActivity(intent)
-                        } catch (_: Exception) { }
+                        } catch (_: Exception) {
+                            emailUnavailable = true
+                        }
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = VaultSpacing.minTouchTarget),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(16.dp))
