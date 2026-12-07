@@ -649,6 +649,26 @@
         }
       }
     },
+    "Analyzing on-device...": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ التحليل على الجهاز…"
+          }
+        }
+      }
+    },
+    "Analyzing...": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ التحليل…"
+          }
+        }
+      }
+    },
     "Apple Calendar": {
       "localizations": {
         "ar": {
@@ -1345,6 +1365,26 @@
         }
       }
     },
+    "Copied": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم النسخ"
+          }
+        }
+      }
+    },
+    "Copy text": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ النص"
+          }
+        }
+      }
+    },
     "Create": {
       "localizations": {
         "ar": {
@@ -1997,6 +2037,16 @@
         }
       }
     },
+    "Extract Document Details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخراج تفاصيل المستند"
+          }
+        }
+      }
+    },
     "Extract totals, dates, merchants & text with Vision AI": {
       "localizations": {
         "ar": {
@@ -2237,6 +2287,16 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Full Recognition": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النص الكامل"
           }
         }
       }
@@ -3554,6 +3614,16 @@
         }
       }
     },
+    "Preview": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معاينة"
+          }
+        }
+      }
+    },
     "Primary Lens": {
       "localizations": {
         "ar": {
@@ -4730,6 +4800,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "عرض الصورة بملء الشاشة"
+          }
+        }
+      }
+    },
+    "Vision AI": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الذكاء البصري"
           }
         }
       }

@@ -8,6 +8,7 @@ struct VaultItemDetailView: View {
     let itemId: String
     private let bridge = IosVaultBridge.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var detail: VaultItemDetail?
     @State private var didLoad = false
@@ -63,7 +64,7 @@ struct VaultItemDetailView: View {
                                                         .frame(width: max(rect.width, 24), height: max(rect.height, 16))
                                                         .position(x: rect.midX, y: rect.midY)
                                                         .shadow(color: Color.accentColor.opacity(0.8), radius: 6)
-                                                        .transition(.scale.combined(with: .opacity))
+                                                        .transition(reduceMotion ? .identity : .scale.combined(with: .opacity))
                                                 }
                                             }
                                         )
@@ -77,9 +78,9 @@ struct VaultItemDetailView: View {
                                         Image(systemName: "arrow.up.left.and.arrow.down.right")
                                             .scaledFont(size: 13, weight: .bold)
                                             .foregroundStyle(.white)
-                                            .padding(8)
+                                            .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
                                             .background(.ultraThinMaterial, in: Circle())
-                                            .padding(10)
+                                            .padding(8)
                                     }
                                     .accessibilityLabel("View image full screen")
                                     .buttonStyle(.plain)
@@ -100,8 +101,14 @@ struct VaultItemDetailView: View {
                                                     .scaledFont(size: 15, weight: .semibold)
                                                     .foregroundStyle(Color.accentColor)
                                             }
-                                            Text(isAnalyzingItem ? "Analyzing..." : "Vision AI")
-                                                .font(.caption2.weight(.medium))
+                                            Group {
+                                                if isAnalyzingItem {
+                                                    Text("Analyzing...")
+                                                } else {
+                                                    Text("Vision AI")
+                                                }
+                                            }
+                                            .font(.caption2.weight(.medium))
                                         }
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
@@ -218,6 +225,7 @@ struct VaultItemDetailView: View {
                                             Image(systemName: "chevron.right")
                                                 .font(.caption2.weight(.bold))
                                                 .foregroundStyle(.white.opacity(0.8))
+                                                .flipsForRightToLeftLayoutDirection(true)
                                         }
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 9)
@@ -245,8 +253,12 @@ struct VaultItemDetailView: View {
                                                 ForEach(availableEvidenceKeys, id: \.self) { field in
                                                     Button {
                                                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                                                        if reduceMotion {
                                                             selectedGroundingField = (selectedGroundingField == field) ? nil : field
+                                                        } else {
+                                                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                                                                selectedGroundingField = (selectedGroundingField == field) ? nil : field
+                                                            }
                                                         }
                                                     } label: {
                                                         HStack(spacing: 4) {
@@ -297,8 +309,14 @@ struct VaultItemDetailView: View {
                                             .font(.title3)
                                     }
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(isAnalyzingItem ? "Analyzing on-device..." : "Extract Document Details")
-                                            .font(.headline)
+                                        Group {
+                                            if isAnalyzingItem {
+                                                Text("Analyzing on-device...")
+                                            } else {
+                                                Text("Extract Document Details")
+                                            }
+                                        }
+                                        .font(.headline)
                                         Text("Extract totals, dates, merchants & text with Vision AI")
                                             .font(.caption)
                                             .opacity(0.85)
@@ -307,6 +325,7 @@ struct VaultItemDetailView: View {
                                     if !isAnalyzingItem {
                                         Image(systemName: "arrow.right.circle.fill")
                                             .font(.title3)
+                                            .flipsForRightToLeftLayoutDirection(true)
                                     }
                                 }
                                 .padding(.vertical, 6)
@@ -506,20 +525,32 @@ struct VaultItemDetailView: View {
                         Section {
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack {
-                                    Text(isOcrExpanded ? "Full Recognition" : "Preview")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                    Group {
+                                        if isOcrExpanded {
+                                            Text("Full Recognition")
+                                        } else {
+                                            Text("Preview")
+                                        }
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                                     Spacer()
                                     Button {
                                         UIPasteboard.general.string = ocr
                                         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                        withAnimation { copiedOcr = true }
+                                        if reduceMotion { copiedOcr = true } else { withAnimation { copiedOcr = true } }
                                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                                            withAnimation { copiedOcr = false }
+                                            if reduceMotion { copiedOcr = false } else { withAnimation { copiedOcr = false } }
                                         }
                                     } label: {
-                                        Label(copiedOcr ? "Copied" : "Copy text", systemImage: copiedOcr ? "checkmark" : "doc.on.doc")
-                                            .font(.caption.weight(.medium))
+                                        Group {
+                                            if copiedOcr {
+                                                Label("Copied", systemImage: "checkmark")
+                                            } else {
+                                                Label("Copy text", systemImage: "doc.on.doc")
+                                            }
+                                        }
+                                        .font(.caption.weight(.medium))
                                     }
                                     .buttonStyle(.bordered)
                                     .tint(copiedOcr ? .green : .accentColor)
@@ -566,7 +597,7 @@ struct VaultItemDetailView: View {
 
                                 if ocr.components(separatedBy: .newlines).count > 8 || ocr.count > 300 {
                                     Button {
-                                        withAnimation { isOcrExpanded.toggle() }
+                                        if reduceMotion { isOcrExpanded.toggle() } else { withAnimation { isOcrExpanded.toggle() } }
                                     } label: {
                                         if isOcrExpanded {
                                             Text("Show less")
@@ -1297,6 +1328,7 @@ struct ItemCollectionsSheet: View {
     let itemId: String
     private let bridge = IosVaultBridge.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var allCollections: [CollectionSummary] = []
     @State private var memberIds: Set<String> = []
