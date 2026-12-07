@@ -347,7 +347,12 @@ internal fun HomeContent(
                     .padding(padding)
                     .imePadding()
                     .widthIn(max = getMaxContentWidth(windowWidthSizeClass)),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 16.dp,
+                    bottom = com.vaultbrain.core.common.ui.VaultSpacing.fabClearance
+                ),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 if (state.demoMode) {

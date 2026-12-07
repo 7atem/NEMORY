@@ -181,7 +181,8 @@ fun VaultBrainNavGraph(
                         onItemClick = { id -> navController.navigate("detail/${android.net.Uri.encode(id)}") },
                         initialFilter = backStackEntry.arguments?.getString("filter"),
                         initialQuery = backStackEntry.arguments?.getString("query"),
-                        windowWidthSizeClass = windowWidthSizeClass
+                        windowWidthSizeClass = windowWidthSizeClass,
+                        onCaptureClick = { navController.navigate(Screen.Capture.route) }
                     )
                 }
             }

@@ -1209,6 +1209,7 @@ struct DayOneHubView: View {
                     }
                     Spacer()
                     Image(systemName: "chevron.right")
+                        .flipsForRightToLeftLayoutDirection(true)
                 }
                 .padding(14)
                 .background(

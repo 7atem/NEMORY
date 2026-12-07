@@ -269,6 +269,7 @@ struct TravelTripHubView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
+            .readableWidth()
         }
         .navigationTitle("Trip Binders")
         .navigationBarTitleDisplayMode(.inline)
@@ -473,6 +474,7 @@ struct TravelTripHubView: View {
                         Spacer()
                         Image(systemName: "chevron.right")
                             .font(.caption2)
+                            .flipsForRightToLeftLayoutDirection(true)
                     }
                     .padding(12)
                     .background(Color.teal.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))

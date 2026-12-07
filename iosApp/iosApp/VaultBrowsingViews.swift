@@ -672,6 +672,10 @@ struct VaultItemDetailView: View {
             }
         }
         .navigationTitle(detail?.title ?? "Item")
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable {
+            reload()
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Menu {

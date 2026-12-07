@@ -388,15 +388,15 @@ internal fun ItemDetailContent(
         }
 
     ) { padding ->
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.TopCenter
+        com.vaultbrain.core.common.ui.ResponsiveContainer(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            maxWidth = 900.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
-                    .widthIn(max = 900.dp)
                     .padding(16.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -426,7 +426,7 @@ internal fun ItemDetailContent(
 
                     Text(
                         text = item.title,
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineMedium.withContentDirection(),
                         modifier = Modifier.semantics { heading() }
                     )
 
@@ -493,7 +493,7 @@ internal fun ItemDetailContent(
                     item.summary?.takeIf { it.isNotBlank() }?.let { summary ->
                         Text(
                             text = summary,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyLarge.withContentDirection(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

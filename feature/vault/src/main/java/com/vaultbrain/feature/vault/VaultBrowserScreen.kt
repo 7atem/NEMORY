@@ -93,6 +93,7 @@ fun VaultBrowserScreen(
     initialFilter: String? = null,
     initialQuery: String? = null,
     windowWidthSizeClass: WindowWidthSizeClass = WindowWidthSizeClass.Compact,
+    onCaptureClick: (() -> Unit)? = null,
     viewModel: VaultBrowserViewModel = hiltViewModel()
 ) {
     LaunchedEffect(initialFilter, initialQuery) {
@@ -129,6 +130,7 @@ fun VaultBrowserScreen(
         },
         onItemClick = onItemClick,
         onBack = onBack,
+        onCaptureClick = onCaptureClick,
         onDismissDemoMode = viewModel::dismissDemoMode,
         snackbarHostState = snackbarHostState
     )
@@ -151,12 +153,14 @@ internal fun VaultBrowserContent(
     onDeleteItem: (VaultItem) -> Unit,
     onItemClick: (String) -> Unit,
     onBack: () -> Unit,
+    onCaptureClick: (() -> Unit)? = null,
     onDismissDemoMode: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     var showSortMenu by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var isTimelineView by rememberSaveable { mutableStateOf(false) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     androidx.activity.compose.BackHandler(enabled = state.isSelectionMode, onBack = onClearSelection)
     val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
@@ -355,13 +359,19 @@ internal fun VaultBrowserContent(
                         com.vaultbrain.core.common.R.drawable.il_empty_vault
                     },
                     modifier = Modifier.weight(1f).fillMaxWidth().padding(16.dp),
-                    actionLabel = if (hasActiveNarrowing) {
-                        stringResource(R.string.browser_clear_filters)
-                    } else null,
+                    actionLabel = when {
+                        hasActiveNarrowing -> stringResource(R.string.browser_clear_filters)
+                        onCaptureClick != null -> stringResource(R.string.home_scan_first_document)
+                        else -> null
+                    },
                     onAction = {
-                        onQueryChange("")
-                        onCollectionSelected(null)
-                        onFilterSelected(BrowserFilter.ALL)
+                        if (hasActiveNarrowing) {
+                            onQueryChange("")
+                            onCollectionSelected(null)
+                            onFilterSelected(BrowserFilter.ALL)
+                        } else {
+                            onCaptureClick?.invoke()
+                        }
                     }
                 )
             } else {
@@ -401,8 +411,14 @@ internal fun VaultBrowserContent(
                                             onItemClick(item.id)
                                         }
                                     },
-                                    onLongClick = { onToggleSelection(item.id) },
-                                    onDelete = { onDeleteItem(item) },
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        onToggleSelection(item.id)
+                                    },
+                                    onDelete = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                        onDeleteItem(item)
+                                    },
                                     modifier = if (reducedMotion) Modifier else Modifier.animateItem()
                                 )
                             }
@@ -422,8 +438,14 @@ internal fun VaultBrowserContent(
                                         onItemClick(item.id)
                                     }
                                 },
-                                onLongClick = { onToggleSelection(item.id) },
-                                onDelete = { onDeleteItem(item) },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                    onToggleSelection(item.id)
+                                },
+                                onDelete = {
+                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                    onDeleteItem(item)
+                                },
                                 modifier = if (reducedMotion) Modifier else Modifier.animateItem()
                             )
                         }
@@ -450,6 +472,7 @@ internal fun VaultBrowserContent(
             confirmButton = {
                 Button(
                     onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                         showDeleteConfirmation = false
                         onDeleteSelected()
                     },

@@ -874,6 +874,18 @@ struct HomeView: View {
                     Spacer(minLength: 40)
                 }
                 .padding(.bottom, 80)
+                .readableWidth()
+            }
+            .refreshable {
+                clipboard.checkClipboard()
+                bridge.loadBriefing { snapshot in
+                    briefing = snapshot
+                    pulse.refresh(
+                        calendarEvents: calendar.upcomingEvents,
+                        reminders: [],
+                        expiringCount: snapshot?.expiringSoon.count ?? 0
+                    )
+                }
             }
             .accessibilityIdentifier("homeScroll")
             .navigationBarHidden(true)

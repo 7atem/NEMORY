@@ -200,6 +200,7 @@ struct CaptureSheet: View {
                 Spacer()
             }
             .padding()
+            .readableWidth(NemoryLayout.maxFormWidth)
             .navigationTitle("Add Capture")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

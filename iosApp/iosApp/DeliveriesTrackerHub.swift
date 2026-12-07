@@ -183,6 +183,7 @@ struct DeliveriesTrackerHubView: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
+            .readableWidth()
         }
         .navigationTitle("Package Deliveries")
         .navigationBarTitleDisplayMode(.inline)
