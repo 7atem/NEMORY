@@ -22,6 +22,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
     lateinit var alertManager: UnifiedAlertManager
 
     override fun onReceive(context: Context, intent: Intent) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         val action = intent.action
         if (action != ACTION_SNOOZE && action != ACTION_DISMISS) return
         val notificationId = intent.getStringExtra(EXTRA_ENTITY_ID)?.takeIf { it.isNotBlank() } ?: return
@@ -29,12 +30,15 @@ class NotificationActionReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@launch
                 when (action) {
                     ACTION_SNOOZE -> alertManager.snoozeNotification(notificationId)
                     ACTION_DISMISS -> alertManager.dismissNotification(notificationId)
                 }
                 val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 manager.cancel(notifId)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 android.util.Log.e("NotificationAction", "Could not update alert", error)
             } finally {

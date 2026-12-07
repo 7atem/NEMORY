@@ -744,13 +744,11 @@ class BrainChatViewModel @Inject constructor(
                 if (message.id == assistantMessageId && message is ChatMessage.Assistant) {
                     var parsedAnswer = response.answer.orEmpty()
 
-                    val createCollectionRegex = Regex("<create_collection name=\"([^\"]+)\">(.*?)</create_collection>")
-                    val match = createCollectionRegex.find(parsedAnswer)
+                    val match = CREATE_COLLECTION_REGEX.find(parsedAnswer)
                     if (match != null) {
                         val collectionName = match.groupValues[1]
                         val indicesStr = match.groupValues[2]
-                        val indexRegex = Regex("\\[(\\d+)\\]")
-                        val indices = indexRegex.findAll(indicesStr).mapNotNull { it.groupValues[1].toIntOrNull() }.toSet()
+                        val indices = CITATION_INDEX_REGEX.findAll(indicesStr).mapNotNull { it.groupValues[1].toIntOrNull() }.toSet()
 
                         val selectedItems = response.sources.filterIndexed { index, _ -> (index + 1) in indices }
 
@@ -873,5 +871,7 @@ class BrainChatViewModel @Inject constructor(
     private companion object {
         const val NO_RESULTS_MESSAGE = "I couldn't find a confident match in your vault. Try using a title, date, amount, or category."
         const val ERROR_MESSAGE = "Something went wrong while searching your vault. Please try again."
+        val CREATE_COLLECTION_REGEX = Regex("<create_collection name=\"([^\"]+)\">(.*?)</create_collection>")
+        val CITATION_INDEX_REGEX = Regex("\\[(\\d+)\\]")
     }
 }

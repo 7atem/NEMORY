@@ -46,6 +46,7 @@ class UnifiedAlertManager @Inject constructor(
      * Instantly pushes an actionable notification for a detected screenshot.
      */
     fun sendMagicScreenshotAlert(uri: String, title: String, body: String) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         val notificationManager = context.getSystemService(android.app.NotificationManager::class.java)
         val channelId = "MAGIC_SCREENSHOT"
         if (notificationManager?.getNotificationChannel(channelId) == null) {
@@ -75,12 +76,13 @@ class UnifiedAlertManager @Inject constructor(
             .setContentTitle(title)
             .setContentText(body)
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()
 
         if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            androidx.core.app.NotificationManagerCompat.from(context).notify(uri.hashCode(), notification)
+            runCatching { androidx.core.app.NotificationManagerCompat.from(context).notify(uri.hashCode(), notification) }
         }
     }
 

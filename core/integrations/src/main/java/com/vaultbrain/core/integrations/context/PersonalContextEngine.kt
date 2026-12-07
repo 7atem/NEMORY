@@ -22,18 +22,36 @@ class PersonalContextEngine @Inject constructor(
     private val repository: ExternalContextRepository
 ) {
 
-    suspend fun assembleContext(query: ContextQuery): ContextResult {
+    suspend fun assembleContext(query: ContextQuery): ContextResult =
+        assembleContext(query, System.currentTimeMillis())
+
+    internal suspend fun assembleContext(
+        query: ContextQuery,
+        now: Long
+    ): ContextResult {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return ContextResult()
+        val queryTerms = query.text
+            ?.takeIf(String::isNotBlank)
+            ?.lowercase()
+            ?.split(QUERY_SPLIT_PATTERN)
+            ?.filter { it.length >= 3 && it !in QUERY_STOP_WORDS }
+            ?.distinct()
+            .orEmpty()
+        val halfWindow = query.timeWindowMs / 2
+        val windowStart = now - halfWindow
+        val windowEnd = now + halfWindow
+
         val records = repository.observeRecords()
             .map { list ->
                 list.filter { record ->
-                    !record.isResolved && (record.expiresAt?.let { it > System.currentTimeMillis() } ?: true) &&
+                    !record.isResolved && (record.expiresAt?.let { it > now } ?: true) &&
                         (query.recordTypes?.let { record.recordType in it } ?: true) &&
                         (query.sources?.let { record.source in it } ?: true) &&
-                        isWithinWindow(record, query) &&
-                        (query.text?.takeIf(String::isNotBlank)?.let { text -> matchesText(record, text) } ?: true)
+                        ((record.startAt ?: record.dueAt ?: record.createdAt) in windowStart..windowEnd) &&
+                        (queryTerms.isEmpty() || matchesText(record, queryTerms))
                 }
             }
-            .map { it.sortedBy { record -> kotlin.math.abs((record.startAt ?: record.dueAt ?: record.createdAt) - System.currentTimeMillis()) }
+            .map { it.sortedBy { record -> kotlin.math.abs((record.startAt ?: record.dueAt ?: record.createdAt) - now) }
                 .take(query.limit.coerceIn(0, 30)) }
             .firstOrNull() ?: emptyList()
 
@@ -46,25 +64,13 @@ class PersonalContextEngine @Inject constructor(
         )
     }
 
-    private fun isWithinWindow(record: ExternalRecord, query: ContextQuery): Boolean {
-        val now = System.currentTimeMillis()
-        val halfWindow = query.timeWindowMs / 2
-        val anchor = record.startAt
-            ?: record.dueAt
-            ?: record.createdAt
-        return anchor in (now - halfWindow)..(now + halfWindow)
-    }
-
-    private fun matchesText(record: ExternalRecord, query: String): Boolean {
+    private fun matchesText(record: ExternalRecord, terms: List<String>): Boolean {
         val searchable = buildString {
             append(record.title.orEmpty()).append(' ')
             append(record.description.orEmpty()).append(' ')
             append(record.payload.values.joinToString(" "))
         }.lowercase()
-        val terms = query.lowercase().split(QUERY_SPLIT_PATTERN)
-            .filter { it.length >= 3 && it !in QUERY_STOP_WORDS }
-            .distinct()
-        return terms.isEmpty() || terms.any(searchable::contains)
+        return terms.any(searchable::contains)
     }
 
     private companion object {

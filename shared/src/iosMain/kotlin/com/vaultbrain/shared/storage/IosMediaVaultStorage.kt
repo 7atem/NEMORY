@@ -31,45 +31,60 @@ class IosMediaVaultStorage : MediaVaultStorage {
     }
 
     override suspend fun saveMedia(fileName: String, payload: ByteArray): String {
-        val filePath = "$vaultDirectory/$fileName"
-        
-        // Convert ByteArray to NSData
-        val nsData = payload.usePinned { pinned ->
-            NSData.create(bytes = pinned.addressOf(0), length = payload.size.toULong())
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            throw IllegalStateException("Cannot save media during a decoy session")
         }
-        
+        val filePath = "$vaultDirectory/$fileName"
+
+        // Convert ByteArray to NSData (guard empty payload before addressOf(0))
+        val nsData = if (payload.isEmpty()) {
+            NSData()
+        } else {
+            payload.usePinned { pinned ->
+                NSData.create(bytes = pinned.addressOf(0), length = payload.size.toULong())
+            }
+        }
+
         // Write file with hardware-backed encryption (NSFileProtectionComplete)
         val attributes = mapOf<Any?, Any?>(
             NSFileProtectionKey to NSFileProtectionComplete
         )
-        
+
         val success = fileManager.createFileAtPath(filePath, contents = nsData, attributes = attributes)
         if (!success) {
             throw Exception("Failed to save and encrypt media at path: $filePath")
         }
-        
+
         return filePath
     }
 
     override suspend fun loadMedia(fileName: String): ByteArray? {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            return null
+        }
         val filePath = "$vaultDirectory/$fileName"
-        
+
         if (!fileManager.fileExistsAtPath(filePath)) {
             return null
         }
-        
+
         val nsData = NSData.dataWithContentsOfFile(filePath) ?: return null
-        
+        val length = nsData.length.toInt()
+        if (length == 0) return ByteArray(0)
+
         // Convert NSData to ByteArray
-        val byteArray = ByteArray(nsData.length.toInt())
+        val byteArray = ByteArray(length)
         byteArray.usePinned { pinned ->
             memcpy(pinned.addressOf(0), nsData.bytes, nsData.length)
         }
-        
+
         return byteArray
     }
 
     override suspend fun deleteMedia(fileName: String): Boolean {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            return false
+        }
         val filePath = "$vaultDirectory/$fileName"
         if (fileManager.fileExistsAtPath(filePath)) {
             return fileManager.removeItemAtPath(filePath, error = null)

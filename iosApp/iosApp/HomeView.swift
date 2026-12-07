@@ -52,7 +52,7 @@ struct HomeView: View {
 
                         HStack {
                             Text(greetingText)
-                                .font(.system(size: 32, weight: .bold, design: .rounded))
+                                .scaledFont(size: 32, weight: .bold, design: .rounded)
                             Spacer()
                             NavigationLink {
                                 ContentView()
@@ -77,6 +77,7 @@ struct HomeView: View {
                                     .background(.ultraThinMaterial, in: Circle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Settings")
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

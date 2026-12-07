@@ -29,13 +29,11 @@ final class FoundationSmokeTests: XCTestCase {
         let toggle = languageToggle
         XCTAssertTrue(toggle.waitForExistence(timeout: 15))
         toggle.tap()
-        sleep(2) // Let in-place recomposition settle
 
         XCTAssertTrue(element(labelContaining: "المجموعة").waitForExistence(timeout: 15))
         capture("Arabic")
 
         toggle.tap()
-        sleep(2)
         XCTAssertTrue(element(labelContaining: "Grocery receipts").waitForExistence(timeout: 15))
     }
 
@@ -49,17 +47,14 @@ final class FoundationSmokeTests: XCTestCase {
         capture("Churn-English-Initial")
 
         toggle.tap()
-        sleep(2)
         XCTAssertTrue(element(labelContaining: "المجموعة").waitForExistence(timeout: 15))
         capture("Churn-Arabic-1")
 
         toggle.tap()
-        sleep(2)
         XCTAssertTrue(element(labelContaining: "Grocery receipts").waitForExistence(timeout: 15))
         capture("Churn-English-1")
 
         toggle.tap()
-        sleep(2)
         XCTAssertTrue(element(labelContaining: "المجموعة").waitForExistence(timeout: 15))
         capture("Churn-Arabic-2")
     }
@@ -75,14 +70,12 @@ final class FoundationSmokeTests: XCTestCase {
         let toggle = languageToggle
         XCTAssertTrue(toggle.waitForExistence(timeout: 15))
         toggle.tap()
-        sleep(2)
 
         XCTAssertTrue(element(labelContaining: "المجموعة").waitForExistence(timeout: 15))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "sharedDetectionResult").firstMatch.waitForExistence(timeout: 15))
         capture("Arabic-RTL-Mode")
 
         toggle.tap()
-        sleep(2)
         XCTAssertTrue(element(labelContaining: "Grocery receipts").waitForExistence(timeout: 15))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "sharedDetectionResult").firstMatch.waitForExistence(timeout: 15))
     }

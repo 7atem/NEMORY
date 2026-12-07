@@ -267,7 +267,7 @@ struct FinancialAnalyticsHubView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(engine.currentMonthTotal)
-                    .font(.system(size: 36, weight: .heavy, design: .rounded))
+                    .scaledFont(size: 36, weight: .heavy, design: .rounded)
                     .foregroundStyle(.white)
                 Text("Total spent across recognized vault receipts this month")
                     .font(.caption)

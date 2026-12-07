@@ -174,13 +174,15 @@ class GmailConnector @Inject constructor(
 internal object GmailTextSanitizer {
     private val BLOCKED = Regex("(?is)<(script|style|iframe|object)[^>]*>.*?</\\1>")
     private val TAG = Regex("(?s)<[^>]+>")
+    private val HORIZONTAL_WS = Regex("[ \\t]+")
+    private val EXCESS_NEWLINES = Regex("\\n{3,}")
     fun sanitize(value: String): String = value
         .replace(BLOCKED, " ")
         .replace(TAG, " ")
         .replace("&nbsp;", " ", ignoreCase = true)
         .replace("&amp;", "&", ignoreCase = true)
-        .replace(Regex("[ \\t]+"), " ")
-        .replace(Regex("\\n{3,}"), "\n\n")
+        .replace(HORIZONTAL_WS, " ")
+        .replace(EXCESS_NEWLINES, "\n\n")
         .trim()
         .take(16_000)
 }

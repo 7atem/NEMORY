@@ -34,8 +34,9 @@ class RadarWorker @AssistedInject constructor(
             // A more robust implementation would use a "processed" flag, but for now we look at the last 10 records as an example
             
             recentRecords.take(10).forEach { record ->
+                if (DecoySessionState.isDecoy.value) return Result.success()
                 val insight = radarEngine.evaluate(record)
-                if (insight != null) {
+                if (insight != null && !DecoySessionState.isDecoy.value) {
                     // In a production app, we would verify we haven't already notified about this entity.
                     // For demo purposes, we schedule immediately.
                     alertManager.scheduleForExternal(
@@ -47,6 +48,8 @@ class RadarWorker @AssistedInject constructor(
                     )
                 }
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             return Result.failure()
         }

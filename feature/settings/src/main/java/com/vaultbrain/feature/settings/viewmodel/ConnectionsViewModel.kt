@@ -65,14 +65,20 @@ class ConnectionsViewModel @Inject constructor(
                     pendingGoogleService = null
                     pendingGoogleAccount = null
                     googleState.value = GoogleConnectionUiState()
+                    calendarState.value = CalendarConnectionUiState()
                 }
             }
         }
     }
 
     fun refreshCalendar() {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+            calendarState.value = CalendarConnectionUiState()
+            return
+        }
         viewModelScope.launch {
             val availability = calendarConnector.availability()
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@launch
             val granted = availability.state == ConnectionState.CONNECTED
             calendarState.value = CalendarConnectionUiState(
                 isAvailable = availability.isAvailable,
@@ -84,6 +90,7 @@ class ConnectionsViewModel @Inject constructor(
     }
 
     fun onCalendarPermissionResult(granted: Boolean) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         viewModelScope.launch {
             if (granted) calendarConnector.connect().getOrNull()
             refreshCalendar()
@@ -91,6 +98,7 @@ class ConnectionsViewModel @Inject constructor(
     }
 
     fun toggleCalendar(calendarId: Long) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         val selected = calendarState.value.selectedIds.toMutableSet().apply {
             if (!add(calendarId)) remove(calendarId)
         }
@@ -99,6 +107,7 @@ class ConnectionsViewModel @Inject constructor(
     }
 
     fun syncCalendar() {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         viewModelScope.launch {
             calendarState.update { it.copy(isSyncing = true, error = null) }
             val connection = repository.getConnection(
@@ -106,6 +115,7 @@ class ConnectionsViewModel @Inject constructor(
                 CalendarConnector.ACCOUNT_ID
             ) ?: calendarConnector.connect().getOrNull()
             val result = connection?.let { calendarConnector.sync(it, SyncRequest(force = true)) }
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@launch
             calendarState.update {
                 it.copy(
                     isSyncing = false,
@@ -117,6 +127,7 @@ class ConnectionsViewModel @Inject constructor(
     }
 
     fun disconnectCalendar() {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         viewModelScope.launch {
             repository.getConnection(CalendarConnector.CONNECTOR_ID, CalendarConnector.ACCOUNT_ID)
                 ?.let { calendarConnector.disconnect(it) }

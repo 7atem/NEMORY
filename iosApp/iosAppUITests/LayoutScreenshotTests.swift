@@ -67,7 +67,9 @@ final class LayoutScreenshotTests: XCTestCase {
             sleep(2)
             snapshot(app, "Layout-\(variant.rawValue)-\(screen.name)")
 
-            let back = app.navigationBars.buttons.element(boundBy: 0)
+            let back = app.navigationBars.buttons
+                .matching(NSPredicate(format: "identifier != %@", "vaultArchivedButton"))
+                .firstMatch
             if back.waitForExistence(timeout: 5), back.isHittable {
                 back.tap()
             } else {

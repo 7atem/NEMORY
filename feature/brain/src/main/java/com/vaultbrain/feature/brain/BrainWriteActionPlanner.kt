@@ -376,7 +376,7 @@ class BrainWriteActionPlanner @Inject constructor(
     private fun String.cleanTitle(): String = trim().removeSurrounding("\"").removeSurrounding("“", "”").trim()
 
     private fun String.normalizedTitle(): String = lowercase(Locale.ROOT)
-        .replace(Regex("[\\p{Punct}\\s]+"), " ")
+        .replace(TITLE_NORMALIZE_REGEX, " ")
         .trim()
 
     private fun VaultItem.supports(kind: MediaCompletionKind): Boolean = when (kind) {
@@ -474,6 +474,7 @@ class BrainWriteActionPlanner @Inject constructor(
             )
         )
         val TIME_PATTERN = Regex("(?:at|الساعة)\\s*(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?", RegexOption.IGNORE_CASE)
+        val TITLE_NORMALIZE_REGEX = Regex("[\\p{Punct}\\s]+")
         val COMPLETED_MEDIA_STATUSES = setOf("watched", "finished", "completed")
     }
 }

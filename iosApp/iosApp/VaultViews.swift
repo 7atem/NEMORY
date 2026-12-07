@@ -2,6 +2,18 @@ import SwiftUI
 import shared
 import UIKit
 
+/// Localized lens names, matching Android's `lensDisplayName` (MEDIA is "Watchlist").
+fileprivate func lensDisplayName(_ id: String) -> LocalizedStringKey {
+    switch id.uppercased() {
+    case "MONEY": return "Money"
+    case "HEALTH": return "Health"
+    case "TRAVEL": return "Travel"
+    case "BUREAUCRACY": return "Bureaucracy"
+    case "MEDIA": return "Watchlist"
+    default: return LocalizedStringKey(id.capitalized)
+    }
+}
+
 // MARK: - Premium Vault Browser
 
 /// Vault list backed by the shared Room database (shared VaultRepository).
@@ -16,18 +28,6 @@ struct VaultListView: View {
     @State private var selectedLens: String? = nil
 
     private let lenses = ["MONEY", "HEALTH", "TRAVEL", "BUREAUCRACY", "MEDIA"]
-
-    /// Localized lens names, matching Android's `lensDisplayName` (MEDIA is "Watchlist").
-    private func lensDisplayName(_ id: String) -> LocalizedStringKey {
-        switch id {
-        case "MONEY": return "Money"
-        case "HEALTH": return "Health"
-        case "TRAVEL": return "Travel"
-        case "BUREAUCRACY": return "Bureaucracy"
-        case "MEDIA": return "Watchlist"
-        default: return LocalizedStringKey(id.capitalized)
-        }
-    }
 
     private var filteredItems: [VaultItemSummary] {
         if let lens = selectedLens {
@@ -171,6 +171,7 @@ struct VaultListView: View {
                 } label: {
                     Image(systemName: "archivebox")
                 }
+                .accessibilityLabel("Archived")
                 .accessibilityIdentifier("vaultArchivedButton")
             }
             ToolbarItem(placement: .topBarTrailing) {
@@ -267,7 +268,7 @@ private struct VaultCardRow: View {
                         Text("•")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                        Text(firstLens.capitalized)
+                        Text(lensDisplayName(firstLens))
                             .scaledFont(size: 10, weight: .semibold)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)

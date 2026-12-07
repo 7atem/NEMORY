@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "NSCalendarsFullAccessUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتصل نيموري بتقويم Apple لربط أحداث المستندات والرحلات وتواريخ انتهاء الصلاحية."
+          }
+        }
+      }
+    },
     "NSCalendarsUsageDescription": {
       "localizations": {
         "ar": {
@@ -81,12 +91,32 @@
         }
       }
     },
+    "NSRemindersFullAccessUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتصل نيموري بتذكيرات Apple لمزامنة المواعيد النهائية وتذكيرات الفواتير وتنبيهات انتهاء الصلاحية."
+          }
+        }
+      }
+    },
     "NSRemindersUsageDescription": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "يتصل نيموري بتذكيرات Apple لمزامنة المواعيد النهائية وتذكيرات الفواتير وتنبيهات انتهاء الصلاحية."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم نيموري التعرف على الكلام على الجهاز لتفريغ الملاحظات الصوتية في خزنتك."
           }
         }
       }

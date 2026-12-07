@@ -53,7 +53,7 @@ class GmailParser @Inject constructor() {
             match.groupValues[1].takeIf { it.isNotBlank() }
                 ?: match.groupValues[3].takeIf { it.isNotBlank() }
         }
-        val amount = totalMatch?.groupValues?.get(2)?.replace(",", "")?.toDoubleOrNull()
+        val amount = totalMatch?.groupValues?.get(2)?.let(::parseAmount)
 
         val fullText = "$subject\n$body"
         val merchant = KNOWN_MERCHANTS.firstOrNull { fullText.contains(it, ignoreCase = true) }
@@ -69,4 +69,15 @@ class GmailParser @Inject constructor() {
         )
     }
 
+    internal fun parseAmount(raw: String): Double? {
+        val trimmed = raw.trim()
+        val lastComma = trimmed.lastIndexOf(',')
+        val lastDot = trimmed.lastIndexOf('.')
+        val normalized = when {
+            lastComma > lastDot && trimmed.length - lastComma - 1 == 2 ->
+                trimmed.replace(".", "").replace(',', '.')
+            else -> trimmed.replace(",", "")
+        }
+        return normalized.toDoubleOrNull()
+    }
 }

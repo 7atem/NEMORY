@@ -7,6 +7,7 @@ import UIKit
 struct VaultItemDetailView: View {
     let itemId: String
     private let bridge = IosVaultBridge.shared
+    @Environment(\.dismiss) private var dismiss
 
     @State private var detail: VaultItemDetail?
     @State private var didLoad = false
@@ -637,8 +638,11 @@ struct VaultItemDetailView: View {
                             bridge.archiveItem(id: itemId) { reload() }
                         }
                     } label: {
-                        Label(detail?.isArchived == true ? "Unarchive" : "Archive",
-                              systemImage: "archivebox")
+                        if detail?.isArchived == true {
+                            Label("Unarchive", systemImage: "archivebox")
+                        } else {
+                            Label("Archive", systemImage: "archivebox")
+                        }
                     }
                     Divider()
                     Button(role: .destructive) {
@@ -649,6 +653,7 @@ struct VaultItemDetailView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
+                .accessibilityLabel("Item actions")
                 .accessibilityIdentifier("itemActions")
                 .disabled(detail == nil)
             }
@@ -665,7 +670,9 @@ struct VaultItemDetailView: View {
         }
         .confirmationDialog("Delete this item permanently?", isPresented: $showingDeleteConfirm, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                bridge.deleteItem(id: itemId) { }
+                bridge.deleteItem(id: itemId) {
+                    dismiss()
+                }
             }
             Button("Cancel", role: .cancel) { }
         }

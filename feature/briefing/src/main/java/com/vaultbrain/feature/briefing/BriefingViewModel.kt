@@ -53,8 +53,10 @@ class BriefingViewModel @Inject constructor(
             kotlinx.coroutines.flow.combine(
                 repository.observeActive(),
                 externalContextRepository.observeRecords(),
-                vaultReminderManager.observeActive()
-            ) { items, externalRecords, reminders ->
+                vaultReminderManager.observeActive(),
+                com.vaultbrain.core.common.security.DecoySessionState.isDecoy
+            ) { items, externalRecords, reminders, isDecoy ->
+                if (isDecoy) return@combine null
                 // Deterministic computation only — LLM calls run downstream in collectLatest,
                 // so new emissions cancel in-flight generation instead of queuing behind it.
                 val now = System.currentTimeMillis()
@@ -75,6 +77,11 @@ class BriefingViewModel @Inject constructor(
             }
                 .distinctUntilChanged()
                 .collectLatest { inputs ->
+                    if (inputs == null || com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+                        summaryAttempted = false
+                        _uiState.value = BriefingUiState(greeting = greetingFor(), isSummaryLoading = false)
+                        return@collectLatest
+                    }
                     _uiState.value = BriefingUiState(
                         greeting = greetingFor(),
                         insights = inputs.insights,
@@ -85,13 +92,28 @@ class BriefingViewModel @Inject constructor(
 
                     val language = Locale.getDefault().language
                     val leading = inputs.insights.firstOrNull()
-                    val explanation = leading?.let { kotlinx.coroutines.withTimeoutOrNull(8_000) { explanationGenerator.explain(it, language) } }
-                    val dailySummary = kotlinx.coroutines.withTimeoutOrNull(8_000) { explanationGenerator.generateDailySummary(
-                        insights = inputs.insights,
-                        externalRecords = inputs.todayRecords,
-                        reminders = inputs.todayReminders,
-                        languageCode = language
-                    ) }
+                    val explanation = try {
+                        leading?.let { kotlinx.coroutines.withTimeoutOrNull(8_000) { explanationGenerator.explain(it, language) } }
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val dailySummary = try {
+                        kotlinx.coroutines.withTimeoutOrNull(8_000) {
+                            explanationGenerator.generateDailySummary(
+                                insights = inputs.insights,
+                                externalRecords = inputs.todayRecords,
+                                reminders = inputs.todayReminders,
+                                languageCode = language
+                            )
+                        }
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@collectLatest
                     summaryAttempted = true
 
                     _uiState.value = _uiState.value.copy(
