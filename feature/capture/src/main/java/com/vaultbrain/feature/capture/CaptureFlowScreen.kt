@@ -147,7 +147,8 @@ fun CaptureFlowScreen(
                                 )
                             )
                         },
-                        onPickImage = { galleryLauncher.launch(arrayOf("image/*", "application/pdf")) }
+                        onPickImage = { galleryLauncher.launch(arrayOf("image/*", "application/pdf")) },
+                        onClose = onComplete
                     )
                 }
             }

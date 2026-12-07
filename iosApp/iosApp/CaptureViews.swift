@@ -44,163 +44,171 @@ struct CaptureSheet: View {
     @State private var includeLocation = true
 
     var body: some View {
+        let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
         NavigationStack {
-            VStack(spacing: 16) {
-                #if canImport(VisionKit)
-                if VNDocumentCameraViewController.isSupported {
+            ScrollView {
+                VStack(spacing: 16) {
+                    #if canImport(VisionKit)
+                    if VNDocumentCameraViewController.isSupported {
+                        Button {
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            activeModal = .documentScanner
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "doc.viewfinder")
+                                    .font(.title3)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Scan Document")
+                                        .font(.headline)
+                                    Text("Auto edge-detection & perspective correction")
+                                        .font(.caption)
+                                        .foregroundStyle(.white.opacity(0.85))
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.white.opacity(0.7))
+                                    .flipsForRightToLeftLayoutDirection(true)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 14)
+                            .frame(maxWidth: .infinity)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color.accentColor, Color.accentColor.opacity(0.85)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ),
+                                in: RoundedRectangle(cornerRadius: 16)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16)
+                                    .stroke(Color.white.opacity(0.2), lineWidth: 0.5)
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.white)
+                        .accessibilityIdentifier("captureScanDocument")
+                    }
+                    #endif
+
                     Button {
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                        activeModal = .documentScanner
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        activeModal = .camera
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "doc.viewfinder")
+                            Image(systemName: "camera")
                                 .font(.title3)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Scan Document")
+                                Text("Take Photo")
                                     .font(.headline)
-                                Text("Auto edge-detection & perspective correction")
+                                if cameraAvailable {
+                                    Text("Standard full-resolution photo capture")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                } else {
+                                    Text("Camera unavailable on this device")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            Spacer()
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .frame(maxWidth: .infinity)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .opacity(cameraAvailable ? 1 : 0.5)
+                    .accessibilityIdentifier("captureCamera")
+                    .disabled(!cameraAvailable)
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        activeModal = .gallery
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "photo.on.rectangle")
+                                .font(.title3)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Choose from Library")
+                                    .font(.headline)
+                                Text("Import existing images or receipts")
                                     .font(.caption)
-                                    .foregroundStyle(.white.opacity(0.85))
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 14)
+                        .frame(maxWidth: .infinity)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("captureGallery")
+
+                    NavigationLink {
+                        DayOneHubView()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "sparkles.rectangle.stack")
+                                .font(.title3)
+                                .foregroundStyle(Color.purple)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Enrichment Hub & Starter Packs")
+                                    .font(.headline)
+                                Text("Batch Files, Camera Roll scan & pre-configured packs")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
                             }
                             Spacer()
                             Image(systemName: "chevron.right")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.white.opacity(0.7))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
                                 .flipsForRightToLeftLayoutDirection(true)
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 14)
                         .frame(maxWidth: .infinity)
-                        .background(
-                            LinearGradient(
-                                colors: [Color.accentColor, Color.accentColor.opacity(0.85)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            in: RoundedRectangle(cornerRadius: 16)
-                        )
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
                         .overlay(
                             RoundedRectangle(cornerRadius: 16)
-                                .stroke(Color.white.opacity(0.2), lineWidth: 0.5)
+                                .stroke(Color.purple.opacity(0.18), lineWidth: 0.5)
                         )
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.white)
-                    .accessibilityIdentifier("captureScanDocument")
-                }
-                #endif
 
-                Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    activeModal = .camera
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "camera")
-                            .font(.title3)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Take Photo")
-                                .font(.headline)
-                            Text("Standard full-resolution photo capture")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                    if importFailed {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                            Text("Import failed — please try again.")
                         }
-                        Spacer()
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .padding(.top, 4)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .frame(maxWidth: .infinity)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("captureCamera")
-                .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
 
-                Button {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    activeModal = .gallery
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "photo.on.rectangle")
-                            .font(.title3)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Choose from Library")
-                                .font(.headline)
-                            Text("Import existing images or receipts")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .frame(maxWidth: .infinity)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("captureGallery")
-
-                NavigationLink {
-                    DayOneHubView()
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "sparkles.rectangle.stack")
-                            .font(.title3)
-                            .foregroundStyle(Color.purple)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Enrichment Hub & Starter Packs")
-                                .font(.headline)
-                            Text("Batch Files, Camera Roll scan & pre-configured packs")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote)
+                    Toggle(isOn: $includeLocation) {
+                        Label("Attach current location", systemImage: "location.fill")
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
-                            .flipsForRightToLeftLayoutDirection(true)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .frame(maxWidth: .infinity)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(Color.purple.opacity(0.18), lineWidth: 0.5)
-                    )
+                    .padding(.horizontal, 4)
+                    .padding(.top, 8)
+                    .accessibilityIdentifier("captureIncludeLocation")
                 }
-                .buttonStyle(.plain)
-
-                if importFailed {
-                    HStack(spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                        Text("Import failed — please try again.")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .padding(.top, 4)
-                }
-
-                Toggle(isOn: $includeLocation) {
-                    Label("Attach current location", systemImage: "location.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, 4)
-                .padding(.top, 8)
-                .accessibilityIdentifier("captureIncludeLocation")
-
-                Spacer()
+                .padding()
+                .readableWidth(NemoryLayout.maxFormWidth)
             }
-            .padding()
-            .readableWidth(NemoryLayout.maxFormWidth)
             .navigationTitle("Add Capture")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

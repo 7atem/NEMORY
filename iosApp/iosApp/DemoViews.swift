@@ -28,7 +28,7 @@ struct HapticsDemoView: View {
 
 struct NotificationsDemoView: View {
     private let bridge = IosHomeBridge.shared
-    @State private var permissionStatus: String = "Unknown"
+    @State private var permissionStatus: String = String(localized: "Unknown")
 
     var body: some View {
         List {
@@ -37,7 +37,9 @@ struct NotificationsDemoView: View {
                     .accessibilityIdentifier("notificationPermissionStatus")
                 Button("Request permission") {
                     bridge.requestNotificationPermission { granted in
-                        permissionStatus = granted.boolValue ? "Granted" : "Denied"
+                        permissionStatus = granted.boolValue
+                            ? String(localized: "Granted")
+                            : String(localized: "Denied")
                     }
                 }
                 .accessibilityIdentifier("requestNotificationPermission")
@@ -60,7 +62,7 @@ struct NotificationsDemoView: View {
 
 struct AuthDemoView: View {
     private let bridge = IosHomeBridge.shared
-    @State private var availability: String = "Checking…"
+    @State private var availability: String = String(localized: "Checking…")
     @State private var lastResult: String = "—"
 
     var body: some View {
@@ -82,7 +84,9 @@ struct AuthDemoView: View {
         }
         .navigationTitle("Biometrics")
         .onAppear {
-            availability = bridge.canAuthenticate() ? "Available" : "Not available"
+            availability = bridge.canAuthenticate()
+                ? String(localized: "Available")
+                : String(localized: "Not available")
         }
     }
 }

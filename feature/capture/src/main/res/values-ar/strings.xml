@@ -6,6 +6,9 @@
     <string name="feature_capture_grant">منح الإذن</string>
     <string name="feature_capture_pick_image">اختر صورة أو PDF</string>
     <string name="feature_capture_capture">التقاط</string>
+    <string name="feature_capture_capturing">جارٍ الالتقاط…</string>
+    <string name="feature_capture_camera_unavailable">معاينة الكاميرا غير متاحة. لا يزال بإمكانك اختيار صورة أو ملف PDF.</string>
+    <string name="feature_capture_photo_failed">تعذّر التقاط الصورة. حاول مرة أخرى أو اختر صورة.</string>
     <string name="feature_capture_title">العنوان</string>
     <string name="feature_capture_summary">الملخص</string>
     <string name="feature_capture_notes">ملاحظات</string>

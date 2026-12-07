@@ -6,6 +6,9 @@
     <string name="feature_capture_grant">Grant</string>
     <string name="feature_capture_pick_image">Pick image or PDF</string>
     <string name="feature_capture_capture">Capture</string>
+    <string name="feature_capture_capturing">Capturing…</string>
+    <string name="feature_capture_camera_unavailable">Camera preview is unavailable. You can still pick an image or PDF.</string>
+    <string name="feature_capture_photo_failed">Couldn\'t capture photo. Try again or pick an image.</string>
     <string name="feature_capture_title">Title</string>
     <string name="feature_capture_summary">Summary</string>
     <string name="feature_capture_notes">Notes</string>
