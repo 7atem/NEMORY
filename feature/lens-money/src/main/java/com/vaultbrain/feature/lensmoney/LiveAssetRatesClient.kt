@@ -1,5 +1,6 @@
 package com.vaultbrain.feature.lensmoney
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -22,9 +23,10 @@ object LiveAssetRatesClient {
     )
 
     suspend fun fetchAssetRates(): List<CryptoAssetRate> = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
         try {
             val urlString = "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd,aed&include_24hr_change=true"
-            val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 5000
                 readTimeout = 5000
                 setRequestProperty("User-Agent", "Nemory-App/1.0")
@@ -78,8 +80,12 @@ object LiveAssetRatesClient {
                     return@withContext list
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Fallback
+        } finally {
+            conn?.disconnect()
         }
 
         fallbackAssets

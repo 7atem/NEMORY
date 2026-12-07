@@ -1,5 +1,6 @@
 package com.vaultbrain.feature.lenshealth
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -20,9 +21,10 @@ object LiveAirQualityClient {
         latitude: Double = 40.7128,
         longitude: Double = -74.0060
     ): AirQualitySnapshot = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
         try {
             val urlString = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$latitude&longitude=$longitude&current=us_aqi,pm2_5,uv_index"
-            val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 5000
                 readTimeout = 5000
                 setRequestProperty("User-Agent", "Nemory-App/1.0")
@@ -39,8 +41,12 @@ object LiveAirQualityClient {
                     return@withContext buildSnapshot(aqi, pm25, uv)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Fallback below
+        } finally {
+            conn?.disconnect()
         }
 
         fallbackSnapshot()

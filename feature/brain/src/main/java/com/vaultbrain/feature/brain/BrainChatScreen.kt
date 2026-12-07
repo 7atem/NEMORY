@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -190,13 +191,19 @@ fun BrainChatScreen(onSourceClick: (String) -> Unit = {},
         }
     }
 
+    val reducedMotion = com.vaultbrain.core.common.ui.LocalReducedMotion.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val lastMessageText = messages.lastOrNull()?.let { (it as? ChatMessage.Assistant)?.text }
     LaunchedEffect(messages.size, isStreaming, lastMessageText?.length) {
         if (messages.isNotEmpty()) {
             val isNearBottom = !listState.canScrollForward ||
                 (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= messages.lastIndex - 1
             if (isNearBottom || messages.size == 1) {
-                listState.animateScrollToItem(messages.lastIndex)
+                if (reducedMotion) {
+                    listState.scrollToItem(messages.lastIndex)
+                } else {
+                    listState.animateScrollToItem(messages.lastIndex)
+                }
             }
         }
     }
@@ -247,21 +254,22 @@ fun BrainChatScreen(onSourceClick: (String) -> Unit = {},
             )
         },
         bottomBar = {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
+            com.vaultbrain.core.common.ui.ResponsiveContainer {
                 ChatInputBar(
                     input = input,
                     isLoading = interactionBlocked,
                     onInputChanged = viewModel::onInputChanged,
-                    onSend = { viewModel.sendQuery(input) },
-                    onSuggestedQuery = { viewModel.sendQuery(it) },
+                    onSend = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        viewModel.sendQuery(input)
+                    },
+                    onSuggestedQuery = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        viewModel.sendQuery(it)
+                    },
                     suggestions = suggestionQueries,
                     isAiCoreEnabled = isAiCoreEnabled,
-                    modifier = Modifier
-                        .widthIn(max = 840.dp)
-                        .fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -497,12 +505,19 @@ fun BrainChatScreen(onSourceClick: (String) -> Unit = {},
                         pending.disclosure.rememberableCategories.isNotEmpty()
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = com.vaultbrain.core.common.ui.VaultSpacing.minTouchTarget)
+                                .toggleable(
+                                    value = rememberCategories,
+                                    role = androidx.compose.ui.semantics.Role.Checkbox,
+                                    onValueChange = { rememberCategories = it }
+                                ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
                                 checked = rememberCategories,
-                                onCheckedChange = { rememberCategories = it }
+                                onCheckedChange = null
                             )
                             Text(
                                 stringResource(R.string.brain_cloud_remember_categories),
@@ -619,17 +634,23 @@ fun TypewriterText(
 
 @Composable
 private fun StreamingIndicator(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "dots")
-    val dotCount by transition.animateValue(
-        initialValue = 1,
-        targetValue = 4,
-        typeConverter = Int.VectorConverter,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "dotsAnimation"
-    )
+    val reducedMotion = com.vaultbrain.core.common.ui.LocalReducedMotion.current
+    val dotCount = if (reducedMotion) {
+        3
+    } else {
+        val transition = rememberInfiniteTransition(label = "dots")
+        val animatedDots by transition.animateValue(
+            initialValue = 1,
+            targetValue = 4,
+            typeConverter = Int.VectorConverter,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "dotsAnimation"
+        )
+        animatedDots
+    }
     Text(
         text = stringResource(R.string.brain_chat_generating) + ".".repeat(dotCount),
         style = MaterialTheme.typography.bodySmall,
@@ -658,7 +679,14 @@ private fun AssistantBubble(
 ) {
     if (text.isBlank() && evidence == null) return
     val clipboard = LocalClipboardManager.current
-    val context = LocalContext.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            kotlinx.coroutines.delay(2000)
+            copied = false
+        }
+    }
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.Start
@@ -677,11 +705,14 @@ private fun AssistantBubble(
                 evidence?.let { result ->
                     Text(
                         text = result.headline,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmall.withContentDirection(),
                         fontWeight = FontWeight.Bold
                     )
                     result.supportingFacts.forEach { fact ->
-                        Text(text = "• $fact", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            text = "• $fact",
+                            style = MaterialTheme.typography.bodyMedium.withContentDirection()
+                        )
                     }
                 }
                 if (text.isNotBlank()) {
@@ -728,12 +759,20 @@ private fun AssistantBubble(
                                 if (text.isNotBlank()) add(text)
                             }.joinToString("\n")
                             clipboard.setText(AnnotatedString(copyText))
-                            Toast.makeText(context, context.getString(R.string.brain_chat_copied), Toast.LENGTH_SHORT).show()
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            copied = true
                         }
                     ) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null)
+                        Icon(
+                            imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                            contentDescription = null
+                        )
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.brain_chat_copy))
+                        Text(
+                            stringResource(
+                                if (copied) R.string.brain_chat_copied else R.string.brain_chat_copy
+                            )
+                        )
                     }
                     if (isError && originalQuery != null) {
                         TextButton(onClick = { onRetry(originalQuery) }) {
@@ -961,17 +1000,23 @@ private fun ExternalCitationCard(
 
 @Composable
 private fun AssistantLoadingBubble(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "dots")
-    val dotCount by transition.animateValue(
-        initialValue = 0,
-        targetValue = 4,
-        typeConverter = Int.VectorConverter,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "dotsAnimation"
-    )
+    val reducedMotion = com.vaultbrain.core.common.ui.LocalReducedMotion.current
+    val dotCount = if (reducedMotion) {
+        3
+    } else {
+        val transition = rememberInfiniteTransition(label = "dots")
+        val animatedDots by transition.animateValue(
+            initialValue = 0,
+            targetValue = 4,
+            typeConverter = Int.VectorConverter,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "dotsAnimation"
+        )
+        animatedDots
+    }
     
     val baseText = stringResource(R.string.brain_chat_thinking).replace("?", "").replace("…", "")
 

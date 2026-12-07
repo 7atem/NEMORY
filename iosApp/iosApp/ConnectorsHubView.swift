@@ -429,7 +429,7 @@ struct ConnectorsHubView: View {
                         Label("Apple Watch", systemImage: "applewatch")
                             .font(.headline)
                         Spacer()
-                        Text(watch.isPaired ? "Paired" : (watch.isSupported ? "Ready" : "Not Supported"))
+                        Text(watch.isPaired ? LocalizedStringKey("Paired") : (watch.isSupported ? LocalizedStringKey("Ready") : LocalizedStringKey("Not Supported")))
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
@@ -446,7 +446,7 @@ struct ConnectorsHubView: View {
                         }
                     } label: {
                         HStack {
-                            Label(didSyncWatch ? "Synced with Watch!" : "Sync Vault with Watch", systemImage: didSyncWatch ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath")
+                            Label(didSyncWatch ? LocalizedStringKey("Synced with Watch!") : LocalizedStringKey("Sync Vault with Watch"), systemImage: didSyncWatch ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath")
                             Spacer()
                         }
                         .font(.subheadline.weight(.medium))

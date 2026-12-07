@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -177,7 +178,13 @@ fun CollectionDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(collection?.name ?: stringResource(R.string.collection_detail_title)) },
+                title = {
+                    Text(
+                        collection?.name ?: stringResource(R.string.collection_detail_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.detail_back))
@@ -259,7 +266,12 @@ fun CollectionDetailScreen(
                                 onClick = { onItemClick(item.id) },
                                 onArchive = null,
                                 extraContent = {
-                                    TextButton(onClick = { viewModel.removeItem(item.id) }) {
+                                    TextButton(
+                                        onClick = { viewModel.removeItem(item.id) },
+                                        colors = ButtonDefaults.textButtonColors(
+                                            contentColor = MaterialTheme.colorScheme.error
+                                        )
+                                    ) {
                                         Text(stringResource(R.string.collection_remove_item))
                                     }
                                 }
@@ -399,14 +411,10 @@ internal fun CollectionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = LocalHapticFeedback.current
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onClick()
-            },
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)

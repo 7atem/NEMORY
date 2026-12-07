@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -406,18 +407,21 @@ fun SkeletonItem(modifier: Modifier = Modifier) {
     
     val reducedMotion = com.vaultbrain.core.common.ui.LocalReducedMotion.current
     val placeholder = MaterialTheme.colorScheme.onSurfaceVariant
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val animatedTranslate by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmerTranslate"
-    )
-    // Static gradient when the user turned animations off.
-    val translateAnim = if (reducedMotion) 500f else animatedTranslate
+    val translateAnim = if (reducedMotion) {
+        500f
+    } else {
+        val transition = rememberInfiniteTransition(label = "shimmer")
+        val animatedTranslate by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1000f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "shimmerTranslate"
+        )
+        animatedTranslate
+    }
     
     val brush = Brush.linearGradient(
         colors = shimmerColors,
@@ -455,10 +459,11 @@ fun SkeletonItem(modifier: Modifier = Modifier) {
 
 @Composable
 private fun LensChip(lensId: String) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     com.vaultbrain.core.common.ui.InfoPill(
         text = lensDisplayName(lensId),
         leadingText = lensEmoji(lensId),
-        containerColor = lensContainerColor(lensId).copy(alpha = 0.6f),
+        containerColor = lensContainerColor(lensId).copy(alpha = if (isDark) 0.75f else 1f),
         contentColor = MaterialTheme.colorScheme.onSurface
     )
 }
@@ -523,13 +528,16 @@ fun lensTitle(lensId: String): String = when (lensId) {
 }
 
 @Composable
-fun lensContainerColor(lensId: String): Color = when (lensId) {
-    LensId.MONEY -> LensMoneyGreenContainer
-    LensId.HEALTH -> LensHealthBlueContainer
-    LensId.TRAVEL -> LensTravelOrangeContainer
-    LensId.BUREAUCRACY -> LensBureaucracyPurpleContainer
-    LensId.MEDIA -> LensMediaCyanContainer
-    else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+fun lensContainerColor(lensId: String): Color {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return when (lensId) {
+        LensId.MONEY -> if (isDark) LensMoneyGreenContainer else LensMoneyGreenLightContainer
+        LensId.HEALTH -> if (isDark) LensHealthBlueContainer else LensHealthBlueLightContainer
+        LensId.TRAVEL -> if (isDark) LensTravelOrangeContainer else LensTravelOrangeLightContainer
+        LensId.BUREAUCRACY -> if (isDark) LensBureaucracyPurpleContainer else LensBureaucracyPurpleLightContainer
+        LensId.MEDIA -> if (isDark) LensMediaCyanContainer else LensMediaCyanLightContainer
+        else -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    }
 }
 
 private fun formatDate(timestamp: Long): String {
@@ -556,9 +564,9 @@ private fun VaultItemCardPreview() {
 @Composable
 fun ConfidenceGauge(confidence: Float, modifier: Modifier = Modifier) {
     val color = when {
-        confidence >= 0.8f -> Color(0xFF4CAF50)
-        confidence >= 0.5f -> Color(0xFFFFC107)
-        else -> Color(0xFFF44336)
+        confidence >= 0.8f -> VaultSuccess
+        confidence >= 0.5f -> VaultWarning
+        else -> MaterialTheme.colorScheme.error
     }
     val label = stringResource(R.string.confidence_percent, (confidence * 100).toInt())
     Row(

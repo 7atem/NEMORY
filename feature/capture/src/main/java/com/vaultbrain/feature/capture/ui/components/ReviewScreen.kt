@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.vaultbrain.core.common.ui.LocalReducedMotion
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +39,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -181,10 +184,11 @@ fun ReviewScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.feature_capture_review_title),
-                        style = MaterialTheme.typography.headlineSmall
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() }
                     )
                     if (batchTotal > 1) {
                         Text(
@@ -198,7 +202,12 @@ fun ReviewScreen(
                         )
                     }
                 }
-                TextButton(onClick = { showDiscardDialog = true }) {
+                TextButton(
+                    onClick = { showDiscardDialog = true },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
                     Text(stringResource(R.string.feature_capture_discard))
                 }
             }
@@ -456,6 +465,7 @@ private fun ExpandableSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = com.vaultbrain.core.common.ui.VaultSpacing.minTouchTarget)
                 .semantics { stateDescription = stateLabel }
                 .clickable(role = Role.Button) { expanded = !expanded }
                 .padding(vertical = 12.dp),

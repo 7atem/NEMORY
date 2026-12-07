@@ -196,3 +196,11 @@ fun SectionHeading(
         modifier = modifier.semantics { heading() }
     )
 }
+
+/**
+ * Resolves paragraph direction from the text's first strong directional character so mixed
+ * Arabic/English content (chat messages, OCR excerpts, summaries, metadata) keeps natural
+ * punctuation placement regardless of the active UI layout direction.
+ */
+fun androidx.compose.ui.text.TextStyle.withContentDirection(): androidx.compose.ui.text.TextStyle =
+    copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)

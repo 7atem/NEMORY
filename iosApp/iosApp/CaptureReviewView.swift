@@ -74,6 +74,7 @@ struct CaptureReviewView: View {
                         .padding(.vertical, 14)
                         .readableWidth(NemoryLayout.maxFormWidth)
                     }
+                    .scrollDismissesKeyboard(.interactively)
                 }
             }
             .navigationTitle("Review Document")

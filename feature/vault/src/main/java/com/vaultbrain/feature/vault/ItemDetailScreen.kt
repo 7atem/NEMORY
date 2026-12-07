@@ -9,6 +9,10 @@ import com.vaultbrain.core.common.ui.MetadataFields
 import com.vaultbrain.core.common.util.humanize
 import com.vaultbrain.core.common.R as CommonR
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.filled.Check
+import com.vaultbrain.core.common.ui.withContentDirection
 
 import android.content.ContentValues
 import android.content.Context
@@ -285,9 +289,13 @@ internal fun ItemDetailContent(
     var showCollectionPicker by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val reducedMotion = com.vaultbrain.core.common.ui.LocalReducedMotion.current
 
     var dominantColor by remember { mutableStateOf<ComposeColor?>(null) }
-    val animatedColor by animateColorAsState(targetValue = dominantColor ?: MaterialTheme.colorScheme.surface, animationSpec = tween(500))
+    val animatedColor by animateColorAsState(
+        targetValue = dominantColor ?: MaterialTheme.colorScheme.surface,
+        animationSpec = if (reducedMotion) androidx.compose.animation.core.snap() else tween(500)
+    )
 
     LaunchedEffect(state.item?.capturedImageUri) {
         state.item?.capturedImageUri?.let { uri ->
@@ -623,16 +631,20 @@ internal fun ItemDetailContent(
                         state.activeCollections.forEach { collection ->
                             val selected = state.itemCollections.any { it.id == collection.id }
                             Row(
-                                modifier = Modifier.fillMaxWidth().clickable {
-                                    onCollectionToggle(collection.id, !selected)
-                                }.padding(vertical = 6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = com.vaultbrain.core.common.ui.VaultSpacing.minTouchTarget)
+                                    .toggleable(
+                                        value = selected,
+                                        role = androidx.compose.ui.semantics.Role.Checkbox,
+                                        onValueChange = { onCollectionToggle(collection.id, it) }
+                                    )
+                                    .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
                                     checked = selected,
-                                    onCheckedChange = { checked ->
-                                        onCollectionToggle(collection.id, checked)
-                                    }
+                                    onCheckedChange = null
                                 )
                                 Text(collection.name, modifier = Modifier.weight(1f))
                             }
@@ -715,12 +727,19 @@ internal fun ItemDetailContent(
                         disclosure.rememberableCategories.isNotEmpty()
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = com.vaultbrain.core.common.ui.VaultSpacing.minTouchTarget)
+                                .toggleable(
+                                    value = rememberCategory,
+                                    role = androidx.compose.ui.semantics.Role.Checkbox,
+                                    onValueChange = { rememberCategory = it }
+                                ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
                                 checked = rememberCategory,
-                                onCheckedChange = { rememberCategory = it }
+                                onCheckedChange = null
                             )
                             Text(
                                 stringResource(R.string.detail_cloud_consent_remember_category),
@@ -1058,6 +1077,15 @@ private fun TranslationCard(
 @Composable
 private fun ExtractedTextCard(rawOcrText: String) {
     var expanded by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(copied) {
+        if (copied) {
+            kotlinx.coroutines.delay(2000)
+            copied = false
+        }
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
@@ -1071,15 +1099,33 @@ private fun ExtractedTextCard(rawOcrText: String) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.detail_extracted_text), style = MaterialTheme.typography.titleSmall)
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(if (expanded) stringResource(R.string.detail_hide_text) else stringResource(R.string.detail_show_text))
+                Text(
+                    stringResource(R.string.detail_extracted_text),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.semantics { heading() }
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(rawOcrText))
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            copied = true
+                        }
+                    ) {
+                        Icon(
+                            imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                            contentDescription = stringResource(R.string.detail_copy)
+                        )
+                    }
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(if (expanded) stringResource(R.string.detail_hide_text) else stringResource(R.string.detail_show_text))
+                    }
                 }
             }
             if (expanded) {
                 Text(
                     text = rawOcrText,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.withContentDirection(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -1262,19 +1308,22 @@ private fun MetadataField(label: String, value: String) {
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge.withContentDirection(),
             maxLines = if (expanded || !collapsible) Int.MAX_VALUE else 6,
             overflow = TextOverflow.Ellipsis
         )
         if (collapsible) {
-            Text(
-                text = stringResource(
-                    if (expanded) CommonR.string.show_less else CommonR.string.show_more
-                ),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { expanded = !expanded }
-            )
+            TextButton(
+                onClick = { expanded = !expanded },
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (expanded) CommonR.string.show_less else CommonR.string.show_more
+                    ),
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
         }
     }
 }
@@ -1324,10 +1373,11 @@ private fun CapturedMediaCard(uri: String, mimeType: String?, itemId: String) {
                     }
                 }
 
+                val reducedMotion = com.vaultbrain.core.common.ui.LocalReducedMotion.current
                 coil.compose.AsyncImage(
                     model = coil.request.ImageRequest.Builder(context)
                         .data(uri)
-                        .crossfade(true)
+                        .crossfade(!reducedMotion)
                         .build(),
                     contentDescription = stringResource(R.string.detail_captured_image),
                     modifier = imageModifier,

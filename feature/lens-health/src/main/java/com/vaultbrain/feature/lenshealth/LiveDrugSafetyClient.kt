@@ -1,5 +1,6 @@
 package com.vaultbrain.feature.lenshealth
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -23,9 +24,10 @@ data class MedicationSafetyAudit(
 
 object LiveDrugSafetyClient {
     suspend fun auditDrugSafety(prescriptionsCount: Int = 0): MedicationSafetyAudit = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
         try {
             val urlString = "https://api.fda.gov/drug/enforcement.json?limit=3"
-            val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 5000
                 readTimeout = 5000
                 setRequestProperty("User-Agent", "Nemory-App/1.0")
@@ -57,8 +59,12 @@ object LiveDrugSafetyClient {
                     )
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Fallback below
+        } finally {
+            conn?.disconnect()
         }
 
         MedicationSafetyAudit(

@@ -183,6 +183,7 @@ struct VaultListView: View {
                     }
                 }
                 .listStyle(.plain)
+                .scrollDismissesKeyboard(.interactively)
             }
         }
         .navigationTitle("Vault")
@@ -324,6 +325,7 @@ struct ArchivedItemsView: View {
     private let bridge = IosVaultBridge.shared
     @State private var items: [VaultItemSummary] = []
     @State private var didStartObserving = false
+    @State private var itemPendingDelete: VaultItemSummary?
 
     var body: some View {
         Group {
@@ -348,7 +350,7 @@ struct ArchivedItemsView: View {
                                 }
                             }
                         }
-                        .swipeActions {
+                        .swipeActions(allowsFullSwipe: false) {
                             Button("Unarchive", systemImage: "tray.and.arrow.up") {
                                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                 bridge.unarchiveItem(id: item.id) { }
@@ -357,7 +359,7 @@ struct ArchivedItemsView: View {
 
                             Button("Delete", systemImage: "trash", role: .destructive) {
                                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                bridge.deleteItem(id: item.id) { }
+                                itemPendingDelete = item
                             }
                         }
                     }
@@ -365,6 +367,24 @@ struct ArchivedItemsView: View {
             }
         }
         .navigationTitle("Archived")
+        .confirmationDialog(
+            "Delete this item permanently?",
+            isPresented: Binding(
+                get: { itemPendingDelete != nil },
+                set: { if !$0 { itemPendingDelete = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                if let target = itemPendingDelete {
+                    bridge.deleteItem(id: target.id) { }
+                }
+                itemPendingDelete = nil
+            }
+            Button("Cancel", role: .cancel) {
+                itemPendingDelete = nil
+            }
+        }
         .onAppear {
             guard !didStartObserving else { return }
             didStartObserving = true

@@ -561,11 +561,12 @@ struct TravelTripHubView: View {
                 HStack(spacing: 8) {
                     Image(systemName: liveActivities.isFlightActivityActive ? "stop.fill" : "platter.2.filled.iphone")
                         .font(.caption.weight(.bold))
-                    Text(liveActivities.isFlightActivityActive ? "End Dynamic Island Live Activity" : "Stream to Dynamic Island & Lock Screen")
+                    Text(liveActivities.isFlightActivityActive ? LocalizedStringKey("End Dynamic Island Live Activity") : LocalizedStringKey("Stream to Dynamic Island & Lock Screen"))
                         .font(.caption.weight(.bold))
                     Spacer()
                     Image(systemName: liveActivities.isFlightActivityActive ? "checkmark.circle.fill" : "arrow.right.circle.fill")
                         .font(.caption)
+                        .flipsForRightToLeftLayoutDirection(!liveActivities.isFlightActivityActive)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
@@ -725,7 +726,7 @@ struct TravelTripHubView: View {
                                     )
                                     .shadow(color: colorForHex(place.pinColorHex).opacity(0.4), radius: 4)
                                 Image(systemName: place.icon)
-                                    .font(.system(size: (selectedPlace?.id == place.id) ? 16 : 12, weight: .bold))
+                                    .scaledFont(size: (selectedPlace?.id == place.id) ? 16 : 12, weight: .bold)
                                     .foregroundStyle(.white)
                             }
                             Text(place.name.prefix(16))
@@ -734,6 +735,8 @@ struct TravelTripHubView: View {
                                 .padding(.vertical, 2)
                                 .background(.ultraThinMaterial, in: Capsule())
                         }
+                        .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -1020,6 +1023,7 @@ struct TravelTripHubView: View {
 struct GatePassModalView: View {
     let flightItem: TripDocItem
     @Environment(\.dismiss) private var dismiss
+    @State private var previousBrightness: CGFloat?
 
     var body: some View {
         ZStack {
@@ -1038,7 +1042,10 @@ struct GatePassModalView: View {
                         Image(systemName: "xmark.circle.fill")
                             .font(.title2)
                             .foregroundStyle(.white.opacity(0.8))
+                            .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel("Close")
                 }
                 .padding(.horizontal, 20)
@@ -1080,6 +1087,7 @@ struct GatePassModalView: View {
                             Image(systemName: "arrow.right")
                                 .font(.title3.weight(.bold))
                                 .foregroundStyle(Color.accentColor)
+                                .flipsForRightToLeftLayoutDirection(true)
                         }
 
                         Spacer()
@@ -1181,10 +1189,13 @@ struct GatePassModalView: View {
             }
         }
         .onAppear {
+            previousBrightness = UIScreen.main.brightness
             UIScreen.main.brightness = 0.95
         }
         .onDisappear {
-            UIScreen.main.brightness = 0.5
+            if let previous = previousBrightness {
+                UIScreen.main.brightness = previous
+            }
         }
     }
 }

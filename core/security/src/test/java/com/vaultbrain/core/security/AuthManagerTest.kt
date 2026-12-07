@@ -101,4 +101,51 @@ class AuthManagerTest {
         assertThat(authManager.verifyForUnlock("1234", now + 30_000L))
             .isEqualTo(PinVerificationResult.Success(isDecoyMode = false))
     }
+
+    @Test
+    fun `verifies legacy v1 sha256 master PIN and migrates to pbkdf2`() {
+        val salt = byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+        val digest = java.security.MessageDigest.getInstance("SHA-256").run {
+            update(salt)
+            update("2468".toByteArray(Charsets.UTF_8))
+            digest()
+        }
+        val legacyValue = "${salt.joinToString("") { "%02x".format(it) }}:${digest.joinToString("") { "%02x".format(it) }}"
+        storage["pin_hash"] = legacyValue
+
+        assertThat(authManager.verifyPin("0000")).isFalse()
+        assertThat(storage["pin_hash"]).isEqualTo(legacyValue)
+
+        assertThat(authManager.verifyPin("2468")).isTrue()
+        val migrated = storage["pin_hash"] as String
+        assertThat(migrated).startsWith("pbkdf2-sha256:210000:")
+        assertThat(authManager.verifyPin("2468")).isTrue()
+    }
+
+    @Test
+    fun `verifies legacy v1 sha256 decoy PIN via verifyForUnlock and migrates to pbkdf2`() {
+        authManager.setPin("1234")
+        val salt = byteArrayOf(16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1)
+        val digest = java.security.MessageDigest.getInstance("SHA-256").run {
+            update(salt)
+            update("7777".toByteArray(Charsets.UTF_8))
+            digest()
+        }
+        storage["decoy_pin_hash"] = "${salt.joinToString("") { "%02x".format(it) }}:${digest.joinToString("") { "%02x".format(it) }}"
+
+        val result = authManager.verifyForUnlock("7777", nowMillis = 2_000_000L)
+
+        assertThat(result).isEqualTo(PinVerificationResult.Success(isDecoyMode = true))
+        assertThat(com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value).isTrue()
+        assertThat(storage["decoy_pin_hash"] as String).startsWith("pbkdf2-sha256:210000:")
+    }
+
+    @Test
+    fun `malformed stored hashes fail closed without throwing`() {
+        storage["pin_hash"] = "pbkdf2-sha256:not-an-int:abcd:ef01"
+        assertThat(authManager.verifyPin("1234")).isFalse()
+
+        storage["pin_hash"] = "oddlengthhex:123"
+        assertThat(authManager.verifyPin("1234")).isFalse()
+    }
 }

@@ -148,16 +148,24 @@ struct VaultItemDetailView: View {
                                     Button {
                                         UIPasteboard.general.string = shareSummaryText
                                         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                        withAnimation { copiedSummary = true }
+                                        if reduceMotion {
+                                            copiedSummary = true
+                                        } else {
+                                            withAnimation { copiedSummary = true }
+                                        }
                                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                                            withAnimation { copiedSummary = false }
+                                            if reduceMotion {
+                                                copiedSummary = false
+                                            } else {
+                                                withAnimation { copiedSummary = false }
+                                            }
                                         }
                                     } label: {
                                         VStack(spacing: 4) {
                                             Image(systemName: copiedSummary ? "checkmark" : "doc.on.doc")
                                                 .scaledFont(size: 15, weight: .semibold)
                                                 .foregroundStyle(copiedSummary ? .green : Color.accentColor)
-                                            Text(copiedSummary ? "Copied" : "Copy")
+                                            Text(copiedSummary ? LocalizedStringKey("Copied") : LocalizedStringKey("Copy"))
                                                 .font(.caption2.weight(.medium))
                                         }
                                         .frame(maxWidth: .infinity)
@@ -449,8 +457,9 @@ struct VaultItemDetailView: View {
                             } label: {
                                 Label(item.key, systemImage: iconForMetadataKey(item.key))
                             }
-                            .swipeActions(edge: .trailing) {
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
+                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                                     bridge.removeMetadataField(id: itemId, key: item.key) { reload() }
                                 } label: {
                                     Label("Delete", systemImage: "trash")
@@ -570,7 +579,10 @@ struct VaultItemDetailView: View {
                                             Image(systemName: "xmark.circle.fill")
                                                 .foregroundStyle(.secondary)
                                                 .font(.caption)
+                                                .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
+                                                .contentShape(Rectangle())
                                         }
+                                        .buttonStyle(.plain)
                                         .accessibilityLabel("Clear search")
                                     }
                                 }
@@ -1016,6 +1028,7 @@ struct VaultItemDetailView: View {
 struct FullScreenImageViewer: View {
     let image: UIImage
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scale: CGFloat = 1.0
     @State private var lastScale: CGFloat = 1.0
 
@@ -1037,7 +1050,7 @@ struct FullScreenImageViewer: View {
                                 }
                         )
                         .onTapGesture(count: 2) {
-                            withAnimation(.spring()) {
+                            let toggleZoom = {
                                 if scale > 1.0 {
                                     scale = 1.0
                                     lastScale = 1.0
@@ -1046,17 +1059,27 @@ struct FullScreenImageViewer: View {
                                     lastScale = 2.5
                                 }
                             }
+                            if reduceMotion {
+                                toggleZoom()
+                            } else {
+                                withAnimation(.spring()) { toggleZoom() }
+                            }
                         }
                         // Pinch and double-tap are unavailable to VoiceOver users; expose the
                         // same zoom through VoiceOver's zoom gesture.
                         .accessibilityZoomAction { action in
-                            withAnimation(.spring()) {
+                            let applyZoom = {
                                 switch action.direction {
                                 case .zoomIn: scale = min(scale + 1.0, 5.0)
                                 case .zoomOut: scale = max(scale - 1.0, 1.0)
                                 @unknown default: break
                                 }
                                 lastScale = scale
+                            }
+                            if reduceMotion {
+                                applyZoom()
+                            } else {
+                                withAnimation(.spring()) { applyZoom() }
                             }
                         }
                 }
@@ -1163,7 +1186,7 @@ struct CollectionsListView: View {
                                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                 bridge.setCollectionPinned(id: collection.id, pinned: !collection.isPinned) { }
                             } label: {
-                                Label(collection.isPinned ? "Unpin" : "Pin", systemImage: collection.isPinned ? "pin.slash" : "pin")
+                                Label(collection.isPinned ? LocalizedStringKey("Unpin") : LocalizedStringKey("Pin"), systemImage: collection.isPinned ? "pin.slash" : "pin")
                             }
                             .tint(.orange)
 

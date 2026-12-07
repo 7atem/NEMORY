@@ -92,7 +92,7 @@ fun SpeedDialFab(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.4f))
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.4f))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -196,16 +196,17 @@ private fun MiniFabItem(
     label: String,
     onClick: () -> Unit
 ) {
+    val reducedMotion = com.vaultbrain.core.common.ui.LocalReducedMotion.current
     val hoverSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isHovered by hoverSource.collectIsHoveredAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isHovered) 1.08f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        targetValue = if (isHovered && !reducedMotion) 1.08f else 1f,
+        animationSpec = if (reducedMotion) androidx.compose.animation.core.snap() else spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "mini_fab_scale"
     )
     val shadowElevation by animateDpAsState(
         targetValue = if (isHovered) PremiumElevation.level4 else PremiumElevation.level3,
-        animationSpec = tween(200),
+        animationSpec = if (reducedMotion) androidx.compose.animation.core.snap() else tween(200),
         label = "mini_fab_shadow"
     )
     

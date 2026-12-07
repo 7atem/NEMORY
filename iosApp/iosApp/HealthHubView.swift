@@ -97,6 +97,7 @@ struct MedicalSubscriptionItem: Identifiable, Sendable {
 // MARK: - Health Hub View
 
 struct HealthHubView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var health = HealthKitConnector.shared
     @StateObject private var airQuality = LiveAirQualityService.shared
     @StateObject private var fdaSafety = LiveDrugSafetyService.shared
@@ -294,7 +295,7 @@ struct HealthHubView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text(String(format: "%.1f", snap.uvIndex))
                             .font(.title2.weight(.bold))
-                        Text(snap.uvIndex > 5 ? "High" : "Mod")
+                        Text(snap.uvIndex > 5 ? LocalizedStringKey("High") : LocalizedStringKey("Mod"))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -401,9 +402,17 @@ struct HealthHubView: View {
                     Task {
                         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                         await health.requestAuthorization()
-                        withAnimation { didSyncSuccess = true }
+                        if reduceMotion {
+                            didSyncSuccess = true
+                        } else {
+                            withAnimation { didSyncSuccess = true }
+                        }
                         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                            withAnimation { didSyncSuccess = false }
+                            if reduceMotion {
+                                didSyncSuccess = false
+                            } else {
+                                withAnimation { didSyncSuccess = false }
+                            }
                         }
                     }
                 } label: {
@@ -415,7 +424,7 @@ struct HealthHubView: View {
                             Image(systemName: didSyncSuccess ? "checkmark" : "arrow.triangle.2.circlepath")
                                 .font(.caption.weight(.bold))
                         }
-                        Text(didSyncSuccess ? "Synced" : "Sync")
+                        Text(didSyncSuccess ? LocalizedStringKey("Synced") : LocalizedStringKey("Sync"))
                             .font(.caption.weight(.bold))
                     }
                     .padding(.horizontal, 12)

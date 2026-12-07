@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -160,7 +161,23 @@ fun SettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         visualTransformation = if (showBackupPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = androidx.compose.ui.text.input.ImeAction.Done
+                        ),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                            onDone = {
+                                if (backupPassphrase.length >= minLength) {
+                                    backupAction = null
+                                    showBackupPassphrase = false
+                                    if (action == BackupAction.EXPORT) {
+                                        exportBackup.launch("nemory-${java.time.LocalDate.now()}.nemorybackup")
+                                    } else {
+                                        importBackup.launch(arrayOf("application/octet-stream", "application/zip", "*/*"))
+                                    }
+                                }
+                            }
+                        ),
                         trailingIcon = {
                             IconButton(onClick = { showBackupPassphrase = !showBackupPassphrase }) {
                                 Icon(
@@ -837,7 +854,7 @@ private fun SecuritySection(
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
-                        .width(160.dp)
+                        .widthIn(min = 140.dp, max = 200.dp)
                 )
                 ExposedDropdownMenu(
                     expanded = expanded,
@@ -1007,7 +1024,7 @@ private fun AppearanceSection(
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true)
-                        .width(160.dp)
+                        .widthIn(min = 140.dp, max = 200.dp)
                 )
                 ExposedDropdownMenu(
                     expanded = expanded,

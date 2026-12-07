@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,15 +68,28 @@ class MainActivity : FragmentActivity() {
 
         com.vaultbrain.core.common.preferences.AppearancePreferences.init(applicationContext)
         setContent {
-            val crashFile = java.io.File(filesDir, "vaultbrain_crash.txt")
-            if (crashFile.exists()) {
-                val crashText = crashFile.readText()
+            var crashText by androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateOf<String?>(null)
+            }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val file = java.io.File(filesDir, "vaultbrain_crash.txt")
+                    if (file.exists()) runCatching { file.readText() }.getOrNull() else null
+                }
+                if (loaded != null) {
+                    crashText = loaded
+                }
+            }
+            val activeCrashText = crashText
+            if (activeCrashText != null) {
                 VaultBrainTheme(darkTheme = androidx.compose.foundation.isSystemInDarkTheme()) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        val lines = crashText.lines()
+                        val lines = androidx.compose.runtime.remember(activeCrashText) {
+                            activeCrashText.lines()
+                        }
                         androidx.compose.foundation.lazy.LazyColumn(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -98,7 +112,15 @@ class MainActivity : FragmentActivity() {
                                     horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
                                 ) {
                                     androidx.compose.material3.Button(
-                                        onClick = { crashFile.delete(); finish(); startActivity(Intent(this@MainActivity, MainActivity::class.java)) }
+                                        onClick = {
+                                            lifecycleScope.launch {
+                                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                                    runCatching { java.io.File(filesDir, "vaultbrain_crash.txt").delete() }
+                                                }
+                                                finish()
+                                                startActivity(Intent(this@MainActivity, MainActivity::class.java))
+                                            }
+                                        }
                                     ) {
                                         androidx.compose.material3.Text(getString(R.string.crash_clear_restart))
                                     }
@@ -106,7 +128,7 @@ class MainActivity : FragmentActivity() {
                                     androidx.compose.material3.OutlinedButton(
                                         onClick = {
                                             val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                            val clip = android.content.ClipData.newPlainText("Crash Log", getString(R.string.crash_copy_warning) + "\n\n" + crashText)
+                                            val clip = android.content.ClipData.newPlainText("Crash Log", getString(R.string.crash_copy_warning) + "\n\n" + activeCrashText)
                                             clipboard.setPrimaryClip(clip)
                                             android.widget.Toast.makeText(context, getString(R.string.crash_copied_toast), android.widget.Toast.LENGTH_LONG).show()
                                         }

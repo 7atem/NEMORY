@@ -303,11 +303,12 @@ struct DeliveriesTrackerHubView: View {
                 HStack(spacing: 8) {
                     Image(systemName: liveActivities.isDeliveryActivityActive ? "stop.fill" : "platter.2.filled.iphone")
                         .font(.caption.weight(.bold))
-                    Text(liveActivities.isDeliveryActivityActive ? "End Dynamic Island Live Activity" : "Stream Delivery to Dynamic Island & Lock Screen")
+                    Text(liveActivities.isDeliveryActivityActive ? LocalizedStringKey("End Dynamic Island Live Activity") : LocalizedStringKey("Stream Delivery to Dynamic Island & Lock Screen"))
                         .font(.caption.weight(.bold))
                     Spacer()
                     Image(systemName: liveActivities.isDeliveryActivityActive ? "checkmark.circle.fill" : "arrow.right.circle.fill")
                         .font(.caption)
+                        .flipsForRightToLeftLayoutDirection(!liveActivities.isDeliveryActivityActive)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)

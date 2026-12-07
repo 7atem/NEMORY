@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -187,7 +189,11 @@ internal fun VaultBrowserContent(
                             Icon(Icons.Default.PushPin, contentDescription = stringResource(R.string.browser_pin_selection))
                         }
                         IconButton(onClick = { showDeleteConfirmation = true }) {
-                            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.browser_delete))
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = stringResource(R.string.browser_delete),
+                                tint = MaterialTheme.colorScheme.error
+                            )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -361,7 +367,12 @@ internal fun VaultBrowserContent(
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 8.dp,
+                        bottom = com.vaultbrain.core.common.ui.VaultSpacing.fabClearance
+                    ),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (isTimelineView) {
@@ -371,7 +382,9 @@ internal fun VaultBrowserContent(
                                     text = monthYear,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(top = 16.dp, bottom = 4.dp)
+                                    modifier = Modifier
+                                        .padding(top = 16.dp, bottom = 4.dp)
+                                        .semantics { heading() }
                                 )
                             }
                             items(itemsForMonth, key = { it.id }) { item ->

@@ -1,5 +1,6 @@
 package com.vaultbrain.feature.lenstravel
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -27,9 +28,10 @@ object LiveHolidayClient {
     )
 
     suspend fun fetchUpcomingHolidays(countryCode: String = "US"): List<PublicHoliday> = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
         try {
             val urlString = "https://date.nager.at/api/v3/NextPublicHolidays/$countryCode"
-            val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 5000
                 readTimeout = 5000
                 setRequestProperty("User-Agent", "Nemory-App/1.0")
@@ -81,8 +83,12 @@ object LiveHolidayClient {
                     return@withContext list
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             // Fallback
+        } finally {
+            conn?.disconnect()
         }
 
         fallbackHolidays

@@ -39,18 +39,22 @@ fun TravelLensScreen(
     modifier: Modifier = Modifier,
     onQuickAdd: () -> Unit = {}
 ) {
-    val now = System.currentTimeMillis()
-    val placesCount = items.mapNotNull { it.locationName }.distinct().size
-    val upcomingCount = items.count { it.expiryDate?.let { date -> date >= now } == true }
-    val flightCount = items.count {
-        it.effectiveClassification?.name.equals("TICKET", ignoreCase = true) ||
-            it.title.contains("flight", ignoreCase = true) ||
-            it.parsedMetadata["type"].equals("flight", ignoreCase = true)
+    val now = remember(items) { System.currentTimeMillis() }
+    val placesCount = remember(items) { items.mapNotNull { it.locationName }.distinct().size }
+    val upcomingCount = remember(items, now) { items.count { it.expiryDate?.let { date -> date >= now } == true } }
+    val flightCount = remember(items) {
+        items.count {
+            it.effectiveClassification?.name.equals("TICKET", ignoreCase = true) ||
+                it.title.contains("flight", ignoreCase = true) ||
+                it.parsedMetadata["type"].equals("flight", ignoreCase = true)
+        }
     }
-    val hotelCount = items.count {
-        it.effectiveClassification?.name.equals("HOTEL", ignoreCase = true) ||
-            it.title.contains("hotel", ignoreCase = true) ||
-            it.parsedMetadata["type"].equals("hotel", ignoreCase = true)
+    val hotelCount = remember(items) {
+        items.count {
+            it.effectiveClassification?.name.equals("HOTEL", ignoreCase = true) ||
+                it.title.contains("hotel", ignoreCase = true) ||
+                it.parsedMetadata["type"].equals("hotel", ignoreCase = true)
+        }
     }
 
     val context = LocalContext.current
@@ -67,8 +71,8 @@ fun TravelLensScreen(
     }
     var selectedGatePassDoc by remember { mutableStateOf<TripDocItem?>(null) }
 
-    val recentItems = items.filter { (now - it.createdAt) <= 7 * 24 * 60 * 60 * 1000L }
-    val olderItems = items.filter { (now - it.createdAt) > 7 * 24 * 60 * 60 * 1000L }
+    val recentItems = remember(items, now) { items.filter { (now - it.createdAt) <= 7 * 24 * 60 * 60 * 1000L } }
+    val olderItems = remember(items, now) { items.filter { (now - it.createdAt) > 7 * 24 * 60 * 60 * 1000L } }
 
     selectedGatePassDoc?.let { doc ->
         GatePassDialog(
@@ -664,13 +668,15 @@ private fun TravelItemCard(
     onClick: () -> Unit,
     onGatePassClick: (TripDocItem) -> Unit
 ) {
-    val parsed = item.rawOcrText?.let { PnrParser.parse(it) } ?: TravelParsedInfo()
-    val travelInfo = parsed.copy(
-        pnr = item.customFields["pnr"] ?: parsed.pnr,
-        flightNumber = item.customFields["flight_number"] ?: parsed.flightNumber,
-        seat = item.customFields["seat"] ?: parsed.seat,
-        gate = item.customFields["gate"] ?: parsed.gate
-    )
+    val travelInfo = remember(item.id, item.rawOcrText, item.customFields) {
+        val parsed = item.rawOcrText?.let { PnrParser.parse(it) } ?: TravelParsedInfo()
+        parsed.copy(
+            pnr = item.customFields["pnr"] ?: parsed.pnr,
+            flightNumber = item.customFields["flight_number"] ?: parsed.flightNumber,
+            seat = item.customFields["seat"] ?: parsed.seat,
+            gate = item.customFields["gate"] ?: parsed.gate
+        )
+    }
 
     val isFlight = travelInfo.flightNumber != null || travelInfo.pnr != null ||
         item.title.contains("flight", ignoreCase = true) ||

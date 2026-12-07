@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -47,12 +48,14 @@ fun BureaucracyLensScreen(
     modifier: Modifier = Modifier,
     onQuickAdd: () -> Unit = {}
 ) {
-    val now = System.currentTimeMillis()
-    val thirtyDays = TimeUnit.DAYS.toMillis(30)
-    val expiringCount = items.count {
-        it.expiryDate != null && it.expiryDate in now..(now + thirtyDays)
+    val expiringCount = remember(items) {
+        val now = System.currentTimeMillis()
+        val thirtyDays = TimeUnit.DAYS.toMillis(30)
+        items.count {
+            it.expiryDate != null && it.expiryDate in now..(now + thirtyDays)
+        }
     }
-    val pinnedCount = items.count { it.isPinned }
+    val pinnedCount = remember(items) { items.count { it.isPinned } }
 
     ResponsiveContainer(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -191,8 +194,10 @@ private fun BureaucracyQuickAddChip(label: String, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BureaucracyItemCard(item: VaultItem, onClick: () -> Unit) {
-    val mrzInfo = item.customFields["mrz"]?.let(MrzParser::parse)
-        ?: item.rawOcrText?.let(MrzParser::parse)
+    val mrzInfo = remember(item.id, item.customFields["mrz"], item.rawOcrText) {
+        item.customFields["mrz"]?.let(MrzParser::parse)
+            ?: item.rawOcrText?.let(MrzParser::parse)
+    }
 
     SharedItemCard(
         item = item,

@@ -204,6 +204,7 @@ struct HomeView: View {
                                     .scaledFont(size: 11, weight: .bold)
                                     .tracking(1.0)
                                     .foregroundStyle(Color.green)
+                                    .accessibilityAddTraits(.isHeader)
                             }
                             Spacer()
                             NavigationLink {
@@ -424,6 +425,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
+                                .flipsForRightToLeftLayoutDirection(true)
                         }
                         .padding(14)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
@@ -473,6 +475,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
+                                .flipsForRightToLeftLayoutDirection(true)
                         }
                         .padding(14)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
@@ -522,6 +525,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
+                                .flipsForRightToLeftLayoutDirection(true)
                         }
                         .padding(14)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
@@ -571,6 +575,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
+                                .flipsForRightToLeftLayoutDirection(true)
                         }
                         .padding(14)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
@@ -620,6 +625,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
+                                .flipsForRightToLeftLayoutDirection(true)
                         }
                         .padding(14)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
@@ -669,6 +675,7 @@ struct HomeView: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
+                                .flipsForRightToLeftLayoutDirection(true)
                         }
                         .padding(14)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18))
@@ -694,7 +701,7 @@ struct HomeView: View {
                                     .foregroundStyle(Color.cyan)
                             }
                             Spacer()
-                            Text(liveActivities.isFlightActivityActive || liveActivities.isDeliveryActivityActive ? "ACTIVE" : "STANDBY")
+                            Text(liveActivities.isFlightActivityActive || liveActivities.isDeliveryActivityActive ? LocalizedStringKey("ACTIVE") : LocalizedStringKey("STANDBY"))
                                 .scaledFont(size: 8, weight: .bold)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -722,7 +729,7 @@ struct HomeView: View {
                                 HStack(spacing: 5) {
                                     Image(systemName: liveActivities.isFlightActivityActive ? "stop.fill" : "airplane.departure")
                                         .font(.caption2.weight(.bold))
-                                    Text(liveActivities.isFlightActivityActive ? "Stop Flight Pass" : "Flight Gate Pass")
+                                    Text(liveActivities.isFlightActivityActive ? LocalizedStringKey("Stop Flight Pass") : LocalizedStringKey("Flight Gate Pass"))
                                         .font(.caption2.weight(.bold))
                                 }
                                 .frame(maxWidth: .infinity)
@@ -745,7 +752,7 @@ struct HomeView: View {
                                 HStack(spacing: 5) {
                                     Image(systemName: liveActivities.isDeliveryActivityActive ? "stop.fill" : "box.truck.fill")
                                         .font(.caption2.weight(.bold))
-                                    Text(liveActivities.isDeliveryActivityActive ? "Stop Delivery" : "Amazon Delivery")
+                                    Text(liveActivities.isDeliveryActivityActive ? LocalizedStringKey("Stop Delivery") : LocalizedStringKey("Amazon Delivery"))
                                         .font(.caption2.weight(.bold))
                                 }
                                 .frame(maxWidth: .infinity)
@@ -804,6 +811,7 @@ struct HomeView: View {
                             HStack {
                                 Text("Recent Captures")
                                     .font(.headline)
+                                    .accessibilityAddTraits(.isHeader)
                                 Spacer()
                                 NavigationLink {
                                     VaultListView()
@@ -835,6 +843,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Shared Multiplatform Capabilities")
                             .font(.headline)
+                            .accessibilityAddTraits(.isHeader)
                             .padding(.horizontal, 20)
 
                         VStack(spacing: 8) {
@@ -1064,6 +1073,7 @@ private struct CapabilityRow: View {
             Image(systemName: "chevron.right")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
+                .flipsForRightToLeftLayoutDirection(true)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
@@ -1087,6 +1097,7 @@ private extension Color {
 
 struct VaultHealthAuditCardView: View {
     @StateObject private var auditor = VaultHealthAuditor.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isExpanded: Bool = false
 
     var body: some View {
@@ -1135,12 +1146,16 @@ struct VaultHealthAuditCardView: View {
             }
 
             Button {
-                withAnimation(.spring(response: 0.3)) {
+                if reduceMotion {
                     isExpanded.toggle()
+                } else {
+                    withAnimation(.spring(response: 0.3)) {
+                        isExpanded.toggle()
+                    }
                 }
             } label: {
                 HStack {
-                    Text(isExpanded ? "Hide Pillar Breakdown" : "View 5 Pillars Breakdown")
+                    Text(isExpanded ? LocalizedStringKey("Hide Pillar Breakdown") : LocalizedStringKey("View 5 Pillars Breakdown"))
                         .font(.caption.weight(.semibold))
                     Spacer()
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")

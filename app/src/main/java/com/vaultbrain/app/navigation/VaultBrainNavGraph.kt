@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -553,6 +554,8 @@ private fun LensRouterScreen(
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
+    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+    var isExportingCsv by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val lensName = com.vaultbrain.feature.vault.components.lensTitleRes(lensId)
         ?.let { stringResource(it) }
         ?: state.title.ifBlank { lensId }
@@ -596,13 +599,27 @@ private fun LensRouterScreen(
                 items = state.items,
                 onItemClick = { onItemClick(it.id) },
                 onExportClick = {
-                    val csvFile = com.vaultbrain.feature.lensmoney.MoneyCsvExporter
-                        .generateCsv(context, state.items)
-                    val shareIntent = com.vaultbrain.feature.lensmoney.MoneyCsvExporter
-                        .createShareIntent(context, csvFile)
-                    context.startActivity(
-                        android.content.Intent.createChooser(shareIntent, null)
-                    )
+                    if (!isExportingCsv) {
+                        isExportingCsv = true
+                        val itemsSnapshot = state.items
+                        coroutineScope.launch {
+                            try {
+                                val csvFile = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    com.vaultbrain.feature.lensmoney.MoneyCsvExporter
+                                        .generateCsv(context, itemsSnapshot)
+                                }
+                                val shareIntent = com.vaultbrain.feature.lensmoney.MoneyCsvExporter
+                                    .createShareIntent(context, csvFile)
+                                context.startActivity(
+                                    android.content.Intent.createChooser(shareIntent, null)
+                                )
+                            } catch (_: Exception) {
+                                // Best-effort export; avoid crashing the UI on storage/chooser failure.
+                            } finally {
+                                isExportingCsv = false
+                            }
+                        }
+                    }
                 },
                 onQuickAdd = { onAdd(com.vaultbrain.shared.domain.LensId.MONEY) },
                 modifier = modifier

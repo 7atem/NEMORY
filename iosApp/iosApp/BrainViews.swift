@@ -64,6 +64,7 @@ struct BrainView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 4)
+                                .accessibilityAddTraits(.isHeader)
 
                             FlowLayout(spacing: 8) {
                                 ForEach(suggestions, id: \.self) { suggestion in
@@ -87,6 +88,7 @@ struct BrainView: View {
                     .padding()
                     .readableWidth()
                 }
+                .scrollDismissesKeyboard(.interactively)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -117,6 +119,7 @@ struct BrainView: View {
                         .padding()
                         .readableWidth()
                     }
+                    .scrollDismissesKeyboard(.interactively)
                     .onChange(of: messages.count) { _, _ in
                         if let last = messages.last {
                             if reduceMotion {
@@ -212,6 +215,7 @@ struct BrainView: View {
     private func ask(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, !isThinking else { return }
+        inputFocused = false
         draft = ""
         isThinking = true
         bridge.askBrain(query: trimmed) { _ in

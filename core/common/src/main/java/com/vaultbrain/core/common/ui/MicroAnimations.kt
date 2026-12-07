@@ -110,11 +110,12 @@ fun RevealingAnimatedVisibility(
     exit: ExitTransition = standardExitAnimation,
     content: @Composable () -> Unit
 ) {
+    val reducedMotion = LocalReducedMotion.current
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = enter,
-        exit = exit,
+        enter = if (reducedMotion) EnterTransition.None else enter,
+        exit = if (reducedMotion) ExitTransition.None else exit,
         content = { content() }
     )
 }

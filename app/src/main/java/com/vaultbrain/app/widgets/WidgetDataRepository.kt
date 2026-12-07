@@ -16,6 +16,7 @@ class WidgetDataRepository @Inject constructor(
     private val vaultRepository: VaultRepository
 ) {
     suspend fun getTopAttentionItems(now: Long = System.currentTimeMillis()): List<WidgetAttentionItem> {
+        if (DecoySessionState.isDecoy.value) return emptyList()
         val items = vaultRepository.getActive()
         if (DecoySessionState.isDecoy.value) return emptyList()
 

@@ -66,6 +66,7 @@ struct CaptureSheet: View {
                             Image(systemName: "chevron.right")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(.white.opacity(0.7))
+                                .flipsForRightToLeftLayoutDirection(true)
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 14)
@@ -164,6 +165,7 @@ struct CaptureSheet: View {
                         Image(systemName: "chevron.right")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                            .flipsForRightToLeftLayoutDirection(true)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 14)

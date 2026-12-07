@@ -455,6 +455,15 @@ internal fun HomeContent(
                                 item {
                                     Text(stringResource(R.string.home_search_recent), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = 8.dp))
                                 }
+                            } else if (filteredItems.isEmpty()) {
+                                item {
+                                    Text(
+                                        text = stringResource(R.string.browser_no_results),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(vertical = 12.dp)
+                                    )
+                                }
                             }
                             items(filteredItems, key = { it.id }) { item ->
                                 Row(
