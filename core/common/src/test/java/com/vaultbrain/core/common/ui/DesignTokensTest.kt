@@ -48,6 +48,16 @@ class DesignTokensTest {
     }
 
     @Test
+    fun `arabic-script locales get extra top bar room at large fonts`() {
+        assertEquals(1f, topBarScriptScale("en"))
+        assertEquals(1.3f, topBarScriptScale("ar"))
+        // (56 + 32) * 1.3 + 16 padding
+        assertEquals(130.4f, twoLineTopBarHeight(56.dp, 32.dp, topBarScriptScale("ar")).value, 0.01f)
+        // Never shorter than the default bar.
+        assertTrue(twoLineTopBarHeight(28.dp, 16.dp, topBarScriptScale("ar")) >= DefaultTopBarHeight)
+    }
+
+    @Test
     fun `responsive width tokens are positive and ordered`() {
         assertTrue(VaultSpacing.maxFocusedWidth > 0.dp)
         assertTrue(VaultSpacing.maxReadableWidth > VaultSpacing.maxFocusedWidth)

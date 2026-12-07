@@ -1,6 +1,7 @@
 package com.vaultbrain.feature.vault
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,7 +69,7 @@ internal fun LensDetailContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = state.title) },
+                title = { Text(text = com.vaultbrain.feature.vault.components.lensDisplayName(state.lensId).takeIf { state.lensId.isNotBlank() } ?: state.title) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -98,7 +100,13 @@ internal fun LensDetailContent(
                 )
             }
 
-            if (state.items.isEmpty()) {
+            if (state.isLoading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+            } else if (state.items.isEmpty()) {
                 item {
                     EmptyState(
                         text = stringResource(R.string.lens_empty_generic),
@@ -170,7 +178,8 @@ private fun LensDetailContentPreview() {
                 title = lensTitle(LensId.MONEY),
                 items = PreviewData.sampleItems.filter { LensId.MONEY in it.lensTags },
                 totalCount = 2,
-                expiringCount = 1
+                expiringCount = 1,
+                isLoading = false
             ),
             onBack = {},
             onItemClick = {}

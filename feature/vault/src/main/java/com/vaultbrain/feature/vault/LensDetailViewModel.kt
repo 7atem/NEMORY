@@ -31,7 +31,9 @@ data class LensDetailUiState(
     val totalCount: Int = 0,
     val expiringCount: Int = 0,
     val showStealth: Boolean = false,
-    val moneySaved: Double = 0.0
+    val moneySaved: Double = 0.0,
+    /** True until the first query result arrives, so screens don't flash their empty state. */
+    val isLoading: Boolean = true
 )
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -70,7 +72,8 @@ class LensDetailViewModel @Inject constructor(
                     totalCount = items.size,
                     expiringCount = items.count { it.expiryDate?.let { date -> date > now } == true },
                     showStealth = showStealth,
-                    moneySaved = totalSaved
+                    moneySaved = totalSaved,
+                    isLoading = false
                 )
             }
         }

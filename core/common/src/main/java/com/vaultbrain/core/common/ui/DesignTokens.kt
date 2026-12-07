@@ -153,8 +153,17 @@ val DefaultTopBarHeight: Dp = 64.dp
  * Height for a top bar whose title is two lines (title + subtitle). Grows with the
  * user's font size so the subtitle is never clipped, and never goes below the default.
  */
-fun twoLineTopBarHeight(titleLine: Dp, subtitleLine: Dp): Dp =
-    maxOf(DefaultTopBarHeight, titleLine + subtitleLine + VaultSpacing.lg)
+fun twoLineTopBarHeight(titleLine: Dp, subtitleLine: Dp, scriptScale: Float = 1f): Dp =
+    maxOf(DefaultTopBarHeight, (titleLine + subtitleLine) * scriptScale + VaultSpacing.lg)
+
+/**
+ * Arabic-script fallback fonts render taller than the theme's line heights, which clipped the
+ * subtitle at large font scales. Give those locales proportionally more room.
+ */
+internal fun topBarScriptScale(language: String): Float =
+    if (language in TALL_SCRIPT_LANGUAGES) 1.3f else 1f
+
+private val TALL_SCRIPT_LANGUAGES = setOf("ar", "fa", "ur")
 
 /**
  * [twoLineTopBarHeight] for a `titleLarge` title over a [subtitleStyle] subtitle, measured
@@ -167,8 +176,11 @@ fun rememberTwoLineTopBarHeight(
     val density = androidx.compose.ui.platform.LocalDensity.current
     val titleLineHeight = MaterialTheme.typography.titleLarge.lineHeight
     val subtitleLineHeight = subtitleStyle.lineHeight
-    return remember(density, titleLineHeight, subtitleLineHeight) {
-        with(density) { twoLineTopBarHeight(titleLineHeight.toDp(), subtitleLineHeight.toDp()) }
+    val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    return remember(density, titleLineHeight, subtitleLineHeight, language) {
+        with(density) {
+            twoLineTopBarHeight(titleLineHeight.toDp(), subtitleLineHeight.toDp(), topBarScriptScale(language))
+        }
     }
 }
 
