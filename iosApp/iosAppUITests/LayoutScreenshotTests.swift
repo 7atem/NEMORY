@@ -85,8 +85,9 @@ final class LayoutScreenshotTests: XCTestCase {
     /// Large text pushes hub cards below the fold; scroll the home scroll view down, then
     /// back up, until the card is hittable.
     private func scrollIntoView(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
-        let scrollView = app.scrollViews.firstMatch
-        let surface: XCUIElement = scrollView.exists ? scrollView : app
+        // The home screen's main list; the first scroll view can be a horizontal chip row.
+        let homeScroll = app.scrollViews["homeScroll"]
+        let surface: XCUIElement = homeScroll.exists ? homeScroll : app
         for _ in 0..<8 where !element.isHittable { surface.swipeUp() }
         for _ in 0..<12 where !element.isHittable { surface.swipeDown() }
         return element.isHittable

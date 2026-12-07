@@ -1055,6 +1055,16 @@
         }
       }
     },
+    "Bureaucracy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المعاملات الرسمية"
+          }
+        }
+      }
+    },
     "CLASS": {
       "localizations": {
         "ar": {
@@ -1231,6 +1241,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "المجموعات"
+          }
+        }
+      }
+    },
+    "Collections overview": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نظرة عامة على المجموعات"
           }
         }
       }
@@ -1867,6 +1887,16 @@
         }
       }
     },
+    "Expiring documents & renewals": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المستندات التي ستنتهي وعمليات التجديد"
+          }
+        }
+      }
+    },
     "Expiring soon": {
       "localizations": {
         "ar": {
@@ -2257,6 +2287,16 @@
         }
       }
     },
+    "Health": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصحة"
+          }
+        }
+      }
+    },
     "Health & Medical Hub": {
       "localizations": {
         "ar": {
@@ -2570,6 +2610,16 @@
         }
       }
     },
+    "Life admin reminders & calendar": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تذكيرات المهام الإدارية والتقويم"
+          }
+        }
+      }
+    },
     "Life coverage audit • 5 Core Pillars": {
       "localizations": {
         "ar": {
@@ -2736,6 +2786,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "اهتزاز متوسط"
+          }
+        }
+      }
+    },
+    "Money": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المال"
           }
         }
       }
@@ -2990,6 +3050,16 @@
         }
       }
     },
+    "No matches": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد نتائج"
+          }
+        }
+      }
+    },
     "Normal resting pulse": {
       "localizations": {
         "ar": {
@@ -3026,6 +3096,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "لا شيء في الأرشيف"
+          }
+        }
+      }
+    },
+    "Nothing in the vault matches \"%@\".": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد في الخزنة ما يطابق \"%@\"."
           }
         }
       }
@@ -3390,6 +3470,16 @@
         }
       }
     },
+    "Recent receipts & spend": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإيصالات والإنفاق الأخير"
+          }
+        }
+      }
+    },
     "Redact & Share": {
       "localizations": {
         "ar": {
@@ -3686,6 +3776,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "مسح بريد الطلب"
+          }
+        }
+      }
+    },
+    "Scan a document or import a receipt to secure it in your encrypted vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امسح مستندًا أو استورد إيصالًا لحفظه بأمان في خزنتك المشفّرة."
           }
         }
       }
@@ -4240,6 +4340,16 @@
         }
       }
     },
+    "Travel": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السفر"
+          }
+        }
+      }
+    },
     "Trigger actions hands-free with Siri or assign your iPhone Action Button to open your gate pass or log medications.": {
       "localizations": {
         "ar": {
@@ -4380,6 +4490,16 @@
         }
       }
     },
+    "Vault is empty": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخزنة فارغة"
+          }
+        }
+      }
+    },
     "Version": {
       "localizations": {
         "ar": {
@@ -4430,12 +4550,32 @@
         }
       }
     },
+    "Watchlist": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قائمة المشاهدة"
+          }
+        }
+      }
+    },
     "Website": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "الموقع الإلكتروني"
+          }
+        }
+      }
+    },
+    "What are my upcoming flights & documents?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ما رحلاتي ومستنداتي القادمة؟"
           }
         }
       }

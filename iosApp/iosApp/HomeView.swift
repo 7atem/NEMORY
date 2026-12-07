@@ -27,9 +27,9 @@ struct HomeView: View {
     private var greetingText: String {
         let hour = Calendar.current.component(.hour, from: Date())
         switch hour {
-        case 5..<12: return "Good morning"
-        case 12..<17: return "Good afternoon"
-        default: return "Good evening"
+        case 5..<12: return String(localized: "Good morning")
+        case 12..<17: return String(localized: "Good afternoon")
+        default: return String(localized: "Good evening")
         }
     }
 
@@ -853,6 +853,7 @@ struct HomeView: View {
                 }
                 .padding(.bottom, 80)
             }
+            .accessibilityIdentifier("homeScroll")
             .navigationBarHidden(true)
             .overlay(alignment: .bottomTrailing) {
                 // Floating Scan / Capture Action Button
@@ -866,6 +867,9 @@ struct HomeView: View {
                         Text("Scan Document")
                             .font(.subheadline.weight(.semibold))
                     }
+                    // A floating overlay must not grow without bound: at accessibility
+                    // text sizes it covered most of the screen. Content stays fully scalable.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 14)
                     .background(

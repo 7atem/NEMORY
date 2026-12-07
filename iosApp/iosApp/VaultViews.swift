@@ -17,6 +17,18 @@ struct VaultListView: View {
 
     private let lenses = ["MONEY", "HEALTH", "TRAVEL", "BUREAUCRACY", "MEDIA"]
 
+    /// Localized lens names, matching Android's `lensDisplayName` (MEDIA is "Watchlist").
+    private func lensDisplayName(_ id: String) -> LocalizedStringKey {
+        switch id {
+        case "MONEY": return "Money"
+        case "HEALTH": return "Health"
+        case "TRAVEL": return "Travel"
+        case "BUREAUCRACY": return "Bureaucracy"
+        case "MEDIA": return "Watchlist"
+        default: return LocalizedStringKey(id.capitalized)
+        }
+    }
+
     private var filteredItems: [VaultItemSummary] {
         if let lens = selectedLens {
             return items.filter { $0.lensTags.contains(lens) }
@@ -61,7 +73,7 @@ struct VaultListView: View {
                                 Circle()
                                     .fill(lensColor(for: lens))
                                     .frame(width: 7, height: 7)
-                                Text(lens.capitalized)
+                                Text(lensDisplayName(lens))
                                     .font(.subheadline.weight(.medium))
                             }
                             .padding(.horizontal, 12)
@@ -89,16 +101,19 @@ struct VaultListView: View {
 
             if filteredItems.isEmpty {
                 ContentUnavailableView {
-                    Label(
-                        searchText.isEmpty ? "Vault is empty" : "No matches",
-                        systemImage: searchText.isEmpty ? "archivebox" : "magnifyingglass"
-                    )
+                    // Separate literals: a ternary of literals resolves to the String
+                    // initializers, which skip localization.
+                    if searchText.isEmpty {
+                        Label("Vault is empty", systemImage: "archivebox")
+                    } else {
+                        Label("No matches", systemImage: "magnifyingglass")
+                    }
                 } description: {
-                    Text(
-                        searchText.isEmpty
-                            ? "Scan a document or import a receipt to secure it in your encrypted vault."
-                            : "Nothing in the vault matches \"\(searchText)\"."
-                    )
+                    if searchText.isEmpty {
+                        Text("Scan a document or import a receipt to secure it in your encrypted vault.")
+                    } else {
+                        Text("Nothing in the vault matches \"\(searchText)\".")
+                    }
                 } actions: {
                     if searchText.isEmpty {
                         Button {
