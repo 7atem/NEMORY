@@ -688,62 +688,65 @@ struct FinancialAnalyticsHubView: View {
     }
 
     private var cancellationNoticeSheet: some View {
-        VStack(spacing: 20) {
-            HStack {
-                Text("Subscription Termination Notice")
-                    .font(.headline.weight(.bold))
-                Spacer()
-                Button("Done") {
-                    showingCancelModal = false
+        ScrollView {
+            VStack(spacing: 20) {
+                HStack {
+                    Text("Subscription Termination Notice")
+                        .font(.headline.weight(.bold))
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button("Done") {
+                        showingCancelModal = false
+                    }
+                    .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
+                }
+                .padding(.top, 16)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("PRE-FILLED LEGAL CANCELLATION LETTER")
+                        .scaledFont(size: 10, weight: .bold)
+                        .foregroundStyle(.secondary)
+
+                    let noticeText = """
+                    Subject: Formal Notice of Subscription Cancellation - \(selectedCancelTarget ?? "Membership")
+
+                    Dear Customer Support Team,
+
+                    Please accept this communication as formal notice to terminate my subscription for \(selectedCancelTarget ?? "my service"), effective immediately.
+
+                    Please ensure that no further recurring payments are debited from my payment method on file, and send written confirmation of this termination to my email.
+
+                    Sincerely,
+                    [Your Name]
+                    Account Reference: [Your Account Reference]
+                    """
+
+                    Text(noticeText)
+                        .font(.system(.caption, design: .monospaced))
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+
+                    Button {
+                        let encoded = noticeText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+                        if let mailUrl = URL(string: "mailto:?subject=Subscription%20Cancellation&body=\(encoded)") {
+                            UIApplication.shared.open(mailUrl)
+                        }
+                    } label: {
+                        HStack {
+                            Image(systemName: "envelope.fill")
+                            Text("Send via Mail App")
+                                .font(.subheadline.weight(.bold))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: NemoryLayout.minTouchTarget)
+                        .background(Color.red, in: RoundedRectangle(cornerRadius: 12))
+                        .foregroundStyle(.white)
+                    }
                 }
             }
-            .padding(.top, 16)
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text("PRE-FILLED LEGAL CANCELLATION LETTER")
-                    .scaledFont(size: 10, weight: .bold)
-                    .foregroundStyle(.secondary)
-
-                let noticeText = """
-                Subject: Formal Notice of Subscription Cancellation - \(selectedCancelTarget ?? "Membership")
-
-                Dear Customer Support Team,
-
-                Please accept this communication as formal notice to terminate my subscription for \(selectedCancelTarget ?? "my service"), effective immediately.
-
-                Please ensure that no further recurring payments are debited from my payment method on file, and send written confirmation of this termination to my email.
-
-                Sincerely,
-                Hatem El Sayed
-                Account Reference: #VAULT-MEM-84910
-                """
-
-                Text(noticeText)
-                    .font(.system(.caption, design: .monospaced))
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
-
-                Button {
-                    let encoded = (noticeText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")
-                    if let mailUrl = URL(string: "mailto:support@merchant.com?subject=Subscription%20Cancellation&body=\(encoded)") {
-                        UIApplication.shared.open(mailUrl)
-                    }
-                } label: {
-                    HStack {
-                        Image(systemName: "envelope.fill")
-                        Text("Send via Mail App")
-                            .font(.subheadline.weight(.bold))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(Color.red, in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(.white)
-                }
-            }
-
-            Spacer()
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+            .readableWidth(NemoryLayout.maxFormWidth)
         }
-        .padding(.horizontal, 20)
     }
 }
