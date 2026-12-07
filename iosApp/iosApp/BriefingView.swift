@@ -63,11 +63,18 @@ struct BriefingView: View {
                     if !snapshot.collections.isEmpty {
                         Section("Collections") {
                             ForEach(snapshot.collections.prefix(5), id: \.id) { collection in
-                                // Name is user data (verbatim); the count uses the "%lld items" plural entry.
-                                Label {
-                                    Text(verbatim: "\(collection.name) — ") + Text("\(Int(collection.itemCount)) items")
-                                } icon: {
-                                    Image(systemName: collection.isPinned ? "pin.fill" : "folder")
+                                NavigationLink {
+                                    CollectionDetailView(
+                                        collectionId: collection.id,
+                                        collectionName: collection.name
+                                    )
+                                } label: {
+                                    // Name is user data (verbatim); the count uses the "%lld items" plural entry.
+                                    Label {
+                                        Text(verbatim: "\(collection.name) — ") + Text("\(Int(collection.itemCount)) items")
+                                    } icon: {
+                                        Image(systemName: collection.isPinned ? "pin.fill" : "folder")
+                                    }
                                 }
                             }
                         }
@@ -140,7 +147,9 @@ private struct BriefingItemRow: View {
         HStack(spacing: 10) {
             CaptureThumbnail(path: item.capturedImageUri)
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.title).font(.headline)
+                Text(item.title)
+                    .font(.headline)
+                    .lineLimit(2)
                 if let summary = item.summary {
                     Text(summary)
                         .font(.caption)

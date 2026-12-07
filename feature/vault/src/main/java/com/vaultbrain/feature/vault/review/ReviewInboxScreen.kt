@@ -30,7 +30,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,8 +41,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.core.text.BidiFormatter
+import com.vaultbrain.core.common.ui.LocalReducedMotion
 import com.vaultbrain.core.common.ui.ResponsiveContainer
 import com.vaultbrain.core.common.ui.VaultSpacing
+import com.vaultbrain.core.common.ui.withContentDirection
 import com.vaultbrain.shared.model.VaultItem
 import com.vaultbrain.feature.vault.R
 import com.vaultbrain.feature.vault.components.EmptyState
@@ -55,10 +57,12 @@ fun ReviewInboxScreen(
     onOpenItem: (String) -> Unit,
     viewModel: ReviewInboxViewModel = hiltViewModel()
 ) {
-    val items by viewModel.items.collectAsState()
+    val items by viewModel.items.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val acceptedMessage = stringResource(R.string.review_item_accepted)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val reducedMotion = LocalReducedMotion.current
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -101,13 +105,15 @@ fun ReviewInboxScreen(
                         ReviewItemCard(
                             item = item,
                             onAccept = {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 viewModel.accept(item)
                                 scope.launch { snackbarHostState.showSnackbar(acceptedMessage) }
                             },
                             onOpen = { onOpenItem(item.id) },
                             onCompare = item.possibleDuplicateOfItemId?.let { id ->
                                 { onOpenItem(id) }
-                            }
+                            },
+                            modifier = if (reducedMotion) Modifier else Modifier.animateItem()
                         )
                     }
                 }
@@ -122,7 +128,8 @@ private fun ReviewItemCard(
     item: VaultItem,
     onAccept: () -> Unit,
     onOpen: () -> Unit,
-    onCompare: (() -> Unit)?
+    onCompare: (() -> Unit)?,
+    modifier: Modifier = Modifier
 ) {
     val reason = ReviewResolution.reason(item)
     val bidi = BidiFormatter.getInstance()
@@ -144,7 +151,7 @@ private fun ReviewItemCard(
         ReviewReason.DETAILS -> stringResource(R.string.review_details_body)
     }
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(
@@ -157,11 +164,16 @@ private fun ReviewItemCard(
                     contentDescription = null
                 )
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(bidi.unicodeWrap(item.title), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        bidi.unicodeWrap(item.title),
+                        style = MaterialTheme.typography.titleMedium.withContentDirection(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
-            Text(body, style = MaterialTheme.typography.bodyMedium)
+            Text(body, style = MaterialTheme.typography.bodyMedium.withContentDirection())
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(VaultSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(VaultSpacing.sm)

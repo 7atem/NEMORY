@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.vaultbrain.core.common.ui.LocalReducedMotion
 import com.vaultbrain.core.common.ui.VaultSpacing
@@ -170,6 +171,7 @@ fun OnboardingScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .padding(horizontal = 16.dp)
+                            .semantics { heading() }
                             .graphicsLayer {
                                 translationX = pageOffset * 100f * rtlMultiplier
                                 alpha = 1f - pageOffset
@@ -269,7 +271,12 @@ fun OnboardingScreen(
                                 Text(stringResource(R.string.onboarding_skip))
                             }
                             if (offerModelDownload) {
-                                TextButton(onClick = { scope.launch { pagerState.animateScrollToPage(modelPageIndex) } }) {
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        if (reducedMotion) pagerState.scrollToPage(modelPageIndex)
+                                        else pagerState.animateScrollToPage(modelPageIndex)
+                                    }
+                                }) {
                                     Text(stringResource(R.string.onboarding_next))
                                 }
                             }
@@ -292,7 +299,13 @@ fun OnboardingScreen(
                             TextButton(onClick = { onOnboardingComplete() }) {
                                 Text(stringResource(R.string.onboarding_skip))
                             }
-                            Button(onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } }) {
+                            Button(onClick = {
+                                scope.launch {
+                                    val nextPage = pagerState.currentPage + 1
+                                    if (reducedMotion) pagerState.scrollToPage(nextPage)
+                                    else pagerState.animateScrollToPage(nextPage)
+                                }
+                            }) {
                                 Text(stringResource(R.string.onboarding_next))
                             }
                         }
@@ -418,17 +431,22 @@ private fun ScanInvitePage(
 @Composable
 fun MockScannerAnimation() {
     val reducedMotion = LocalReducedMotion.current
-    val infiniteTransition = rememberInfiniteTransition(label = "scanner")
-    val animatedPosition by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 150f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scan_position"
-    )
-    val scanPosition = if (reducedMotion) 75f else animatedPosition
+    val scanPosition = if (reducedMotion) {
+        75f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "scanner")
+        val animatedPosition by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 150f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(1500, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "scan_position"
+        )
+        animatedPosition
+    }
+    val scanBeamColor = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = Modifier
@@ -457,7 +475,7 @@ fun MockScannerAnimation() {
                 .graphicsLayer {
                     translationY = scanPosition
                 }
-                .background(Color.Green.copy(alpha = 0.8f))
+                .background(scanBeamColor.copy(alpha = 0.85f))
         )
         
         // Scan area overlay
@@ -470,7 +488,7 @@ fun MockScannerAnimation() {
                 }
                 .background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Green.copy(alpha = 0.2f))
+                        colors = listOf(Color.Transparent, scanBeamColor.copy(alpha = 0.22f))
                     )
                 )
         )

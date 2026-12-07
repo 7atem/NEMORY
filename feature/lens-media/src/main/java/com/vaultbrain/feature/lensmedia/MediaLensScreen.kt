@@ -20,8 +20,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,16 +47,25 @@ fun MediaLensScreen(
     onMarkCompleted: (VaultItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val movies = items.count { it.mediaType() == "movie" }
-    val series = items.count { it.mediaType() == "tv_series" }
-    val books = items.count { it.mediaType() == "book" }
-    val waiting = items.count { !it.isMediaCompleted() }
+    val movies = remember(items) { items.count { it.mediaType() == "movie" } }
+    val series = remember(items) { items.count { it.mediaType() == "tv_series" } }
+    val books = remember(items) { items.count { it.mediaType() == "book" } }
+    val waiting = remember(items) { items.count { !it.isMediaCompleted() } }
+    val sortedItems = remember(items) {
+        items.sortedWith(
+            compareBy<VaultItem> { it.isMediaCompleted() }
+                .thenBy { it.secondaryAlertDate ?: Long.MAX_VALUE }
+                .thenByDescending { it.createdAt }
+        )
+    }
+    val haptic = LocalHapticFeedback.current
 
     com.vaultbrain.core.common.ui.ResponsiveContainer(modifier = modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text(
             text = stringResource(R.string.media_lens_title),
-            style = MaterialTheme.typography.headlineSmall
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() }
         )
         Text(
             text = stringResource(R.string.media_lens_subtitle),
@@ -113,18 +127,20 @@ fun MediaLensScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(
-                    items = items.sortedWith(
-                        compareBy<VaultItem> { it.isMediaCompleted() }
-                            .thenBy { it.secondaryAlertDate ?: Long.MAX_VALUE }
-                            .thenByDescending { it.createdAt }
-                    ),
+                    items = sortedItems,
                     key = { it.id }
                 ) { item ->
                     MediaItemCard(
                         item = item,
                         onOpen = { onItemClick(item) },
-                        onRemindLater = { onRemindLater(item) },
-                        onMarkCompleted = { onMarkCompleted(item) }
+                        onRemindLater = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onRemindLater(item)
+                        },
+                        onMarkCompleted = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onMarkCompleted(item)
+                        }
                     )
                 }
             }
