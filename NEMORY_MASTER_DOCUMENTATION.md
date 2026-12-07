@@ -2,6 +2,13 @@
 
 > **Document status:** Authoritative repository documentation
 
+> **2026-12-07 hardening, UI/UX & iOS CI follow-up:** Completed cross-platform
+> hardening across Android, KMP `shared`, and iOS (`iosApp`) — including decoy/stealth/backup
+> fail-closed guards, native `llama_bridge.cpp` UAF fix, `AtomicInteger` interactive preemption,
+> off-main-thread IO, light-mode lens contrast, reduced-motion & RTL/Accessibility5 polish,
+> and parallelized macOS CI (`ios-test` + `ios-ipa`). Both `Android validation` and
+> `iOS validation` pass on `main`.
+>
 > **2026-09-17 dynamic Brain follow-up:** Today now invalidates insight analysis
 > when input or downloaded-model readiness changes, coalesces updates for one
 > second, cancels stale work, and clears on decoy entry. Its bounded context includes

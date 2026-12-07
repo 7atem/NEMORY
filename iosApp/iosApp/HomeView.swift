@@ -18,6 +18,7 @@ struct HomeView: View {
     @StateObject private var liveActivities = LiveActivityManager.shared
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var items: [VaultItemSummary] = []
     @State private var collections: [CollectionSummary] = []
@@ -53,11 +54,7 @@ struct HomeView: View {
                             .foregroundStyle(.secondary)
                             .tracking(1.2)
 
-                        HStack {
-                            Text(greetingText)
-                                .scaledFont(size: 32, weight: .bold, design: .rounded)
-                                .accessibilityAddTraits(.isHeader)
-                            Spacer()
+                        let headerActions = HStack(spacing: 8) {
                             NavigationLink {
                                 ContentView()
                             } label: {
@@ -82,6 +79,23 @@ struct HomeView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Settings")
+                        }
+
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(greetingText)
+                                    .scaledFont(size: 32, weight: .bold, design: .rounded)
+                                    .accessibilityAddTraits(.isHeader)
+                                headerActions
+                            }
+                        } else {
+                            HStack {
+                                Text(greetingText)
+                                    .scaledFont(size: 32, weight: .bold, design: .rounded)
+                                    .accessibilityAddTraits(.isHeader)
+                                Spacer()
+                                headerActions
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -195,31 +209,41 @@ struct HomeView: View {
 
                     // Today's Life Pulse Card
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            HStack(spacing: 6) {
-                                Circle()
-                                    .fill(Color.green)
-                                    .frame(width: 8, height: 8)
-                                Text("TODAY'S LIFE PULSE")
-                                    .scaledFont(size: 11, weight: .bold)
-                                    .tracking(1.0)
-                                    .foregroundStyle(Color.green)
-                                    .accessibilityAddTraits(.isHeader)
+                        let pulseTitle = HStack(spacing: 6) {
+                            Circle()
+                                .fill(Color.green)
+                                .frame(width: 8, height: 8)
+                            Text("TODAY'S LIFE PULSE")
+                                .scaledFont(size: 11, weight: .bold)
+                                .tracking(1.0)
+                                .foregroundStyle(Color.green)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        let ecosystemLink = NavigationLink {
+                            ConnectorsHubView()
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text("Ecosystem")
+                                    .font(.caption.weight(.semibold))
+                                Image(systemName: "chevron.right")
+                                    .scaledFont(size: 10, weight: .bold)
+                                    .flipsForRightToLeftLayoutDirection(true)
                             }
-                            Spacer()
-                            NavigationLink {
-                                ConnectorsHubView()
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Text("Ecosystem")
-                                        .font(.caption.weight(.semibold))
-                                    Image(systemName: "chevron.right")
-                                        .scaledFont(size: 10, weight: .bold)
-                                        .flipsForRightToLeftLayoutDirection(true)
-                                }
-                                .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Color.accentColor)
+                        }
+                        .buttonStyle(.plain)
+
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 6) {
+                                pulseTitle
+                                ecosystemLink
                             }
-                            .buttonStyle(.plain)
+                        } else {
+                            HStack {
+                                pulseTitle
+                                Spacer()
+                                ecosystemLink
+                            }
                         }
 
                         Text(pulse.proactiveInsight)
@@ -1110,6 +1134,7 @@ private extension Color {
 struct VaultHealthAuditCardView: View {
     @StateObject private var auditor = VaultHealthAuditor.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isExpanded: Bool = false
 
     var body: some View {

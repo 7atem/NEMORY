@@ -25,6 +25,7 @@ Assessment & validation status (14 September 2026):
 - Agent write confirmation: `PendingWriteCard` renders structured inline confirm/cancel cards for agent write proposals in Brain chat.
 - Proactive intelligence: Today selects up to three insights with `DailyIntelligence` using proactive multi-factor scoring: `(0.30 * relevance) + (0.30 * confidence) + (0.25 * urgency) + (0.15 * novelty)`, requiring score > 70 and confidence > 0.6. The urgency dimension is blended with a code-computed prior over an injectable clock (`clock: () -> Long` constructor param, provided in `di/RagModule`): days-to-expiry decay (1.0 ≤7d, 0.7 ≤30d, 0.4 ≤90d, 0.2 later, 0.0 expired), missing-document signals (trips without hotels, vehicles without insurance via the tool registry, plus utility-bill recent-month gaps computed locally), and near-due SCHEDULED/SNOOZED reminders. Final urgency = `max(llmUrgency, codeUrgency * 0.7)` so a low LLM self-reported urgency cannot hide genuine time pressure.
 - Release & Quality Gates: `:app:assembleRelease` passed with full native CMake compilation (`arm64-v8a` + `x86_64`) and R8 minification. `:app:lintDebug` reports 0 errors and 0 warnings. `check_localization.py` reports 100% bilingual parity.
+- Cross-Platform Hardening & UI/UX Polish (December 2026): Completed 6 hardening/test waves across Android, KMP `shared`, and native iOS (`iosApp`), closing decoy/stealth/backup isolation gaps, fixing native llama.cpp UAF and `AtomicInteger` interactive preemption, eliminating main-thread IO and sync N+1 queries, adding light-mode lens contrast, full reduced-motion compliance, 48dp/44pt touch targets, RTL directional icon mirroring, iPad `.readableWidth()`, Accessibility5 stacked headers, and 15+ new JVM unit test suites. Both GitHub Actions workflows (`android.yml` and parallelized `ios.yml` with `ios-test` + `ios-ipa`) pass 100% on `main`.
 - Physical device testing: Verified on Samsung Galaxy Tab S7+ (SM-T975, Android 13). 13 database migration tests passed (including `Schema19MigrationTest`), backup/restore/rollback passed (`DriveBackupManagerInstrumentedTest`), and live tablet navigation, adaptive layout, and Decoy wipe verified.
 
 ## Module map
@@ -35,10 +36,10 @@ with bounded upcoming context and code-computed confidence/ranking gates.
 `DYNAMIC_BRAIN_ROADMAP.md` records remaining planner placeholders, external-only
 answer limitations, and the Gmail/tasks authorization and sync work still needed.
 
-- `shared/` — new Kotlin Multiplatform module (T1). Currently hosts `LensId`,
-  `KeywordDictionary`, and a bilingual Compose Multiplatform sample. iOS targets
-  (`iosArm64`, `iosSimulatorArm64`) are declared; Apple-target builds are pending
-  verification on macOS.
+- `shared/` — Kotlin Multiplatform module hosting `LensId`, `KeywordDictionary`,
+  shared Room database/bridge models, and the bilingual Compose Multiplatform sample.
+  Both `iosArm64` (Release IPA) and `iosSimulatorArm64` (KMP + XCUITest) build and
+  pass in macOS GitHub Actions (`ios.yml`).
 - `app/` — application shell: `VaultBrainApplication` (Hilt + WorkManager config,
   keyword warmup), `MainActivity`, navigation (`navigation/VaultBrainNavGraph.kt`).
 - `feature/vault` — home/Today screen (greeting, "Needs attention" prioritizer in
