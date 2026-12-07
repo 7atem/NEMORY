@@ -10,10 +10,12 @@ import UIKit
 struct BrainView: View {
     private let bridge = IosVaultBridge.shared
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var messages: [BrainMessage] = []
     @State private var draft = ""
     @State private var didStartObserving = false
     @State private var isThinking = false
+    @State private var showingClearConfirm = false
     @FocusState private var inputFocused: Bool
 
     // Localized: the chip shows the question and tapping sends the same text to Brain.
@@ -83,6 +85,7 @@ struct BrainView: View {
                         .padding(.top, 12)
                     }
                     .padding()
+                    .readableWidth()
                 }
             } else {
                 ScrollViewReader { proxy in
@@ -112,18 +115,27 @@ struct BrainView: View {
                             }
                         }
                         .padding()
+                        .readableWidth()
                     }
                     .onChange(of: messages.count) { _, _ in
                         if let last = messages.last {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                            if reduceMotion {
                                 proxy.scrollTo(last.id, anchor: .bottom)
+                            } else {
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                                    proxy.scrollTo(last.id, anchor: .bottom)
+                                }
                             }
                         }
                     }
                     .onChange(of: isThinking) { _, thinking in
                         if thinking {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                            if reduceMotion {
                                 proxy.scrollTo("thinking", anchor: .bottom)
+                            } else {
+                                withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                                    proxy.scrollTo("thinking", anchor: .bottom)
+                                }
                             }
                         }
                     }
@@ -136,6 +148,10 @@ struct BrainView: View {
                 HStack(spacing: 10) {
                     TextField("Ask about your vault…", text: $draft, axis: .vertical)
                         .lineLimit(1...4)
+                        .submitLabel(.send)
+                        .onSubmit {
+                            ask(draft)
+                        }
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
@@ -148,6 +164,7 @@ struct BrainView: View {
                     } label: {
                         Image(systemName: "arrow.up.circle.fill")
                             .font(.system(size: 32))
+                            .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
                             .foregroundStyle(
                                 draft.trimmingCharacters(in: .whitespaces).isEmpty || isThinking
                                     ? Color.secondary.opacity(0.4)
@@ -160,6 +177,7 @@ struct BrainView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
+                .readableWidth()
                 .background(.ultraThinMaterial)
             }
         }
@@ -167,12 +185,20 @@ struct BrainView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Clear") {
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    bridge.clearBrain { }
+                    showingClearConfirm = true
                 }
                 .disabled(messages.isEmpty)
                 .accessibilityIdentifier("brainClear")
             }
+        }
+        .confirmationDialog("Clear conversation?", isPresented: $showingClearConfirm, titleVisibility: .visible) {
+            Button("Clear", role: .destructive) {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                bridge.clearBrain { }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("This removes all messages in this chat from your device.")
         }
         .onAppear {
             guard !didStartObserving else { return }
@@ -204,6 +230,7 @@ private struct MessageBubble: View {
             VStack(alignment: message.role == "user" ? .trailing : .leading, spacing: 4) {
                 Text(message.text)
                     .font(.body)
+                    .textSelection(.enabled)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                     .background(
@@ -256,13 +283,15 @@ private struct FlowLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let result = layout(proposal: proposal, subviews: subviews)
+        let subviewProposal = ProposedViewSize(width: bounds.width, height: nil)
         for (index, position) in result.positions.enumerated() {
-            subviews[index].place(at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y), proposal: .unspecified)
+            subviews[index].place(at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y), proposal: subviewProposal)
         }
     }
 
     private func layout(proposal: ProposedViewSize, subviews: Subviews) -> (size: CGSize, positions: [CGPoint]) {
         let maxWidth = proposal.width ?? .infinity
+        let subviewProposal = ProposedViewSize(width: maxWidth.isFinite ? maxWidth : nil, height: nil)
         var positions: [CGPoint] = []
         var x: CGFloat = 0
         var y: CGFloat = 0
@@ -270,7 +299,7 @@ private struct FlowLayout: Layout {
         var totalWidth: CGFloat = 0
 
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            let size = subview.sizeThatFits(subviewProposal)
             if x + size.width > maxWidth, x > 0 {
                 x = 0
                 y += lineHeight + spacing

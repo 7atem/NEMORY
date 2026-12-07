@@ -2,24 +2,13 @@ import SwiftUI
 import shared
 import UIKit
 
-/// Localized lens names, matching Android's `lensDisplayName` (MEDIA is "Watchlist").
-fileprivate func lensDisplayName(_ id: String) -> LocalizedStringKey {
-    switch id.uppercased() {
-    case "MONEY": return "Money"
-    case "HEALTH": return "Health"
-    case "TRAVEL": return "Travel"
-    case "BUREAUCRACY": return "Bureaucracy"
-    case "MEDIA": return "Watchlist"
-    default: return LocalizedStringKey(id.capitalized)
-    }
-}
-
 // MARK: - Premium Vault Browser
 
 /// Vault list backed by the shared Room database (shared VaultRepository).
 /// Items update live via the Kotlin Flow collector in IosVaultBridge.
 struct VaultListView: View {
     private let bridge = IosVaultBridge.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var items: [VaultItemSummary] = []
     @State private var didStartObserving = false
     @State private var showingCaptureSheet = false
@@ -43,37 +32,57 @@ struct VaultListView: View {
                 HStack(spacing: 8) {
                     Button {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                        if reduceMotion {
                             selectedLens = nil
+                        } else {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                                selectedLens = nil
+                            }
                         }
                     } label: {
-                        Text("All")
-                            .font(.subheadline.weight(.medium))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(
-                                selectedLens == nil
-                                    ? AnyShapeStyle(Color.accentColor)
-                                    : AnyShapeStyle(.ultraThinMaterial),
-                                in: Capsule()
-                            )
-                            .foregroundStyle(selectedLens == nil ? .white : .primary)
+                        HStack(spacing: 5) {
+                            if selectedLens == nil {
+                                Image(systemName: "checkmark")
+                                    .font(.caption.weight(.bold))
+                            }
+                            Text("All")
+                                .font(.subheadline.weight(.medium))
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(
+                            selectedLens == nil
+                                ? AnyShapeStyle(Color.accentColor)
+                                : AnyShapeStyle(.ultraThinMaterial),
+                            in: Capsule()
+                        )
+                        .foregroundStyle(selectedLens == nil ? .white : .primary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityAddTraits(selectedLens == nil ? .isSelected : [])
 
                     ForEach(lenses, id: \.self) { lens in
                         let isSelected = selectedLens == lens
                         Button {
                             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                            if reduceMotion {
                                 selectedLens = isSelected ? nil : lens
+                            } else {
+                                withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                                    selectedLens = isSelected ? nil : lens
+                                }
                             }
                         } label: {
                             HStack(spacing: 5) {
-                                Circle()
-                                    .fill(lensColor(for: lens))
-                                    .frame(width: 7, height: 7)
-                                Text(lensDisplayName(lens))
+                                if isSelected {
+                                    Image(systemName: "checkmark")
+                                        .font(.caption.weight(.bold))
+                                } else {
+                                    Circle()
+                                        .fill(lensColor(for: lens))
+                                        .frame(width: 7, height: 7)
+                                }
+                                Text(nemoryLensDisplayName(lens))
                                     .font(.subheadline.weight(.medium))
                             }
                             .padding(.horizontal, 12)
@@ -93,6 +102,7 @@ struct VaultListView: View {
                             .foregroundStyle(isSelected ? lensColor(for: lens) : .primary)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal, 16)
@@ -103,19 +113,28 @@ struct VaultListView: View {
                 ContentUnavailableView {
                     // Separate literals: a ternary of literals resolves to the String
                     // initializers, which skip localization.
-                    if searchText.isEmpty {
-                        Label("Vault is empty", systemImage: "archivebox")
-                    } else {
+                    if !searchText.isEmpty {
                         Label("No matches", systemImage: "magnifyingglass")
+                    } else if selectedLens != nil {
+                        Label("No items in this lens", systemImage: "line.3.horizontal.decrease.circle")
+                    } else {
+                        Label("Vault is empty", systemImage: "archivebox")
                     }
                 } description: {
-                    if searchText.isEmpty {
+                    if !searchText.isEmpty {
+                        Text("Nothing in the vault matches \"\(searchText)\".")
+                    } else if selectedLens != nil {
                         Text("Scan a document or import a receipt to secure it in your encrypted vault.")
                     } else {
-                        Text("Nothing in the vault matches \"\(searchText)\".")
+                        Text("Scan a document or import a receipt to secure it in your encrypted vault.")
                     }
                 } actions: {
-                    if searchText.isEmpty {
+                    if searchText.isEmpty && selectedLens != nil {
+                        Button("Clear filter") {
+                            selectedLens = nil
+                        }
+                        .buttonStyle(.bordered)
+                    } else if searchText.isEmpty {
                         Button {
                             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                             showingCaptureSheet = true
@@ -272,7 +291,7 @@ private struct VaultCardRow: View {
                         Text("•")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
-                        Text(lensDisplayName(firstLens))
+                        Text(nemoryLensDisplayName(firstLens))
                             .scaledFont(size: 10, weight: .semibold)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)

@@ -113,6 +113,48 @@
     },
     "%lld folders": {
       "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مجلدات"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مجلدًا"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "مجلد واحد"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مجلد"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "مجلدان"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد مجلدات"
+                }
+              }
+            }
+          }
+        },
         "en": {
           "variations": {
             "plural": {
@@ -130,53 +172,53 @@
               }
             }
           }
-        },
-        "ar": {
-          "variations": {
-            "plural": {
-              "zero": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "لا توجد مجلدات"
-                }
-              },
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "مجلد واحد"
-                }
-              },
-              "two": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "مجلدان"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld مجلدات"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld مجلدًا"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld مجلد"
-                }
-              }
-            }
-          }
         }
       }
     },
     "%lld items": {
       "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر واحد"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر"
+                }
+              }
+            }
+          }
+        },
         "en": {
           "variations": {
             "plural": {
@@ -194,53 +236,53 @@
               }
             }
           }
-        },
-        "ar": {
-          "variations": {
-            "plural": {
-              "zero": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "لا توجد عناصر"
-                }
-              },
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "عنصر واحد"
-                }
-              },
-              "two": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "عنصران"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld عناصر"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld عنصرًا"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld عنصر"
-                }
-              }
-            }
-          }
         }
       }
     },
     "%lld items flagged for review": {
       "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر بحاجة إلى المراجعة"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا بحاجة إلى المراجعة"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر واحد بحاجة إلى المراجعة"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر بحاجة إلى المراجعة"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران بحاجة إلى المراجعة"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر بحاجة إلى المراجعة"
+                }
+              }
+            }
+          }
+        },
         "en": {
           "variations": {
             "plural": {
@@ -258,53 +300,53 @@
               }
             }
           }
-        },
-        "ar": {
-          "variations": {
-            "plural": {
-              "zero": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "لا توجد عناصر بحاجة إلى المراجعة"
-                }
-              },
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "عنصر واحد بحاجة إلى المراجعة"
-                }
-              },
-              "two": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "عنصران بحاجة إلى المراجعة"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld عناصر بحاجة إلى المراجعة"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld عنصرًا بحاجة إلى المراجعة"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld عنصر بحاجة إلى المراجعة"
-                }
-              }
-            }
-          }
         }
       }
     },
     "%lld new items in the last day": {
       "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر جديدة خلال آخر يوم"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا جديدًا خلال آخر يوم"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر جديد واحد خلال آخر يوم"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر جديد خلال آخر يوم"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران جديدان خلال آخر يوم"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر جديدة خلال آخر يوم"
+                }
+              }
+            }
+          }
+        },
         "en": {
           "variations": {
             "plural": {
@@ -318,48 +360,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld new items in the last day"
-                }
-              }
-            }
-          }
-        },
-        "ar": {
-          "variations": {
-            "plural": {
-              "zero": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "لا توجد عناصر جديدة خلال آخر يوم"
-                }
-              },
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "عنصر جديد واحد خلال آخر يوم"
-                }
-              },
-              "two": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "عنصران جديدان خلال آخر يوم"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld عناصر جديدة خلال آخر يوم"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld عنصرًا جديدًا خلال آخر يوم"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld عنصر جديد خلال آخر يوم"
                 }
               }
             }
@@ -1205,6 +1205,26 @@
         }
       }
     },
+    "Clear conversation?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح المحادثة؟"
+          }
+        }
+      }
+    },
+    "Clear filter": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح الفلتر"
+          }
+        }
+      }
+    },
     "Clear search": {
       "localizations": {
         "ar": {
@@ -1624,6 +1644,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "تجاهل"
+          }
+        }
+      }
+    },
+    "Discard document?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجاهل المستند؟"
           }
         }
       }
@@ -2149,6 +2179,48 @@
     },
     "Found %lld occurrences": {
       "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld تطابقات"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld تطابقاً"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على تطابق واحد"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld تطابق"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على تطابقين"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لم يتم العثور على أي تطابق"
+                }
+              }
+            }
+          }
+        },
         "en": {
           "variations": {
             "plural": {
@@ -2162,48 +2234,6 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "Found %lld occurrences"
-                }
-              }
-            }
-          }
-        },
-        "ar": {
-          "variations": {
-            "plural": {
-              "zero": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "لم يتم العثور على أي تطابق"
-                }
-              },
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تم العثور على تطابق واحد"
-                }
-              },
-              "two": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تم العثور على تطابقين"
-                }
-              },
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تم العثور على %lld تطابقات"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تم العثور على %lld تطابقاً"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تم العثور على %lld تطابق"
                 }
               }
             }
@@ -3124,6 +3154,16 @@
         }
       }
     },
+    "No items in this lens": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد عناصر في هذه العدسة"
+          }
+        }
+      }
+    },
     "No items yet": {
       "localizations": {
         "ar": {
@@ -3250,6 +3290,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "قائمة التحقق قبل المغادرة دون اتصال"
+          }
+        }
+      }
+    },
+    "On-Device OCR Verified": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم التحقق من النص على الجهاز"
           }
         }
       }
@@ -4354,6 +4404,16 @@
         }
       }
     },
+    "This removes all messages in this chat from your device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيؤدي هذا إلى إزالة جميع الرسائل في هذه المحادثة من جهازك."
+          }
+        }
+      }
+    },
     "Time in bed & restorative": {
       "localizations": {
         "ar": {
@@ -4514,6 +4574,16 @@
         }
       }
     },
+    "Try again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حاول مجددًا"
+          }
+        }
+      }
+    },
     "US AQI": {
       "localizations": {
         "ar": {
@@ -4664,6 +4734,16 @@
         }
       }
     },
+    "Vision Protected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محمي بالرؤية المحلية"
+          }
+        }
+      }
+    },
     "Warranties": {
       "localizations": {
         "ar": {
@@ -4680,6 +4760,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "الضمانات ومُهل الإرجاع"
+          }
+        }
+      }
+    },
+    "Watch Paired": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الساعة مقترنة"
+          }
+        }
+      }
+    },
+    "Watch Ready": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الساعة جاهزة"
           }
         }
       }
@@ -4727,8 +4827,24 @@
     "XEA-904810294": {
       "shouldTranslate": false
     },
+    "Your extracted details and notes will not be saved.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لن يتم حفظ التفاصيل المستخرجة وملاحظاتك."
+          }
+        }
+      }
+    },
     "Your vault is quiet — %lld items total, nothing urgent.": {
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خزنتك هادئة — إجمالي العناصر: %lld، ولا شيء عاجل."
+          }
+        },
         "en": {
           "variations": {
             "plural": {
@@ -4745,12 +4861,6 @@
                 }
               }
             }
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خزنتك هادئة — إجمالي العناصر: %lld، ولا شيء عاجل."
           }
         }
       }

@@ -57,4 +57,30 @@ extension View {
     ) -> some View {
         modifier(ScaledSystemFont(size: size, weight: weight, design: design))
     }
+
+    /// Constrains content width on iPad/wide screens while remaining full-width on iPhone.
+    func readableWidth(_ maxWidth: CGFloat = NemoryLayout.maxReadableWidth) -> some View {
+        frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+/// Shared layout and accessibility constants for Nemory iOS.
+enum NemoryLayout {
+    static let maxReadableWidth: CGFloat = 840
+    static let maxFormWidth: CGFloat = 720
+    /// Apple HIG / WCAG 2.2 AA minimum interactive target size.
+    static let minTouchTarget: CGFloat = 44
+}
+
+/// Localized lens names, matching Android's `lensDisplayName` (MEDIA is "Watchlist").
+func nemoryLensDisplayName(_ id: String) -> LocalizedStringKey {
+    switch id.uppercased() {
+    case "MONEY": return "Money"
+    case "HEALTH": return "Health"
+    case "TRAVEL": return "Travel"
+    case "BUREAUCRACY": return "Bureaucracy"
+    case "MEDIA": return "Watchlist"
+    default: return LocalizedStringKey(id.capitalized)
+    }
 }

@@ -19,6 +19,7 @@ struct BriefingView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(greeting())
                                 .font(.title2.bold())
+                                .accessibilityAddTraits(.isHeader)
                             Text(summaryLine(snapshot))
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -81,6 +82,12 @@ struct BriefingView: View {
             } else if didLoad {
                 ContentUnavailableView {
                     Label("Briefing unavailable", systemImage: "exclamationmark.triangle")
+                } actions: {
+                    Button("Try again") {
+                        didLoad = false
+                        reload()
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
             } else {
                 ProgressView("Preparing your briefing…")

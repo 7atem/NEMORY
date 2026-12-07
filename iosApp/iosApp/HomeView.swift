@@ -17,6 +17,8 @@ struct HomeView: View {
     @StateObject private var pulse = LifePulseEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @State private var items: [VaultItemSummary] = []
     @State private var collections: [CollectionSummary] = []
     @State private var briefing: BriefingSnapshot?
@@ -35,7 +37,8 @@ struct HomeView: View {
 
     private var formattedTodayDate: String {
         let formatter = DateFormatter()
-        formatter.dateFormat = "EEEE, MMMM d"
+        formatter.locale = .current
+        formatter.dateFormat = DateFormatter.dateFormat(fromTemplate: "EEEEMMMMd", options: 0, locale: .current) ?? "EEEE, MMMM d"
         return formatter.string(from: Date())
     }
 
@@ -53,6 +56,7 @@ struct HomeView: View {
                         HStack {
                             Text(greetingText)
                                 .scaledFont(size: 32, weight: .bold, design: .rounded)
+                                .accessibilityAddTraits(.isHeader)
                             Spacer()
                             NavigationLink {
                                 ContentView()
@@ -60,7 +64,7 @@ struct HomeView: View {
                                 Image(systemName: "text.bubble.fill")
                                     .font(.title3)
                                     .foregroundStyle(.secondary)
-                                    .padding(8)
+                                    .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
                                     .background(.ultraThinMaterial, in: Circle())
                             }
                             .buttonStyle(.plain)
@@ -73,7 +77,7 @@ struct HomeView: View {
                                 Image(systemName: "gearshape.fill")
                                     .font(.title3)
                                     .foregroundStyle(.secondary)
-                                    .padding(8)
+                                    .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
                                     .background(.ultraThinMaterial, in: Circle())
                             }
                             .buttonStyle(.plain)
@@ -88,13 +92,13 @@ struct HomeView: View {
                     if liveActivities.isFlightActivityActive, let state = liveActivities.activeFlightState {
                         DynamicIslandFlightView(state: state)
                             .padding(.horizontal, 20)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
                     }
 
                     if liveActivities.isDeliveryActivityActive, let state = liveActivities.activeDeliveryState {
                         DynamicIslandDeliveryView(state: state)
                             .padding(.horizontal, 20)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .transition(reduceMotion ? .identity : .move(edge: .top).combined(with: .opacity))
                     }
 
                     // Quick Ask Brain Bar
@@ -116,6 +120,7 @@ struct HomeView: View {
                             Image(systemName: "arrow.right.circle.fill")
                                 .font(.title3)
                                 .foregroundStyle(Color.accentColor)
+                                .flipsForRightToLeftLayoutDirection(true)
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 14)
@@ -173,7 +178,7 @@ struct HomeView: View {
                                 Image(systemName: "xmark")
                                     .font(.caption2.weight(.bold))
                                     .foregroundStyle(.secondary)
-                                    .padding(6)
+                                    .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
                                     .background(.ultraThinMaterial, in: Circle())
                             }
                             .accessibilityLabel("Dismiss clipboard suggestion")
@@ -209,6 +214,7 @@ struct HomeView: View {
                                         .font(.caption.weight(.semibold))
                                     Image(systemName: "chevron.right")
                                         .scaledFont(size: 10, weight: .bold)
+                                        .flipsForRightToLeftLayoutDirection(true)
                                 }
                                 .foregroundStyle(Color.accentColor)
                             }
@@ -252,8 +258,14 @@ struct HomeView: View {
                                 HStack(spacing: 5) {
                                     Image(systemName: "applewatch")
                                         .font(.caption2)
-                                    Text(watch.isPaired ? "Watch Paired" : "Watch Ready")
-                                        .font(.caption2.weight(.medium))
+                                    Group {
+                                        if watch.isPaired {
+                                            Text("Watch Paired")
+                                        } else {
+                                            Text("Watch Ready")
+                                        }
+                                    }
+                                    .font(.caption2.weight(.medium))
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)

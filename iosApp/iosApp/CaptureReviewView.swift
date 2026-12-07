@@ -10,6 +10,7 @@ struct CaptureReviewView: View {
     let onSaveCompleted: () -> Void
     let onCancel: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isAnalyzing = true
     @State private var analysis: DocumentAnalysisResult?
     @State private var title: String = ""
@@ -19,6 +20,7 @@ struct CaptureReviewView: View {
     @State private var isExpiryEnabled: Bool = false
     @State private var expiryDate: Date = Date()
     @State private var isSaving = false
+    @State private var showingDiscardConfirm = false
     @State private var selectedCollectionId: String? = nil
     @State private var collections: [CollectionSummary] = []
 
@@ -70,6 +72,7 @@ struct CaptureReviewView: View {
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 14)
+                        .readableWidth(NemoryLayout.maxFormWidth)
                     }
                 }
             }
@@ -78,7 +81,11 @@ struct CaptureReviewView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Discard", role: .destructive) {
-                        onCancel()
+                        if title.trimmingCharacters(in: .whitespaces).isEmpty && notes.trimmingCharacters(in: .whitespaces).isEmpty {
+                            onCancel()
+                        } else {
+                            showingDiscardConfirm = true
+                        }
                     }
                     .disabled(isSaving)
                 }
@@ -89,6 +96,14 @@ struct CaptureReviewView: View {
                     .fontWeight(.semibold)
                     .disabled(isAnalyzing || isSaving || title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+            }
+            .confirmationDialog("Discard document?", isPresented: $showingDiscardConfirm, titleVisibility: .visible) {
+                Button("Discard", role: .destructive) {
+                    onCancel()
+                }
+                Button("Cancel", role: .cancel) { }
+            } message: {
+                Text("Your extracted details and notes will not be saved.")
             }
             .task {
                 await runAnalysis()
@@ -116,9 +131,15 @@ struct CaptureReviewView: View {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.caption2)
                     .foregroundStyle(.green)
-                Text(analysis?.rawText.isEmpty == false ? "On-Device OCR Verified" : "Vision Protected")
-                    .scaledFont(size: 11, weight: .semibold)
-                    .foregroundStyle(.primary)
+                Group {
+                    if analysis?.rawText.isEmpty == false {
+                        Text("On-Device OCR Verified")
+                    } else {
+                        Text("Vision Protected")
+                    }
+                }
+                .scaledFont(size: 11, weight: .semibold)
+                .foregroundStyle(.primary)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
@@ -190,31 +211,33 @@ struct CaptureReviewView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(availableLenses, id: \.0) { lensId, icon, color in
+                            let isSelected = selectedLens == lensId
                             Button {
                                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                 selectedLens = lensId
                             } label: {
                                 HStack(spacing: 6) {
-                                    Image(systemName: icon)
+                                    Image(systemName: isSelected ? "checkmark" : icon)
                                         .font(.caption.weight(.semibold))
-                                    Text(lensId.capitalized)
+                                    Text(nemoryLensDisplayName(lensId))
                                         .font(.subheadline.weight(.medium))
                                 }
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
                                 .background(
-                                    selectedLens == lensId ? color.opacity(0.18) : Color(uiColor: .secondarySystemGroupedBackground),
+                                    isSelected ? color.opacity(0.18) : Color(uiColor: .secondarySystemGroupedBackground),
                                     in: Capsule()
                                 )
                                 .overlay(
                                     Capsule().stroke(
-                                        selectedLens == lensId ? color : Color.primary.opacity(0.08),
-                                        lineWidth: selectedLens == lensId ? 1.8 : 1
+                                        isSelected ? color : Color.primary.opacity(0.08),
+                                        lineWidth: isSelected ? 1.8 : 1
                                     )
                                 )
-                                .foregroundStyle(selectedLens == lensId ? color : .primary)
+                                .foregroundStyle(isSelected ? color : .primary)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
                         }
                     }
                 }
@@ -238,7 +261,7 @@ struct CaptureReviewView: View {
             if isExpiryEnabled {
                 DatePicker("Expires", selection: $expiryDate, displayedComponents: [.date])
                     .datePickerStyle(.compact)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .top)))
             }
         }
         .padding(14)
