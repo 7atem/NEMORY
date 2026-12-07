@@ -71,8 +71,11 @@ class GoogleTasksConnector @Inject constructor(
                     if (listId == activeList) taskToken?.let { put("pageToken", it) }
                 })
                 pages++
+                if (DecoySessionState.isDecoy.value || repository.getConnection(connectorId, current.accountId)?.state != ConnectionState.CONNECTED) {
+                    throw GoogleConsentRequired()
+                }
                 tasks.array("items").forEach { element ->
-                    if (DecoySessionState.isDecoy.value || repository.getConnection(connectorId, current.accountId)?.state != ConnectionState.CONNECTED) throw GoogleConsentRequired()
+                    if (DecoySessionState.isDecoy.value) throw GoogleConsentRequired()
                     val task = element.jsonObject
                     val id = task.text("id") ?: return@forEach
                     val externalId = "$listId:$id"

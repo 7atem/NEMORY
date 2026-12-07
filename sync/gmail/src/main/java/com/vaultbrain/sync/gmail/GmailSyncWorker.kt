@@ -29,7 +29,7 @@ class GmailSyncWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         if (DecoySessionState.isDecoy.value || !dataSource.isConfigured()) return Result.success()
-        return runCatching {
+        return try {
             repository.deleteExpired()
             dataSource.authorizedAccounts().forEach { accountId ->
                 val connection = repository.getConnection(GmailConnector.CONNECTOR_ID, accountId)
@@ -38,7 +38,12 @@ class GmailSyncWorker @AssistedInject constructor(
                     connector.sync(connection, SyncRequest(force = false)).getOrThrow()
                 }
             }
-        }.fold(onSuccess = { Result.success() }, onFailure = { Result.retry() })
+            Result.success()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            Result.retry()
+        }
     }
 
     companion object {

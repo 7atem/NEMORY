@@ -23,6 +23,7 @@ import androidx.work.WorkerParameters
 import com.vaultbrain.shared.model.VaultItem
 import com.vaultbrain.shared.domain.LensId
 import com.vaultbrain.shared.model.Classification
+import kotlinx.coroutines.flow.first
 import com.vaultbrain.shared.database.dao.NotificationQueueDao
 import com.vaultbrain.shared.database.entity.NotificationQueueEntity
 import dagger.assisted.Assisted
@@ -183,20 +184,32 @@ class UnifiedAlertManager @Inject constructor(
      */
     suspend fun cancelForItem(itemId: String) = cancelForTarget(itemId)
 
+    suspend fun pendingTargetIds(): Set<String> {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return emptySet()
+        return notificationDao.observePending().first().mapTo(HashSet()) { it.targetId }
+    }
+
     suspend fun dismissNotification(id: String) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         notificationDao.deleteById(id)
         workManager.cancelUniqueWork("$WORK_TAG:$id")
     }
 
     suspend fun snoozeNotification(id: String) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
+        val targetId = runCatching {
+            notificationDao.observePending().first().firstOrNull { it.id == id }?.targetId
+        }.getOrNull()
         val delay = TimeUnit.HOURS.toMillis(24)
         if (notificationDao.snoozeById(id, System.currentTimeMillis() + delay) == 0) return
-        val request = OneTimeWorkRequestBuilder<AlertWorker>()
+        val builder = OneTimeWorkRequestBuilder<AlertWorker>()
             .setInitialDelay(delay, TimeUnit.MILLISECONDS)
             .setInputData(Data.Builder().putString(KEY_NOTIFICATION_ID, id).build())
             .addTag(WORK_TAG)
-            .build()
-        workManager.enqueueUniqueWork("$WORK_TAG:$id", ExistingWorkPolicy.REPLACE, request)
+        if (targetId != null) {
+            builder.addTag(itemTag(targetId))
+        }
+        workManager.enqueueUniqueWork("$WORK_TAG:$id", ExistingWorkPolicy.REPLACE, builder.build())
     }
 
     /**
@@ -204,6 +217,7 @@ class UnifiedAlertManager @Inject constructor(
      * notifications for expiry date and secondary alert date when present.
      */
     suspend fun scheduleAlerts(item: VaultItem) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         // Cancel any existing alerts for this item first.
         cancelForItem(item.id)
 

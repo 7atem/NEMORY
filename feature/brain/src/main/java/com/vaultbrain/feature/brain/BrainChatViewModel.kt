@@ -218,11 +218,18 @@ class BrainChatViewModel @Inject constructor(
     }
 
     fun confirmAddToCollection(collectionId: String) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         val item = _pendingCollectionTarget.value ?: return
         _pendingCollectionTarget.value = null
         viewModelScope.launch {
-            val added = runCatching { vaultRepository.addItemToCollection(item.id, collectionId) }
-                .getOrDefault(false)
+            val added = try {
+                vaultRepository.addItemToCollection(item.id, collectionId)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                false
+            }
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@launch
             postActionNote(
                 if (added) {
                     if (arabicUi()) "تمت إضافة «${item.title}» إلى المجموعة."
@@ -245,15 +252,23 @@ class BrainChatViewModel @Inject constructor(
 
     private fun arabicUi(): Boolean = java.util.Locale.getDefault().language.startsWith("ar")
 
+    private var activeQueryJob: kotlinx.coroutines.Job? = null
+
     init {
         viewModelScope.launch {
             com.vaultbrain.core.common.security.DecoySessionState.isDecoy.collect { decoy ->
                 if (decoy) {
+                    activeQueryJob?.cancel()
+                    activeQueryJob = null
+                    _isLoading.value = false
+                    _loadingStatus.value = null
+                    _input.value = ""
                     _agentProposals.value = emptyList()
                     handledAgentProposals.clear()
                     _messages.value = emptyList()
                     _pendingWrite.value = null
                     _pendingCollectionCreation.value = null
+                    _pendingCollectionTarget.value = null
                     _cloudConsent.value = null
                     _cloudMessage.value = null
                 }
@@ -320,6 +335,7 @@ class BrainChatViewModel @Inject constructor(
     }
 
     fun sendQuery(query: String) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         val trimmed = query.trim()
 
         if (trimmed.isEmpty()) return
@@ -339,7 +355,8 @@ class BrainChatViewModel @Inject constructor(
         _cloudConsent.value = null
         _cloudMessage.value = null
 
-        viewModelScope.launch {
+        activeQueryJob?.cancel()
+        activeQueryJob = viewModelScope.launch {
             conversationRepository.upsert(userMessage.toStored())
             when (val writePlan = writeActionPlanner.plan(trimmed)) {
                 is BrainWritePlanResult.Ready -> {

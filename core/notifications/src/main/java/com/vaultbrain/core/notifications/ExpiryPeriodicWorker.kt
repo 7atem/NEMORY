@@ -27,18 +27,26 @@ class ExpiryPeriodicWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        return runCatching {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return Result.success()
+        return try {
             val now = System.currentTimeMillis()
             val thirtyDaysMs = 30L * 24 * 60 * 60 * 1000
             val limit = now + thirtyDaysMs
 
+            val existingTargets = alertManager.pendingTargetIds()
             val expiringItems = vaultRepository.observeExpiring(limit).first()
 
             for (item in expiringItems) {
+                if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return Result.success()
+                if (item.id in existingTargets) continue
                 alertManager.scheduleAlerts(item)
             }
             Result.success()
-        }.getOrDefault(Result.retry())
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            Result.retry()
+        }
     }
 
     companion object {

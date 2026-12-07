@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ • Ref: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ • المرجع: %@"
+          }
+        }
+      }
+    },
     "%lld Active": {
       "localizations": {
         "ar": {
@@ -2137,6 +2147,70 @@
         }
       }
     },
+    "Found %lld occurrences": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Found %lld occurrence"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Found %lld occurrences"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لم يتم العثور على أي تطابق"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على تطابق واحد"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على تطابقين"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld تطابقات"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld تطابقاً"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld تطابق"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "GATE": {
       "localizations": {
         "ar": {
@@ -2473,6 +2547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "العنصر"
+          }
+        }
+      }
+    },
+    "Item actions": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجراءات العنصر"
           }
         }
       }
@@ -3060,6 +3144,16 @@
         }
       }
     },
+    "No matches found": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم العثور على نتائج مطابقة"
+          }
+        }
+      }
+    },
     "Normal resting pulse": {
       "localizations": {
         "ar": {
@@ -3326,6 +3420,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "أنماط اهتزاز مضبوطة فيزيائيًا"
+          }
+        }
+      }
+    },
+    "Pin": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تثبيت"
           }
         }
       }
@@ -3910,6 +4014,26 @@
         }
       }
     },
+    "Show all text": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض النص بالكامل"
+          }
+        }
+      }
+    },
+    "Show less": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض أقل"
+          }
+        }
+      }
+    },
     "Siri & Action Button": {
       "localizations": {
         "ar": {
@@ -4426,6 +4550,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "إلغاء الأرشفة"
+          }
+        }
+      }
+    },
+    "Unpin": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء التثبيت"
           }
         }
       }

@@ -153,7 +153,11 @@ struct VaultListView: View {
                                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                 bridge.setItemPinned(id: item.id, pinned: !item.isPinned) { }
                             } label: {
-                                Label(item.isPinned ? "Unpin" : "Pin", systemImage: item.isPinned ? "pin.slash" : "pin.fill")
+                                if item.isPinned {
+                                    Label("Unpin", systemImage: "pin.slash")
+                                } else {
+                                    Label("Pin", systemImage: "pin.fill")
+                                }
                             }
                             .tint(.orange)
                         }
