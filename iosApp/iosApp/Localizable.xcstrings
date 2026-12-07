@@ -5267,6 +5267,16 @@
           }
         }
       }
+    },
+    "Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإعدادات"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
