@@ -73,8 +73,16 @@ class BrainChatViewModel @Inject constructor(
     private val vaultReminderManager: VaultReminderManager,
     private val actionExecutor: ActionExecutor,
     private val savedStateHandle: androidx.lifecycle.SavedStateHandle = androidx.lifecycle.SavedStateHandle(),
-    private val agentProposalExecutor: AgentProposalExecutor? = null
+    private val agentProposalExecutor: AgentProposalExecutor? = null,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context? = null
 ) : ViewModel() {
+
+    // Fallback replies are saved into the conversation, so resolve them in the current app
+    // language. The English constants remain only for context-free unit tests.
+    private val noResultsMessage: String
+        get() = appContext?.getString(R.string.brain_no_results_message) ?: NO_RESULTS_MESSAGE
+    private val searchErrorMessage: String
+        get() = appContext?.getString(R.string.brain_search_error_message) ?: ERROR_MESSAGE
 
     private val _isAiCoreEnabled = MutableStateFlow(false)
     val isAiCoreEnabled: StateFlow<Boolean> = _isAiCoreEnabled.asStateFlow()
@@ -386,14 +394,15 @@ class BrainChatViewModel @Inject constructor(
                     applyResponse(assistantMessageId, trimmed, priorContext, response)
                 }
                 if (!receivedResponse) {
-                    updateAssistantError(assistantMessageId, trimmed, NO_RESULTS_MESSAGE)
+                    updateAssistantError(assistantMessageId, trimmed, noResultsMessage)
                 }
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 updateAssistantError(
                     assistantMessageId,
                     trimmed,
-                    error.localizedMessage ?: ERROR_MESSAGE
+                    // Never surface raw exception text (often English, sometimes technical).
+                    searchErrorMessage
                 )
             } finally {
                 _isStreaming.value = false
@@ -778,7 +787,7 @@ class BrainChatViewModel @Inject constructor(
 
                     message.copy(
                         text = parsedAnswer.ifBlank {
-                            if (response.sources.isEmpty() && response.externalSources.isEmpty()) NO_RESULTS_MESSAGE else message.text
+                            if (response.sources.isEmpty() && response.externalSources.isEmpty()) noResultsMessage else message.text
                         },
                         sources = response.sources,
                         externalSources = response.externalSources,

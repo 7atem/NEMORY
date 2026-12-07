@@ -10,7 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.vaultbrain.feature.vault.R
 import com.vaultbrain.shared.model.ProactiveAction
 import com.vaultbrain.shared.model.ProactiveActionResolver
 import com.vaultbrain.shared.model.VaultItem
@@ -44,7 +46,7 @@ fun DynamicActionRow(
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "AI Recommended Actions",
+                    text = stringResource(R.string.detail_ai_actions_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -56,7 +58,8 @@ fun DynamicActionRow(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 resolvedActions.forEach { action ->
-                    val (icon, label) = action.displayInfo()
+                    val (icon, labelRes) = action.displayInfo()
+                    val label = stringResource(labelRes)
                     ElevatedButton(
                         onClick = { onExecuteAction(action) },
                         colors = ButtonDefaults.elevatedButtonColors(
@@ -74,14 +77,14 @@ fun DynamicActionRow(
     }
 }
 
-private fun ProactiveAction.displayInfo(): Pair<ImageVector, String> = when (this) {
-    ProactiveAction.COPY_TOTAL -> Icons.Default.ContentCopy to "Copy Total"
-    ProactiveAction.ADD_CONTACT -> Icons.Default.PersonAdd to "Add Contact"
-    ProactiveAction.FIND_MANUAL -> Icons.Default.Search to "Find Manual"
-    ProactiveAction.ADD_TO_CALENDAR -> Icons.Default.Event to "Add to Calendar"
-    ProactiveAction.REFILL_REMINDER -> Icons.Default.MedicalServices to "Refill Reminder"
-    ProactiveAction.OPEN_SOURCE -> Icons.AutoMirrored.Filled.OpenInNew to "Open Link"
-    ProactiveAction.REMIND_LATER -> Icons.Default.Notifications to "Remind Later"
-    ProactiveAction.TRACK_PRICE -> Icons.AutoMirrored.Filled.TrendingDown to "Compare Price"
-    ProactiveAction.REVIEW_EXPIRY -> Icons.Default.Timer to "Review Expiry"
+private fun ProactiveAction.displayInfo(): Pair<ImageVector, Int> = when (this) {
+    ProactiveAction.COPY_TOTAL -> Icons.Default.ContentCopy to R.string.detail_action_copy_total
+    ProactiveAction.ADD_CONTACT -> Icons.Default.PersonAdd to R.string.detail_action_add_contact
+    ProactiveAction.FIND_MANUAL -> Icons.Default.Search to R.string.detail_action_find_manual
+    ProactiveAction.ADD_TO_CALENDAR -> Icons.Default.Event to R.string.detail_action_add_calendar
+    ProactiveAction.REFILL_REMINDER -> Icons.Default.MedicalServices to R.string.detail_action_refill_reminder
+    ProactiveAction.OPEN_SOURCE -> Icons.AutoMirrored.Filled.OpenInNew to R.string.detail_action_open_link
+    ProactiveAction.REMIND_LATER -> Icons.Default.Notifications to R.string.detail_action_remind_later
+    ProactiveAction.TRACK_PRICE -> Icons.AutoMirrored.Filled.TrendingDown to R.string.detail_action_compare_price
+    ProactiveAction.REVIEW_EXPIRY -> Icons.Default.Timer to R.string.detail_action_review_expiry
 }

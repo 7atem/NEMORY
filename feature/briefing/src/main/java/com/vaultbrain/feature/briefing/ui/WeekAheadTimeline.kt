@@ -1,7 +1,6 @@
 package com.vaultbrain.feature.briefing.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -18,7 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vaultbrain.feature.briefing.model.EventType
@@ -38,10 +41,12 @@ fun WeekAheadTimeline(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "Your Week Ahead",
+            text = stringResource(R.string.week_ahead_title),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .semantics { heading() }
         )
 
         LazyRow(
@@ -58,9 +63,8 @@ fun WeekAheadTimeline(
 @Composable
 private fun EventCard(event: WeekAheadEvent, onClick: () -> Unit) {
     Card(
-        modifier = Modifier
-            .width(160.dp)
-            .clickable(onClick = onClick),
+        onClick = onClick,
+        modifier = Modifier.width(160.dp),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
@@ -100,7 +104,8 @@ private fun EventCard(event: WeekAheadEvent, onClick: () -> Unit) {
                 text = event.title,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
-                maxLines = 2
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -113,13 +118,21 @@ private fun EventType.icon(): ImageVector = when (this) {
     EventType.APPOINTMENT -> Icons.Default.Schedule
 }
 
+@Composable
 private fun WeekAheadEvent.dateFormatted(): String {
     val date = Instant.ofEpochMilli(this.date).atZone(ZoneId.systemDefault()).toLocalDate()
     val today = Instant.now().atZone(ZoneId.systemDefault()).toLocalDate()
-    
+    val locale = LocalConfiguration.current.locales[0]
+
     return when (date) {
-        today -> "Today"
-        today.plusDays(1) -> "Tomorrow"
-        else -> date.format(DateTimeFormatter.ofPattern("EEE, MMM d"))
+        today -> stringResource(R.string.week_ahead_today)
+        today.plusDays(1) -> stringResource(R.string.week_ahead_tomorrow)
+        // Skeleton-based pattern so field order and month/day names follow the locale.
+        else -> date.format(
+            DateTimeFormatter.ofPattern(
+                android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEMMMd"),
+                locale
+            )
+        )
     }
 }

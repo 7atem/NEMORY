@@ -63,4 +63,9 @@
     <string name="brain_collection_create_action">Create</string>
     <string name="brain_collection_add_title">Add to Collection</string>
     <string name="brain_collection_empty_message">No collections yet. Create one from the Vault tab first.</string>
+    <string name="brain_chat_welcome_basic">Welcome to Ask Nemory</string>
+    <string name="brain_chat_welcome_body_basic">Chat with Nemory to manage your vault or ask questions.</string>
+    <string name="brain_chat_try_basic">Quick filters to try</string>
+    <string name="brain_no_results_message">I couldn\'t find a confident match in your vault. Try using a title, date, amount, or category.</string>
+    <string name="brain_search_error_message">Something went wrong while searching your vault. Please try again.</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.vaultbrain.feature.capture.share
 
+import com.vaultbrain.feature.capture.R
+
 import android.app.Activity
 import android.content.ClipData
 import android.content.ContentResolver
@@ -77,12 +79,12 @@ class IncomingShareParser @Inject constructor(
      */
     fun validate(share: IncomingShare): ShareValidationResult {
         if (share.isEmpty) {
-            return ShareValidationResult.Invalid("No usable content was shared")
+            return ShareValidationResult.Invalid("No usable content was shared", R.string.share_error_empty)
         }
 
         val mime = share.mimeType
         if (!mime.isNullOrBlank() && !ShareContentValidator.isSupportedMime(mime)) {
-            return ShareValidationResult.Invalid("Unsupported content type: $mime")
+            return ShareValidationResult.Invalid("Unsupported content type: $mime", R.string.share_error_unsupported)
         }
 
         share.uris.forEach { uri ->
@@ -122,7 +124,7 @@ class IncomingShareParser @Inject constructor(
         }.getOrNull() ?: return null
 
         return if (size > ShareContentValidator.MAX_FILE_SIZE_BYTES) {
-            ShareValidationResult.Invalid("Shared file is too large")
+            ShareValidationResult.Invalid("Shared file is too large", R.string.share_error_too_large)
         } else {
             null
         }

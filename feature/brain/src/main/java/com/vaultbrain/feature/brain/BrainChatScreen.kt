@@ -827,12 +827,12 @@ private fun WelcomePanel(
         )
         Text(
             if (isAiCoreEnabled) stringResource(R.string.brain_chat_welcome)
-            else "Welcome to Ask Nemory", 
+            else stringResource(R.string.brain_chat_welcome_basic),
             style = MaterialTheme.typography.headlineSmall
         )
         Text(
             if (isAiCoreEnabled) stringResource(R.string.brain_chat_welcome_body)
-            else "Chat with Nemory to manage your vault or ask questions.",
+            else stringResource(R.string.brain_chat_welcome_body_basic),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.widthIn(max = 360.dp)
@@ -844,7 +844,7 @@ private fun WelcomePanel(
         if (suggestions.isNotEmpty()) {
             Text(
                 if (isAiCoreEnabled) stringResource(R.string.brain_chat_try)
-                else "Quick filters to try...",
+                else stringResource(R.string.brain_chat_try_basic),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )

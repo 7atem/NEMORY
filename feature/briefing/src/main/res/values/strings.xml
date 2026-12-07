@@ -49,4 +49,7 @@
     <string name="today_action_renew">Renew</string>
     <string name="today_action_cancel">Cancel</string>
     <string name="today_note_external">Automated radar insight based on a linked account or message.</string>
+    <string name="week_ahead_title">Your week ahead</string>
+    <string name="week_ahead_today">Today</string>
+    <string name="week_ahead_tomorrow">Tomorrow</string>
 </resources>

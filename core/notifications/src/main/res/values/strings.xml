@@ -31,4 +31,6 @@
         <item quantity="one">You have %d item that needs your attention today.</item>
         <item quantity="other">You have %d items that need your attention today.</item>
     </plurals>
+    <string name="notif_channel_magic_screenshot">Magic screenshots</string>
+    <string name="notif_magic_screenshot_public_title">Nemory has a suggestion for a screenshot</string>
 </resources>

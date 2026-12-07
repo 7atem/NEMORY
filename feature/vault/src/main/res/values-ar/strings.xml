@@ -40,7 +40,6 @@
     <string name="home_greeting_afternoon">طاب يومك</string>
     <string name="home_greeting_evening">مساء الخير</string>
     <string name="home_attention_title">يحتاج إلى انتباهك</string>
-    <string name="home_attention_review">%1$d عناصر للمراجعة</string>
     <string name="home_ask_placeholder">اسأل نيموري أي شيء...</string>
     <string name="home_ask_send">اسأل نيموري</string>
     <string name="home_search_recent">الأخيرة</string>
@@ -194,8 +193,6 @@
     <string name="detail_metadata_source">المصدر</string>
     <string name="detail_metadata_classified">مُصنف كـ</string>
     <string name="detail_metadata">البيانات الوصفية</string>
-    <string name="detail_captured_image">صورة مُلتقطة</string>
-    <string name="detail_captured_pdf">مستند PDF مُلتقط</string>
     <string name="auth_confirm_pin">تأكيد رمز PIN</string>
     <string name="onboarding_vault_title">ذاكرتك الخاصة</string>
     <string name="onboarding_vault_body">احفظ الإيصالات والمستندات والأفلام والكتب والروابط وكل ما تريد تذكره.</string>
@@ -388,4 +385,47 @@
     <string name="deliveries_empty_prompt">لا توجد شحنات متتبعة بعد. الصق رسالة طلب لتتبع الشحنة محليًا.</string>
     <string name="vault_health_all_covered">جميع فئاتك الأساسية مغطاة في خزنتك.</string>
     <string name="vault_health_empty_prompt">ابدأ بالتقاط الإيصالات أو الهويات أو الوثائق لتتبع تغطية خزنتك.</string>
+    <string name="home_pattern_lunch_title">وقت الغداء</string>
+    <string name="home_pattern_lunch_body">التقط إيصال غدائك ما دام في يدك.</string>
+    <string name="home_pattern_weekday_title">يوم %1$s المعتاد؟</string>
+    <plurals name="home_pattern_weekday_body">
+        <item quantity="zero">حُفظ %1$d عنصر من عناصرك الأخيرة يوم %2$s. هل تلتقط واحدًا الآن؟</item>
+        <item quantity="one">حُفظ عنصر واحد من عناصرك الأخيرة يوم %2$s. هل تلتقط واحدًا الآن؟</item>
+        <item quantity="two">حُفظ عنصران من عناصرك الأخيرة يوم %2$s. هل تلتقط واحدًا الآن؟</item>
+        <item quantity="few">حُفظت %1$d عناصر من عناصرك الأخيرة يوم %2$s. هل تلتقط واحدًا الآن؟</item>
+        <item quantity="many">حُفظ %1$d عنصرًا من عناصرك الأخيرة يوم %2$s. هل تلتقط واحدًا الآن؟</item>
+        <item quantity="other">حُفظ %1$d عنصر من عناصرك الأخيرة يوم %2$s. هل تلتقط واحدًا الآن؟</item>
+    </plurals>
+    <plurals name="home_attention_review">
+        <item quantity="zero">لا توجد عناصر للمراجعة</item>
+        <item quantity="one">عنصر واحد للمراجعة</item>
+        <item quantity="two">عنصران للمراجعة</item>
+        <item quantity="few">%1$d عناصر للمراجعة</item>
+        <item quantity="many">%1$d عنصرًا للمراجعة</item>
+        <item quantity="other">%1$d عنصر للمراجعة</item>
+    </plurals>
+    <string name="detail_ai_actions_title">إجراءات مقترحة</string>
+    <string name="detail_action_copy_total">نسخ الإجمالي</string>
+    <string name="detail_action_add_contact">إضافة جهة اتصال</string>
+    <string name="detail_action_find_manual">البحث عن الدليل</string>
+    <string name="detail_action_add_calendar">إضافة إلى التقويم</string>
+    <string name="detail_action_refill_reminder">تذكير بإعادة صرف الدواء</string>
+    <string name="detail_action_open_link">فتح الرابط</string>
+    <string name="detail_action_remind_later">ذكّرني لاحقًا</string>
+    <string name="detail_action_compare_price">مقارنة السعر</string>
+    <string name="detail_action_review_expiry">مراجعة تاريخ الانتهاء</string>
+    <string name="detail_field_merchant">التاجر / البائع</string>
+    <string name="detail_field_amount">المبلغ</string>
+    <string name="detail_field_doctor">الطبيب / العيادة</string>
+    <string name="detail_field_prescription">تفاصيل الوصفة الطبية</string>
+    <string name="detail_field_destination">الوجهة</string>
+    <string name="detail_field_confirmation_code">رمز التأكيد</string>
+    <string name="detail_field_document_number">رقم المستند</string>
+    <string name="detail_field_issuer">جهة الإصدار</string>
+    <string name="detail_created">تاريخ الإنشاء</string>
+    <string name="detail_expires">تاريخ الانتهاء</string>
+    <string name="detail_expiry_reminder_title">انتهاء الصلاحية: %1$s</string>
+    <string name="detail_expiry_reminder_set">تم ضبط تذكير قبل يوم واحد من انتهاء الصلاحية</string>
+    <string name="detail_captured_image">الصورة الملتقطة</string>
+    <string name="detail_captured_pdf">مستند PDF الملتقط</string>
 </resources>

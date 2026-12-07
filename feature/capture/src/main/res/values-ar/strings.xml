@@ -122,4 +122,23 @@
     <string name="feature_capture_section_expanded">موسّع</string>
     <string name="feature_capture_section_collapsed">مطوي</string>
     <string name="feature_capture_close">إغلاق</string>
+    <string name="feature_capture_metadata_confirm">تأكيد</string>
+    <string name="feature_capture_metadata_edit">تعديل</string>
+    <string name="feature_capture_best_match">أفضل تطابق</string>
+    <string name="feature_capture_we_detected">رصدنا:</string>
+    <string name="share_error_generic">تعذّر فتح المحتوى الذي تمت مشاركته.</string>
+    <string name="share_error_empty">لم تتم مشاركة محتوى قابل للاستخدام.</string>
+    <string name="share_error_unsupported">لا يستطيع نيموري حفظ هذا النوع من المحتوى بعد.</string>
+    <string name="share_error_too_large">هذا الملف أكبر من أن يُحفظ.</string>
+    <string name="magic_screenshot_fallback_subject">لقطة الشاشة هذه</string>
+    <string name="magic_screenshot_event_title">إضافة الحدث إلى التقويم؟</string>
+    <string name="magic_screenshot_event_body">رصد نيموري حدثًا: %1$s</string>
+    <string name="magic_screenshot_recipe_title">حفظ المكونات في قائمة البقالة؟</string>
+    <string name="magic_screenshot_recipe_body">رصد نيموري وصفة: %1$s</string>
+    <string name="magic_screenshot_chat_title">صياغة رد على هذه المحادثة؟</string>
+    <string name="magic_screenshot_chat_body">رصد نيموري محادثة</string>
+    <string name="magic_screenshot_flight_title">تتبّع هذه الرحلة؟</string>
+    <string name="magic_screenshot_flight_body">رصد نيموري تفاصيل رحلة</string>
+    <string name="magic_screenshot_media_title">إضافة إلى قائمة مشاهدة عطلة نهاية الأسبوع؟</string>
+    <string name="magic_screenshot_media_body">رصد نيموري توصية: %1$s</string>
 </resources>

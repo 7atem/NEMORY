@@ -21,7 +21,6 @@
     <string name="money_section_older">الأقدم</string>
     <string name="money_iban_validator">التحقق من الآيبان (IBAN)</string>
     <string name="money_trial_expiring_title">فترة تجريبية تنتهي قريباً!</string>
-    <string name="money_trial_expiring_message">قم بإلغاء %1$s خلال %2$d أيام لتجنب الرسوم</string>
     <string name="money_spend_trends_title">اتجاهات الإنفاق الشهري</string>
     <string name="money_spend_current_month">الشهر الحالي: %1$s</string>
     <string name="money_spend_prev_month">مقارنة بـ %1$s الشهر الماضي</string>
@@ -53,4 +52,15 @@
     <string name="money_iban_hint">اكتب أو الصق رقم IBAN للتحقق منه. يتم التحقق على جهازك فقط.</string>
     <string name="money_item_category">الفئة: %1$s</string>
     <string name="money_item_tax">الضريبة: %1$s</string>
+    <string name="money_burn_rate_title">معدل إنفاق الاشتراكات النشطة</string>
+    <string name="money_burn_rate_value">%1$.2f شهريًا</string>
+    <string name="money_burn_rate_counts">الاشتراكات المتتبعة: %1$d · إجمالي الإيصالات: %2$d</string>
+    <plurals name="money_trial_expiring_message">
+        <item quantity="zero">ألغِ %1$s اليوم لتجنب الرسوم</item>
+        <item quantity="one">ألغِ %1$s خلال يوم واحد لتجنب الرسوم</item>
+        <item quantity="two">ألغِ %1$s خلال يومين لتجنب الرسوم</item>
+        <item quantity="few">ألغِ %1$s خلال %2$d أيام لتجنب الرسوم</item>
+        <item quantity="many">ألغِ %1$s خلال %2$d يومًا لتجنب الرسوم</item>
+        <item quantity="other">ألغِ %1$s خلال %2$d يوم لتجنب الرسوم</item>
+    </plurals>
 </resources>

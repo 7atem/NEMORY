@@ -35,4 +35,6 @@
         <item quantity="many">عدد العناصر التي تحتاج إلى انتباهك اليوم: %d</item>
         <item quantity="other">عدد العناصر التي تحتاج إلى انتباهك اليوم: %d</item>
     </plurals>
+    <string name="notif_channel_magic_screenshot">لقطات الشاشة الذكية</string>
+    <string name="notif_magic_screenshot_public_title">لدى نيموري اقتراح بشأن لقطة شاشة</string>
 </resources>

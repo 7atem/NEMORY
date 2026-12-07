@@ -434,4 +434,23 @@
     <string name="feature_capture_section_expanded">Expanded</string>
     <string name="feature_capture_section_collapsed">Collapsed</string>
     <string name="feature_capture_close">Close</string>
+    <string name="feature_capture_metadata_confirm">Confirm</string>
+    <string name="feature_capture_metadata_edit">Edit</string>
+    <string name="feature_capture_best_match">Best match</string>
+    <string name="feature_capture_we_detected">We detected:</string>
+    <string name="share_error_generic">Couldn\'t open what was shared.</string>
+    <string name="share_error_empty">Nothing usable was shared.</string>
+    <string name="share_error_unsupported">Nemory can\'t save this type of content yet.</string>
+    <string name="share_error_too_large">This file is too large to save.</string>
+    <string name="magic_screenshot_fallback_subject">this screenshot</string>
+    <string name="magic_screenshot_event_title">Add event to calendar?</string>
+    <string name="magic_screenshot_event_body">Nemory detected an event: %1$s</string>
+    <string name="magic_screenshot_recipe_title">Save the ingredients to groceries?</string>
+    <string name="magic_screenshot_recipe_body">Nemory detected a recipe: %1$s</string>
+    <string name="magic_screenshot_chat_title">Draft a reply to this?</string>
+    <string name="magic_screenshot_chat_body">Nemory detected a conversation</string>
+    <string name="magic_screenshot_flight_title">Track this flight?</string>
+    <string name="magic_screenshot_flight_body">Nemory detected flight details</string>
+    <string name="magic_screenshot_media_title">Add to your weekend watchlist?</string>
+    <string name="magic_screenshot_media_body">Nemory detected a recommendation: %1$s</string>
 </resources>

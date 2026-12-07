@@ -63,4 +63,9 @@
     <string name="brain_collection_create_action">إنشاء</string>
     <string name="brain_collection_add_title">إضافة إلى مجموعة</string>
     <string name="brain_collection_empty_message">لا توجد مجموعات بعد. أنشئ مجموعة من تبويب الخزنة أولاً.</string>
+    <string name="brain_chat_welcome_basic">مرحبًا بك في اسأل نيموري</string>
+    <string name="brain_chat_welcome_body_basic">تحدّث مع نيموري لإدارة خزنتك أو لطرح الأسئلة.</string>
+    <string name="brain_chat_try_basic">فلاتر سريعة للتجربة</string>
+    <string name="brain_no_results_message">لم أجد تطابقًا موثوقًا في خزنتك. جرّب استخدام عنوان أو تاريخ أو مبلغ أو فئة.</string>
+    <string name="brain_search_error_message">حدث خطأ أثناء البحث في خزنتك. يُرجى المحاولة مرة أخرى.</string>
 </resources>

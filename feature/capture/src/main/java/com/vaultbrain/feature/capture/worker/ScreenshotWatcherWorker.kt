@@ -1,5 +1,6 @@
 package com.vaultbrain.feature.capture.worker
 
+import com.vaultbrain.feature.capture.R
 import android.content.Context
 import android.net.Uri
 import android.provider.MediaStore
@@ -50,41 +51,41 @@ class ScreenshotWatcherWorker @AssistedInject constructor(
                 val result = heuristicExtractor.extract(text = text)
 
                 // 3. Evaluate actionable intent
-                val title = result.metadata["title"] ?: "this screenshot"
+                val title = result.metadata["title"] ?: context.getString(R.string.magic_screenshot_fallback_subject)
                 when (result.inferredClassification) {
                     Classification.EVENT -> {
                         alertManager.sendMagicScreenshotAlert(
                             uri = uriString,
-                            title = "Add event to Calendar?",
-                            body = "Nemory detected an event: $title"
+                            title = context.getString(R.string.magic_screenshot_event_title),
+                            body = context.getString(R.string.magic_screenshot_event_body, title)
                         )
                     }
                     Classification.RECIPE -> {
                         alertManager.sendMagicScreenshotAlert(
                             uri = uriString,
-                            title = "Save ingredients to Groceries?",
-                            body = "Nemory detected a recipe: $title"
+                            title = context.getString(R.string.magic_screenshot_recipe_title),
+                            body = context.getString(R.string.magic_screenshot_recipe_body, title)
                         )
                     }
                     Classification.CHAT -> {
                         alertManager.sendMagicScreenshotAlert(
                             uri = uriString,
-                            title = "Draft a reply to this?",
-                            body = "Nemory detected a conversation"
+                            title = context.getString(R.string.magic_screenshot_chat_title),
+                            body = context.getString(R.string.magic_screenshot_chat_body)
                         )
                     }
                     Classification.FLIGHT_BOARDING_PASS -> {
                         alertManager.sendMagicScreenshotAlert(
                             uri = uriString,
-                            title = "Track this flight?",
-                            body = "Nemory detected flight info"
+                            title = context.getString(R.string.magic_screenshot_flight_title),
+                            body = context.getString(R.string.magic_screenshot_flight_body)
                         )
                     }
                     Classification.MOVIE, Classification.TV_SERIES, Classification.BOOK -> {
                         alertManager.sendMagicScreenshotAlert(
                             uri = uriString,
-                            title = "Add to Weekend Watchlist?",
-                            body = "Nemory detected a recommendation: $title"
+                            title = context.getString(R.string.magic_screenshot_media_title),
+                            body = context.getString(R.string.magic_screenshot_media_body, title)
                         )
                     }
                     else -> {

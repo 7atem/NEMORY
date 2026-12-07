@@ -51,7 +51,7 @@ class UnifiedAlertManager @Inject constructor(
         if (notificationManager?.getNotificationChannel(channelId) == null) {
             val channel = android.app.NotificationChannel(
                 channelId,
-                "Magic Screenshots",
+                context.getString(R.string.notif_channel_magic_screenshot),
                 android.app.NotificationManager.IMPORTANCE_DEFAULT
             )
             notificationManager?.createNotificationChannel(channel)
@@ -70,10 +70,18 @@ class UnifiedAlertManager @Inject constructor(
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
 
+        // The body quotes text read from the user's screenshot, so keep it off the lock screen
+        // (same policy as the expiry alerts): locked devices only see a generic public version.
+        val publicVersion = androidx.core.app.NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(context.getString(R.string.notif_magic_screenshot_public_title))
+            .build()
         val notification = androidx.core.app.NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(body)
+            .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)

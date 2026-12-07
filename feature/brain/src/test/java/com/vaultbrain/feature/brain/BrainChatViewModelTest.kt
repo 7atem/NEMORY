@@ -99,7 +99,9 @@ class BrainChatViewModelTest {
         val answer = viewModel.messages.value.last() as ChatMessage.Assistant
         assertThat(answer.isError).isTrue()
         assertThat(answer.originalQuery).isEqualTo("car warranty")
-        assertThat(answer.text).contains("Search unavailable")
+        // Raw exception text is never shown; the user gets the friendly retry message.
+        assertThat(answer.text).contains("Something went wrong")
+        assertThat(answer.text).doesNotContain("Search unavailable")
         assertThat(viewModel.isLoading.value).isFalse()
     }
 

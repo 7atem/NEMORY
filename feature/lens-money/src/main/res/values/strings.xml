@@ -21,7 +21,6 @@
     <string name="money_section_older">Older</string>
     <string name="money_iban_validator">IBAN Validator</string>
     <string name="money_trial_expiring_title">Trial expiring soon!</string>
-    <string name="money_trial_expiring_message">Cancel %1$s in %2$d days to avoid charges</string>
     <string name="money_spend_trends_title">Monthly Spending Trends</string>
     <string name="money_spend_current_month">Current Month: %1$s</string>
     <string name="money_spend_prev_month">vs %1$s last month</string>
@@ -53,4 +52,11 @@
     <string name="money_iban_hint">Type or paste an IBAN to check it. Checked on your device only.</string>
     <string name="money_item_category">Category: %1$s</string>
     <string name="money_item_tax">Tax: %1$s</string>
+    <string name="money_burn_rate_title">Active subscriptions burn rate</string>
+    <string name="money_burn_rate_value">%1$.2f / month</string>
+    <string name="money_burn_rate_counts">Tracked subscriptions: %1$d · Total receipts: %2$d</string>
+    <plurals name="money_trial_expiring_message">
+        <item quantity="one">Cancel %1$s within %2$d day to avoid charges</item>
+        <item quantity="other">Cancel %1$s within %2$d days to avoid charges</item>
+    </plurals>
 </resources>

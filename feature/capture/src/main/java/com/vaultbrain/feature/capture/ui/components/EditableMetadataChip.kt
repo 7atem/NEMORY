@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.vaultbrain.feature.capture.R
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import com.vaultbrain.core.common.util.humanize
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -109,7 +111,7 @@ fun EditableMetadataChip(
                             ) {
                                 Icon(
                                     Icons.Default.Check,
-                                    contentDescription = "Confirm",
+                                    contentDescription = stringResource(R.string.feature_capture_metadata_confirm),
                                     modifier = Modifier.size(18.dp),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -122,7 +124,7 @@ fun EditableMetadataChip(
                             ) {
                                 Icon(
                                     Icons.Default.Close,
-                                    contentDescription = "Cancel",
+                                    contentDescription = stringResource(R.string.feature_capture_cancel),
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -156,7 +158,7 @@ fun EditableMetadataChip(
                 )
                 Icon(
                     Icons.Default.Edit,
-                    contentDescription = "Edit",
+                    contentDescription = stringResource(R.string.feature_capture_metadata_edit),
                     modifier = Modifier.size(14.dp),
                     tint = contentColor.copy(alpha = 0.5f)
                 )

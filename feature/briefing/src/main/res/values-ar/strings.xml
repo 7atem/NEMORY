@@ -59,4 +59,7 @@
         <item quantity="other">%1$d عنصر ينتظر في قائمة القراءة</item>
     </plurals>
     <string name="today_note_external">ملاحظة تلقائية مستندة إلى حساب أو رسالة مرتبطة.</string>
+    <string name="week_ahead_title">أسبوعك القادم</string>
+    <string name="week_ahead_today">اليوم</string>
+    <string name="week_ahead_tomorrow">غدًا</string>
 </resources>

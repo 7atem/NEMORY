@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -268,7 +271,7 @@ private fun MonthlySpendingCard(categories: List<ExpenseCategoryItem>) {
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.TrendingUp,
+                            imageVector = Icons.AutoMirrored.Filled.TrendingUp,
                             contentDescription = null,
                             tint = Color(0xFF2E7D32),
                             modifier = Modifier.size(16.dp)
@@ -453,7 +456,7 @@ private fun TaxDeductibleCard(onExportClick: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ReceiptLong,
+                        imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(18.dp)
@@ -515,7 +518,7 @@ private fun TrialAlertCard(title: String, alertDate: Long, onClick: () -> Unit) 
             Spacer(modifier = Modifier.size(12.dp))
             Column {
                 Text(stringResource(R.string.money_trial_expiring_title), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.money_trial_expiring_message, title, daysUntil.toInt()), style = MaterialTheme.typography.bodyMedium)
+                Text(pluralStringResource(R.plurals.money_trial_expiring_message, daysUntil.toInt(), title, daysUntil.toInt()), style = MaterialTheme.typography.bodyMedium)
             }
         }
     }
@@ -535,19 +538,19 @@ private fun MoneyStatCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Active Subscriptions Burn Rate",
+                text = stringResource(R.string.money_burn_rate_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "$${"%.2f".format(monthlyBurnRate)} / month",
+                text = stringResource(R.string.money_burn_rate_value, monthlyBurnRate),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Tracked subscriptions: $subscriptionCount | Total receipts: $receiptCount",
+                text = stringResource(R.string.money_burn_rate_counts, subscriptionCount, receiptCount),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
             )

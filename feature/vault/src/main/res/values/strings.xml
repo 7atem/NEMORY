@@ -41,7 +41,6 @@
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
     <string name="home_attention_title">Needs attention</string>
-    <string name="home_attention_review">%1$d items to review</string>
     <string name="home_ask_placeholder">Ask Nemory anything...</string>
     <string name="home_ask_send">Ask Nemory</string>
     <string name="home_search_recent">Recent</string>
@@ -208,8 +207,6 @@
     <string name="detail_metadata_source">Source</string>
     <string name="detail_metadata_classified">Classified as</string>
     <string name="detail_metadata">Metadata</string>
-    <string name="detail_captured_image">Captured image</string>
-    <string name="detail_captured_pdf">Captured PDF document</string>
     <string name="auth_confirm_pin">Confirm PIN</string>
     <string name="onboarding_vault_title">Your private memory</string>
     <string name="onboarding_vault_body">Save receipts, documents, media, books, links, and anything you want to remember.</string>
@@ -375,4 +372,39 @@
     <string name="deliveries_empty_prompt">No tracked shipments yet. Paste an order email to track a delivery locally.</string>
     <string name="vault_health_all_covered">Your core life-admin categories are covered in your vault.</string>
     <string name="vault_health_empty_prompt">Start capturing receipts, IDs, or policies to track your vault coverage.</string>
+    <string name="home_pattern_lunch_title">Lunch time</string>
+    <string name="home_pattern_lunch_body">Snap your lunch receipt while it\'s fresh.</string>
+    <string name="home_pattern_weekday_title">A typical %1$s?</string>
+    <plurals name="home_pattern_weekday_body">
+        <item quantity="one">%1$d of your recent captures was on a %2$s. Snap one now?</item>
+        <item quantity="other">%1$d of your recent captures were on a %2$s. Snap one now?</item>
+    </plurals>
+    <plurals name="home_attention_review">
+        <item quantity="one">%1$d item to review</item>
+        <item quantity="other">%1$d items to review</item>
+    </plurals>
+    <string name="detail_ai_actions_title">Suggested actions</string>
+    <string name="detail_action_copy_total">Copy total</string>
+    <string name="detail_action_add_contact">Add contact</string>
+    <string name="detail_action_find_manual">Find manual</string>
+    <string name="detail_action_add_calendar">Add to calendar</string>
+    <string name="detail_action_refill_reminder">Refill reminder</string>
+    <string name="detail_action_open_link">Open link</string>
+    <string name="detail_action_remind_later">Remind me later</string>
+    <string name="detail_action_compare_price">Compare price</string>
+    <string name="detail_action_review_expiry">Review expiry</string>
+    <string name="detail_field_merchant">Merchant / vendor</string>
+    <string name="detail_field_amount">Amount</string>
+    <string name="detail_field_doctor">Doctor / clinic</string>
+    <string name="detail_field_prescription">Prescription details</string>
+    <string name="detail_field_destination">Destination</string>
+    <string name="detail_field_confirmation_code">Confirmation code</string>
+    <string name="detail_field_document_number">Document number</string>
+    <string name="detail_field_issuer">Issuing authority</string>
+    <string name="detail_created">Created</string>
+    <string name="detail_expires">Expires</string>
+    <string name="detail_expiry_reminder_title">Expiry: %1$s</string>
+    <string name="detail_expiry_reminder_set">Reminder set for 1 day before expiry</string>
+    <string name="detail_captured_image">Captured image</string>
+    <string name="detail_captured_pdf">Captured PDF document</string>
 </resources>

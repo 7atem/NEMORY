@@ -2,15 +2,23 @@ package com.vaultbrain.feature.vault
 
 import com.vaultbrain.shared.model.Classification
 import com.vaultbrain.shared.model.VaultItem
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class CaptureSuggestion(
-    val title: String,
-    val subtitle: String
-)
+/**
+ * A Today "quick capture" nudge derived from the user's capture rhythm. Kept as data so
+ * the UI can render it in the current language (with proper plurals and weekday names).
+ */
+sealed interface CaptureSuggestion {
+    /** Several past receipts were saved around lunch, and it is lunch time now. */
+    data object LunchReceipt : CaptureSuggestion
+
+    /** [matchingCount] of the recent captures happened on today's weekday. */
+    data class WeekdayHabit(val dayOfWeek: DayOfWeek, val matchingCount: Int) : CaptureSuggestion
+}
 
 data class CollectionSuggestion(
     val lensId: String,
@@ -35,10 +43,7 @@ class CapturePatternDetector @Inject constructor() {
                 Instant.ofEpochMilli(it.createdAt).atZone(ZoneId.systemDefault()).hour in 12..14
             }
             if (lunchReceipts >= 3) {
-                return CaptureSuggestion(
-                    title = "Lunch time!",
-                    subtitle = "Snap your lunch receipt while it's fresh."
-                )
+                return CaptureSuggestion.LunchReceipt
             }
         }
 
@@ -49,16 +54,7 @@ class CapturePatternDetector @Inject constructor() {
         }
         
         if (recentItemsDayMatch >= 5) {
-            val relatedItem = items.firstOrNull {
-                Instant.ofEpochMilli(it.createdAt).atZone(ZoneId.systemDefault()).dayOfWeek == currentDayOfWeek 
-            }
-            val category = relatedItem?.subtype ?: relatedItem?.topics?.firstOrNull() ?: "item"
-            
-            val dayName = currentDayOfWeek.name.lowercase().replaceFirstChar { it.uppercase() }
-            return CaptureSuggestion(
-                title = "Typical $dayName?",
-                subtitle = "You usually save a $category on ${dayName}s. Snap one now?"
-            )
+            return CaptureSuggestion.WeekdayHabit(currentDayOfWeek, recentItemsDayMatch)
         }
 
         return null

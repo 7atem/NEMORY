@@ -47,9 +47,10 @@ class ShareActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when (result) {
                         is ShareValidationResult.Invalid -> {
+                            android.util.Log.w("ShareActivity", "Rejected share: ${result.reason}")
                             android.widget.Toast.makeText(
                                 this@ShareActivity,
-                                result.reason,
+                                result.messageRes,
                                 android.widget.Toast.LENGTH_LONG
                             ).show()
                             finish()

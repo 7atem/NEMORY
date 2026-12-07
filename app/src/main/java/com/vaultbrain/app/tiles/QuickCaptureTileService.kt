@@ -7,6 +7,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.vaultbrain.app.MainActivity
+import com.vaultbrain.app.R
 
 /**
  * Android Quick Settings Tile for one-tap Quick Dump / Capture to Vault.
@@ -17,7 +18,7 @@ class QuickCaptureTileService : TileService() {
         super.onStartListening()
         qsTile?.apply {
             state = Tile.STATE_INACTIVE
-            label = "Vault Dump"
+            label = getString(R.string.quick_capture_tile_label)
             updateTile()
         }
     }

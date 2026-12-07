@@ -856,7 +856,7 @@ internal fun ItemDetailContent(
                             OutlinedTextField(
                                 value = editCustomFields[key].orEmpty(),
                                 onValueChange = { value -> editCustomFields = editCustomFields + Pair(key, value) },
-                                label = { Text(label) },
+                                label = { Text(stringResource(label)) },
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -1187,13 +1187,13 @@ private fun MetadataCard(item: VaultItem, onAddReminder: (String, String, Long) 
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            MetadataRow(label = "Created", value = formatDateTime(item.createdAt))
+            MetadataRow(label = stringResource(R.string.detail_created), value = formatDateTime(item.createdAt))
             item.expiryDate?.let { expiry ->
-                MetadataRow(label = "Expires", value = formatDateTime(expiry))
+                MetadataRow(label = stringResource(R.string.detail_expires), value = formatDateTime(expiry))
                 androidx.compose.material3.OutlinedButton(
                     onClick = {
-                        onAddReminder(item.id, "Expiry: ${item.title.orEmpty()}", expiry)
-                        Toast.makeText(context, "Reminder set for 1 day before expiry", Toast.LENGTH_SHORT).show()
+                        onAddReminder(item.id, context.getString(R.string.detail_expiry_reminder_title, item.title.orEmpty()), expiry)
+                        Toast.makeText(context, R.string.detail_expiry_reminder_set, Toast.LENGTH_SHORT).show()
                     },
                     enabled = expiry - 86400000L > System.currentTimeMillis(),
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
@@ -1324,13 +1324,13 @@ private fun CapturedMediaCard(uri: String, mimeType: String?, itemId: String) {
                         .data(uri)
                         .crossfade(true)
                         .build(),
-                    contentDescription = "Captured image",
+                    contentDescription = stringResource(R.string.detail_captured_image),
                     modifier = imageModifier,
                     contentScale = ContentScale.Fit
                 )
             }
             Text(
-                text = if (mimeType == "application/pdf") "Captured PDF document" else "Captured image",
+                text = stringResource(if (mimeType == "application/pdf") R.string.detail_captured_pdf else R.string.detail_captured_image),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1377,7 +1377,10 @@ private fun formatDateTime(timestamp: Long): String {
         Instant.ofEpochMilli(timestamp),
         ZoneId.systemDefault()
     )
-    return DateTimeFormatter.ofPattern("MMM d, yyyy HH:mm").format(dateTime)
+    // Locale-aware medium date + short time (month names, digit order and 12/24h follow the locale).
+    return DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT)
+        .withLocale(java.util.Locale.getDefault())
+        .format(dateTime)
 }
 
 @Preview(showBackground = true)
@@ -1433,23 +1436,24 @@ private fun parseKeyValueLines(text: String): Map<String, String> {
         }
 }
 
-private fun lensFieldDefinitions(lensTags: Set<String>): Map<String, String> {
-    val fields = mutableMapOf<String, String>()
+/** Lens workflow fields: custom-field key to its (bilingual) label resource. */
+private fun lensFieldDefinitions(lensTags: Set<String>): Map<String, Int> {
+    val fields = mutableMapOf<String, Int>()
     if (lensTags.contains(LensId.MONEY)) {
-        fields["merchant"] = "Merchant / Vendor"
-        fields["amount"] = "Amount"
+        fields["merchant"] = R.string.detail_field_merchant
+        fields["amount"] = R.string.detail_field_amount
     }
     if (lensTags.contains(LensId.HEALTH)) {
-        fields["doctor"] = "Doctor / Clinic"
-        fields["prescription"] = "Prescription Details"
+        fields["doctor"] = R.string.detail_field_doctor
+        fields["prescription"] = R.string.detail_field_prescription
     }
     if (lensTags.contains(LensId.TRAVEL)) {
-        fields["destination"] = "Destination"
-        fields["confirmation_code"] = "Confirmation Code"
+        fields["destination"] = R.string.detail_field_destination
+        fields["confirmation_code"] = R.string.detail_field_confirmation_code
     }
     if (lensTags.contains(LensId.BUREAUCRACY)) {
-        fields["document_number"] = "Document Number"
-        fields["issuer"] = "Issuing Authority"
+        fields["document_number"] = R.string.detail_field_document_number
+        fields["issuer"] = R.string.detail_field_issuer
     }
     return fields
 }

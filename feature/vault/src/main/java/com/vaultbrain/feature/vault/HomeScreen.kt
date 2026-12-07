@@ -569,8 +569,9 @@ internal fun HomeContent(
                     }
                 }
 
-                if (state.quickCaptureSuggestion != null) {
+                state.quickCaptureSuggestion?.let { suggestion ->
                     item {
+                        val (suggestionTitle, suggestionBody) = captureSuggestionText(suggestion)
                         Card(
                             onClick = onCaptureClick,
                             modifier = Modifier.fillMaxWidth(),
@@ -586,14 +587,14 @@ internal fun HomeContent(
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = state.quickCaptureSuggestion.title,
+                                        text = suggestionTitle,
                                         style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
                                     Text(
-                                        text = state.quickCaptureSuggestion.subtitle,
+                                        text = suggestionBody,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
@@ -1090,6 +1091,24 @@ private fun formatContextTime(value: Long?): String = value?.let {
 }.orEmpty()
 
 
+/** Resolves a capture-rhythm nudge into localized title/body text (weekday names follow the locale). */
+@Composable
+private fun captureSuggestionText(suggestion: CaptureSuggestion): Pair<String, String> = when (suggestion) {
+    CaptureSuggestion.LunchReceipt ->
+        stringResource(R.string.home_pattern_lunch_title) to stringResource(R.string.home_pattern_lunch_body)
+    is CaptureSuggestion.WeekdayHabit -> {
+        val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+        val dayName = suggestion.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)
+        stringResource(R.string.home_pattern_weekday_title, dayName) to
+            androidx.compose.ui.res.pluralStringResource(
+                R.plurals.home_pattern_weekday_body,
+                suggestion.matchingCount,
+                suggestion.matchingCount,
+                dayName
+            )
+    }
+}
+
 @Composable
 private fun greetingText(): String {
     val hour = remember { java.time.LocalTime.now().hour }
@@ -1142,7 +1161,7 @@ private fun AttentionSection(
                         headlineContent = {
                             Text(
                                 if (item.kind == AttentionItem.Kind.REVIEW) {
-                                    stringResource(R.string.home_attention_review, needsReviewCount)
+                                    androidx.compose.ui.res.pluralStringResource(R.plurals.home_attention_review, needsReviewCount, needsReviewCount)
                                 } else {
                                     item.title
                                 }

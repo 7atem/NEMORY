@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Label
@@ -84,7 +85,7 @@ private fun KeywordChip(item: KeywordDisplayItem) {
         KeywordCategory.DOCUMENT_TYPE -> Triple(
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer,
-            Icons.Default.Label
+            Icons.AutoMirrored.Filled.Label
         )
         KeywordCategory.IDENTIFIER -> Triple(
             MaterialTheme.colorScheme.secondaryContainer,
@@ -134,7 +135,7 @@ data class KeywordDisplayItem(
 
 /** Map icon for a keyword category. */
 fun categoryIcon(category: KeywordCategory): ImageVector = when (category) {
-    KeywordCategory.DOCUMENT_TYPE -> Icons.Default.Label
+    KeywordCategory.DOCUMENT_TYPE -> Icons.AutoMirrored.Filled.Label
     KeywordCategory.IDENTIFIER -> Icons.Default.AttachMoney
     KeywordCategory.DETAIL -> Icons.Default.Store
     KeywordCategory.CONTEXT -> Icons.Default.CalendarToday
