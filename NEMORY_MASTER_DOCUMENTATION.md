@@ -193,6 +193,16 @@ UI and accessibility conventions (`core/common/ui/DesignTokens.kt`):
 - Card thumbnails fall back to the lens placeholder when an image is missing or fails to load.
 - Brain chat bubbles use content-based text direction for mixed English/Arabic text.
 - Completing a reminder on Today offers Undo (`VaultReminderManager.reopen`).
+- Lens showcase cards that are not computed from the user's own data (Travel weather,
+  holidays and sample trip; Health air quality and the FDA recall card; Money sample
+  spending, warranties and cancellation concierge) appear and fetch network data only in
+  Demo Mode. A real flight's gate pass shows only its own parsed or entered fields (blank
+  otherwise) and never a decorative barcode.
+- Today's quick-capture nudge (`CapturePatternDetector`) returns structured data that the
+  UI renders with localized weekday names and plurals. Lens screens show a progress
+  indicator until their first query returns instead of flashing the empty state.
+- The magic-screenshot notification is `VISIBILITY_PRIVATE` with a generic public version,
+  because its body quotes screenshot text.
 
 ### 2.2 Authentication and onboarding
 

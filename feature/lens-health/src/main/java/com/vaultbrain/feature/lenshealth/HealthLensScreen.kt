@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -65,7 +67,11 @@ fun HealthLensScreen(
     var airQuality by remember { mutableStateOf<AirQualitySnapshot?>(null) }
     var fdaAudit by remember { mutableStateOf<MedicationSafetyAudit?>(null) }
 
-    LaunchedEffect(prescriptionCount) {
+    // The air-quality card is pinned to the sample (New York) profile and the FDA card does not
+    // match recalls against the user's own medications, so both are demo-only showcases: real
+    // users must never see invented "live" readings or an unverified "safe" verdict.
+    LaunchedEffect(prescriptionCount, isDemoMode) {
+        if (!isDemoMode) return@LaunchedEffect
         airQuality = LiveAirQualityClient.fetchAirQuality()
         fdaAudit = LiveDrugSafetyClient.auditDrugSafety(prescriptionCount)
     }
@@ -94,9 +100,11 @@ fun HealthLensScreen(
             }
         }
 
-        // Live Air Quality & UV Radar (Open-Meteo)
-        item {
-            LiveAirQualityCard(airQuality = airQuality)
+        // Live Air Quality & UV Radar (Open-Meteo, sample location: Demo Mode only)
+        if (isDemoMode) {
+            item {
+                LiveAirQualityCard(airQuality = airQuality)
+            }
         }
 
         // Emergency Medical Profile & Sample Medications (Demo Mode only)
@@ -118,7 +126,7 @@ fun HealthLensScreen(
         }
 
         // Live FDA Medication Safety & Recall Verification
-        if (prescriptionCount > 0 || (fdaAudit?.activeRecallsCount ?: 0) > 0) {
+        if (isDemoMode && (prescriptionCount > 0 || (fdaAudit?.activeRecallsCount ?: 0) > 0)) {
             item {
                 FdaSafetyAuditCard(audit = fdaAudit, prescriptionsCount = prescriptionCount)
             }
@@ -267,7 +275,7 @@ private fun HealthVitalsSection(vitals: HealthVitalsSnapshot) {
                     title = stringResource(R.string.health_vitals_steps),
                     value = "%,d".format(vitals.steps),
                     subtitle = stringResource(R.string.health_vitals_step_goal, vitals.stepGoal),
-                    icon = Icons.Default.DirectionsWalk,
+                    icon = Icons.AutoMirrored.Filled.DirectionsWalk,
                     iconTint = Color(0xFF2563EB),
                     modifier = Modifier.weight(1f)
                 )
@@ -789,7 +797,7 @@ fun LiveAirQualityCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Default.DirectionsRun,
+                    imageVector = Icons.AutoMirrored.Filled.DirectionsRun,
                     contentDescription = null,
                     tint = Color(0xFF0D9488),
                     modifier = Modifier.size(16.dp)

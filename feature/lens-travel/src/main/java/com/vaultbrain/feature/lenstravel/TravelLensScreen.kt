@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -57,7 +58,10 @@ fun TravelLensScreen(
     val sampleTrip = remember { DefaultTripProvider.getSampleTrip() }
     var weather by remember { mutableStateOf<DestinationWeather?>(null) }
     var holidays by remember { mutableStateOf<List<PublicHoliday>>(emptyList()) }
-    LaunchedEffect(Unit) {
+    // Weather and holidays are for the sample New York trip, so they are fetched and shown in
+    // Demo Mode only. Real users have no destination yet; never show them another city's data.
+    LaunchedEffect(isDemoMode) {
+        if (!isDemoMode) return@LaunchedEffect
         weather = LiveWeatherClient.fetchWeather(40.7128, -74.0060)
         holidays = LiveHolidayClient.fetchUpcomingHolidays("US")
     }
@@ -193,21 +197,7 @@ fun TravelLensScreen(
                     TravelItemCard(
                         item = item,
                         onClick = { onItemClick(item) },
-                        onGatePassClick = {
-                            selectedGatePassDoc = TripDocItem(
-                                id = item.id,
-                                title = item.title,
-                                subtitle = item.summary ?: "",
-                                category = "Flight",
-                                refCode = item.customFields["pnr"] ?: "EK 203",
-                                originIata = item.customFields["origin"] ?: "DXB",
-                                destinationIata = item.customFields["destination"] ?: "JFK",
-                                seat = item.customFields["seat"] ?: "14A",
-                                gate = item.customFields["gate"] ?: "B22",
-                                terminal = item.customFields["terminal"] ?: "3",
-                                passengerName = item.customFields["passenger"] ?: "EL SAYED / HATEM"
-                            )
-                        }
+                        onGatePassClick = { selectedGatePassDoc = it }
                     )
                 }
             }
@@ -227,21 +217,7 @@ fun TravelLensScreen(
                     TravelItemCard(
                         item = item,
                         onClick = { onItemClick(item) },
-                        onGatePassClick = {
-                            selectedGatePassDoc = TripDocItem(
-                                id = item.id,
-                                title = item.title,
-                                subtitle = item.summary ?: "",
-                                category = "Flight",
-                                refCode = item.customFields["pnr"] ?: "EK 203",
-                                originIata = item.customFields["origin"] ?: "DXB",
-                                destinationIata = item.customFields["destination"] ?: "JFK",
-                                seat = item.customFields["seat"] ?: "14A",
-                                gate = item.customFields["gate"] ?: "B22",
-                                terminal = item.customFields["terminal"] ?: "3",
-                                passengerName = item.customFields["passenger"] ?: "EL SAYED / HATEM"
-                            )
-                        }
+                        onGatePassClick = { selectedGatePassDoc = it }
                     )
                 }
             }
@@ -469,13 +445,14 @@ private fun PlacesAndMapsSection(places: List<TripPlaceItem>) {
     }
 }
 
+// A manual, user-ticked checklist: everything starts unticked so nothing reads as a verified status.
 @Composable
 private fun OfflineChecklistSection() {
-    var passportChecked by remember { mutableStateOf(true) }
-    var boardingChecked by remember { mutableStateOf(true) }
-    var hotelChecked by remember { mutableStateOf(true) }
-    var insuranceChecked by remember { mutableStateOf(true) }
-    var roamingChecked by remember { mutableStateOf(false) }
+    var passportChecked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var boardingChecked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var hotelChecked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var insuranceChecked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var roamingChecked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -540,8 +517,14 @@ private fun ChecklistItemRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = com.vaultbrain.core.common.ui.VaultSpacing.minTouchTarget)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onToggle)
+            // Announces the checked state and checkbox role to screen readers.
+            .toggleable(
+                value = isChecked,
+                role = androidx.compose.ui.semantics.Role.Checkbox,
+                onValueChange = { onToggle() }
+            )
             .padding(vertical = 4.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -627,7 +610,7 @@ private fun BillSplitterCard(items: List<VaultItem>) {
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.travel_splitter_total_cost), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text("$${"%.2f".format(totalCost)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                Text("%.2f".format(totalCost), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
 
             Spacer(Modifier.height(8.dp))
@@ -650,7 +633,7 @@ private fun BillSplitterCard(items: List<VaultItem>) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                 Row(modifier = Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(stringResource(R.string.travel_splitter_per_person), style = MaterialTheme.typography.titleSmall)
-                    Text("$${"%.2f".format(costPerPerson)}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("%.2f".format(costPerPerson), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -679,7 +662,7 @@ private fun TravelQuickAddChip(label: String, onClick: () -> Unit) {
 private fun TravelItemCard(
     item: VaultItem,
     onClick: () -> Unit,
-    onGatePassClick: () -> Unit
+    onGatePassClick: (TripDocItem) -> Unit
 ) {
     val parsed = item.rawOcrText?.let { PnrParser.parse(it) } ?: TravelParsedInfo()
     val travelInfo = parsed.copy(
@@ -720,7 +703,7 @@ private fun TravelItemCard(
                     }
                     travelInfo.seat?.let { seat ->
                         Text(
-                            text = "Seat: $seat",
+                            text = stringResource(R.string.travel_item_seat, seat),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -728,7 +711,7 @@ private fun TravelItemCard(
                     Spacer(modifier = Modifier.weight(1f))
                     travelInfo.pnr?.let { pnr ->
                         Text(
-                            text = "PNR: $pnr",
+                            text = stringResource(R.string.travel_item_pnr, pnr),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.tertiary
                         )
@@ -738,7 +721,25 @@ private fun TravelItemCard(
 
             if (isFlight) {
                 OutlinedButton(
-                    onClick = onGatePassClick,
+                    // Only the user's own parsed/entered values: missing fields render as blanks,
+                    // never as sample data.
+                    onClick = {
+                        onGatePassClick(
+                            TripDocItem(
+                                id = item.id,
+                                title = item.title,
+                                subtitle = item.summary.orEmpty(),
+                                category = "Flight",
+                                refCode = travelInfo.pnr ?: travelInfo.flightNumber,
+                                originIata = item.customFields["origin"] ?: travelInfo.originIata,
+                                destinationIata = item.customFields["destination"] ?: travelInfo.destinationIata,
+                                seat = travelInfo.seat,
+                                gate = travelInfo.gate,
+                                terminal = item.customFields["terminal"],
+                                passengerName = item.customFields["passenger"]
+                            )
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     contentPadding = PaddingValues(vertical = 4.dp),
                     shape = RoundedCornerShape(8.dp)
@@ -824,7 +825,7 @@ private fun LiveDestinationWeatherCard(weather: DestinationWeather) {
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Humidity: ${weather.humidity}% • Wind: ${weather.windSpeedKmh.toInt()} km/h",
+                        text = stringResource(R.string.travel_weather_details, weather.humidity, weather.windSpeedKmh.toInt()),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

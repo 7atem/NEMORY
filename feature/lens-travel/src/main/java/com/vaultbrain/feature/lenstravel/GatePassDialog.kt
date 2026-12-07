@@ -35,6 +35,8 @@ fun GatePassDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val sample = flightItem.isSample
+    val missing = "—"
 
     // Elevated screen brightness for physical airport optical scanners
     DisposableEffect(Unit) {
@@ -82,6 +84,7 @@ fun GatePassDialog(
                 ) {
                     Text(
                         text = stringResource(R.string.gate_pass_brightness_notice),
+                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.7f),
                         fontWeight = FontWeight.Bold
@@ -127,6 +130,7 @@ fun GatePassDialog(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(
+                                    modifier = Modifier.weight(1f, fill = false),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
@@ -137,7 +141,10 @@ fun GatePassDialog(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = stringResource(R.string.gate_pass_airline),
+                                        // The airline banner belongs to the sample trip; real passes show their own title.
+                                        text = if (sample) stringResource(R.string.gate_pass_airline) else flightItem.title,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Black,
                                         color = Color.White,
@@ -145,7 +152,7 @@ fun GatePassDialog(
                                     )
                                 }
                                 Text(
-                                    text = flightItem.refCode ?: "EK 203",
+                                    text = flightItem.refCode ?: missing,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
@@ -163,29 +170,33 @@ fun GatePassDialog(
                         ) {
                             Column(horizontalAlignment = Alignment.Start) {
                                 Text(
-                                    text = flightItem.originIata ?: "DXB",
+                                    text = flightItem.originIata ?: missing,
                                     style = MaterialTheme.typography.headlineLarge,
                                     fontWeight = FontWeight.Black,
                                     color = Color(0xFF1E293B)
                                 )
-                                Text(
-                                    text = "DUBAI INTL",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF64748B),
-                                    fontWeight = FontWeight.Bold
-                                )
+                                if (sample) {
+                                    Text(
+                                        text = "DUBAI INTL",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF64748B),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(
-                                    text = "13h 45m",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF64748B),
-                                    fontWeight = FontWeight.Bold
-                                )
+                                if (sample) {
+                                    Text(
+                                        text = "13h 45m",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF64748B),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
@@ -196,17 +207,19 @@ fun GatePassDialog(
 
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = flightItem.destinationIata ?: "JFK",
+                                    text = flightItem.destinationIata ?: missing,
                                     style = MaterialTheme.typography.headlineLarge,
                                     fontWeight = FontWeight.Black,
                                     color = Color(0xFF1E293B)
                                 )
-                                Text(
-                                    text = "NEW YORK",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color(0xFF64748B),
-                                    fontWeight = FontWeight.Bold
-                                )
+                                if (sample) {
+                                    Text(
+                                        text = "NEW YORK",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color(0xFF64748B),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
 
@@ -227,7 +240,7 @@ fun GatePassDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = flightItem.passengerName ?: "EL SAYED / HATEM",
+                                    text = flightItem.passengerName ?: missing,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color(0xFF0F172A)
@@ -242,7 +255,7 @@ fun GatePassDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = flightItem.gate ?: "B22",
+                                    text = flightItem.gate ?: missing,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Black,
                                     color = Color(0xFFD32F2F)
@@ -257,7 +270,7 @@ fun GatePassDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = flightItem.seat ?: "14A",
+                                    text = flightItem.seat ?: missing,
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Black,
                                     color = Color(0xFFD32F2F)
@@ -281,7 +294,7 @@ fun GatePassDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = flightItem.terminal ?: "3",
+                                    text = flightItem.terminal ?: missing,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF0F172A)
@@ -296,7 +309,7 @@ fun GatePassDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "07:45 AM",
+                                    text = if (sample) "07:45 AM" else missing,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Black,
                                     color = Color(0xFFD32F2F)
@@ -311,7 +324,7 @@ fun GatePassDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = flightItem.boardingGroup ?: "A",
+                                    text = flightItem.boardingGroup ?: missing,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF0F172A)
@@ -319,8 +332,9 @@ fun GatePassDialog(
                             }
                         }
 
-                        // Scannable Barcode Pattern Area
-                        Column(
+                        // Decorative barcode: sample trip only. A real pass must never show a fake,
+                        // unscannable code; the original capture (with its real code) is in item detail.
+                        if (sample) Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(Color.White)

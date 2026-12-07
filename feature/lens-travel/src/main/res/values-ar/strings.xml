@@ -56,4 +56,7 @@
     <string name="travel_holidays_badge">مباشر عبر NAGER.DATE</string>
     <string name="travel_holidays_long_weekend">عطلة مطولة</string>
     <string name="travel_holidays_getaway_btn">عطلة قصيرة</string>
+    <string name="travel_item_seat">المقعد: %1$s</string>
+    <string name="travel_item_pnr">رمز الحجز: %1$s</string>
+    <string name="travel_weather_details">الرطوبة: %1$d%% • الرياح: %2$d كم/س</string>
 </resources>

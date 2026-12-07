@@ -25,7 +25,9 @@ data class TripDocItem(
     val gate: String? = null,
     val terminal: String? = null,
     val boardingGroup: String? = null,
-    val passengerName: String? = null
+    val passengerName: String? = null,
+    /** True only for the built-in demo trip; enables its decorative boarding-pass details. */
+    val isSample: Boolean = false
 )
 
 data class TripBinder(
@@ -67,7 +69,8 @@ object DefaultTripProvider {
                     gate = "B22",
                     terminal = "3",
                     boardingGroup = "A",
-                    passengerName = "EL SAYED / HATEM"
+                    passengerName = "EL SAYED / HATEM",
+                    isSample = true
                 ),
                 TripDocItem(
                     id = "flight-2",
@@ -83,7 +86,8 @@ object DefaultTripProvider {
                     gate = "A4",
                     terminal = "4",
                     boardingGroup = "B",
-                    passengerName = "EL SAYED / HATEM"
+                    passengerName = "EL SAYED / HATEM",
+                    isSample = true
                 )
             ),
             lodgingItems = listOf(

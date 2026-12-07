@@ -56,4 +56,7 @@
     <string name="travel_holidays_badge">NAGER.DATE LIVE</string>
     <string name="travel_holidays_long_weekend">LONG WEEKEND</string>
     <string name="travel_holidays_getaway_btn">Getaway</string>
+    <string name="travel_item_seat">Seat: %1$s</string>
+    <string name="travel_item_pnr">PNR: %1$s</string>
+    <string name="travel_weather_details">Humidity: %1$d%% • Wind: %2$d km/h</string>
 </resources>
