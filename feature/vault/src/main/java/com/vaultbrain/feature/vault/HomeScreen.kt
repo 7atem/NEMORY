@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vaultbrain.feature.briefing.MorningBriefingCard
 import com.vaultbrain.feature.vault.components.EmptyState
+import com.vaultbrain.feature.vault.components.labelRes
 import com.vaultbrain.feature.vault.components.PreviewData
 import com.vaultbrain.feature.vault.components.VaultItemCard
 import com.vaultbrain.feature.vault.home.AttentionItem
@@ -1167,7 +1168,11 @@ private fun AttentionSection(
                                 }
                             )
                         },
-                        supportingContent = item.dueAt?.let { due ->
+                        // A suggested action has no due time (dueAt is just when the item was
+                        // saved), so say what the suggestion is instead.
+                        supportingContent = item.proactiveAction?.let { action ->
+                            { Text(stringResource(action.labelRes())) }
+                        } ?: item.dueAt?.let { due ->
                             { Text(formatContextTime(due)) }
                         },
                         leadingContent = { Icon(icon, contentDescription = null, tint = tint) },

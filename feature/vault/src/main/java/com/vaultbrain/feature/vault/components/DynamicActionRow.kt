@@ -58,7 +58,8 @@ fun DynamicActionRow(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 resolvedActions.forEach { action ->
-                    val (icon, labelRes) = action.displayInfo()
+                    val icon = action.displayInfo().first
+                    val labelRes = action.labelRes()
                     val label = stringResource(labelRes)
                     ElevatedButton(
                         onClick = { onExecuteAction(action) },
@@ -76,6 +77,10 @@ fun DynamicActionRow(
         }
     }
 }
+
+/** Bilingual label for a suggested action (shared with Today's "Needs attention" rows). */
+@androidx.annotation.StringRes
+internal fun ProactiveAction.labelRes(): Int = displayInfo().second
 
 private fun ProactiveAction.displayInfo(): Pair<ImageVector, Int> = when (this) {
     ProactiveAction.COPY_TOTAL -> Icons.Default.ContentCopy to R.string.detail_action_copy_total
