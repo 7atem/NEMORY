@@ -68,7 +68,7 @@ class ShareIngestionViewModel @Inject constructor(
                         
                         // Parse bulk text shares (e.g. from Notes apps) as distinct records if separated by double newlines
                         val textBlocks = if (!isUrl && text.contains("\n\n")) {
-                            text.split(Regex("\n\\s*\n")).filter { it.isNotBlank() }
+                            text.split(BLANK_LINE_SPLIT).filter { it.isNotBlank() }
                         } else {
                             listOf(text)
                         }
@@ -96,8 +96,13 @@ class ShareIngestionViewModel @Inject constructor(
                 DeferredAnalysisWorker.enqueue(context)
                 _state.value = ShareIngestionState.Saved(count)
             }.onFailure { error ->
+                if (error is kotlinx.coroutines.CancellationException) throw error
                 _state.value = ShareIngestionState.Error(error.message ?: "Could not save shared content")
             }
         }
+    }
+
+    private companion object {
+        val BLANK_LINE_SPLIT = Regex("\n\\s*\n")
     }
 }

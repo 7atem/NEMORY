@@ -1,0 +1,4803 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ • Gate %@ • Seat %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ • البوابة %2$@ • المقعد %3$@"
+          }
+        }
+      }
+    },
+    "%@ • Ref: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ • المرجع: %@"
+          }
+        }
+      }
+    },
+    "%lld Active": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النشطة: %lld"
+          }
+        }
+      }
+    },
+    "%lld Locations": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المواقع: %lld"
+          }
+        }
+      }
+    },
+    "%lld Packages": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الطرود: %lld"
+          }
+        }
+      }
+    },
+    "%lld Passes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البطاقات: %lld"
+          }
+        }
+      }
+    },
+    "%lld Synced": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت المزامنة: %lld"
+          }
+        }
+      }
+    },
+    "%lld Tracked": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قيد التتبّع: %lld"
+          }
+        }
+      }
+    },
+    "%lld Vault Items": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عناصر الخزنة: %lld"
+          }
+        }
+      }
+    },
+    "%lld days left": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأيام المتبقية: %lld"
+          }
+        }
+      }
+    },
+    "%lld expiring soon": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنتهي قريبًا: %lld"
+          }
+        }
+      }
+    },
+    "%lld folders": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld folder"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld folders"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد مجلدات"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "مجلد واحد"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "مجلدان"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مجلدات"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مجلدًا"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مجلد"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر واحد"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld items flagged for review": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item flagged for review"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items flagged for review"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر بحاجة إلى المراجعة"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر واحد بحاجة إلى المراجعة"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران بحاجة إلى المراجعة"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر بحاجة إلى المراجعة"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا بحاجة إلى المراجعة"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر بحاجة إلى المراجعة"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld new items in the last day": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new item in the last day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld new items in the last day"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر جديدة خلال آخر يوم"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر جديد واحد خلال آخر يوم"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران جديدان خلال آخر يوم"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر جديدة خلال آخر يوم"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا جديدًا خلال آخر يوم"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر جديد خلال آخر يوم"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "05 NOV 2026": {
+      "shouldTranslate": false
+    },
+    "07:45 AM": {
+      "shouldTranslate": false
+    },
+    "1-TAP NOTICE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إشعار بنقرة واحدة"
+          }
+        }
+      }
+    },
+    "100% On-Device": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على الجهاز 100%"
+          }
+        }
+      }
+    },
+    "13h 45m": {
+      "shouldTranslate": false
+    },
+    "14A": {
+      "shouldTranslate": false
+    },
+    "24h Free Rebook Shield Active • Check for price dips": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حماية إعادة الحجز المجانية لمدة 24 ساعة مفعّلة • تحقّق من انخفاض الأسعار"
+          }
+        }
+      }
+    },
+    "5 Active Categories": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 فئات نشطة"
+          }
+        }
+      }
+    },
+    "85% COMPLETE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكتمل بنسبة 85%"
+          }
+        }
+      }
+    },
+    "ACTIVE TRIP BINDER": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملف الرحلة النشطة"
+          }
+        }
+      }
+    },
+    "AIR QUALITY INDEX": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤشر جودة الهواء"
+          }
+        }
+      }
+    },
+    "ANALYTICS": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التحليلات"
+          }
+        }
+      }
+    },
+    "AQI %lld • %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤشر جودة الهواء %1$lld • %2$@"
+          }
+        }
+      }
+    },
+    "ARRIVALS": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوصول"
+          }
+        }
+      }
+    },
+    "ASSIGN LENS": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعيين العدسة"
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حول"
+          }
+        }
+      }
+    },
+    "Active": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشط"
+          }
+        }
+      }
+    },
+    "Active items": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العناصر النشطة"
+          }
+        }
+      }
+    },
+    "Add Capture": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة التقاط"
+          }
+        }
+      }
+    },
+    "Add Custom Detail": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة تفصيل مخصص"
+          }
+        }
+      }
+    },
+    "Add Detail": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة تفصيل"
+          }
+        }
+      }
+    },
+    "Add Note to Vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة ملاحظة إلى الخزنة"
+          }
+        }
+      }
+    },
+    "Add any personal notes, tags, or context…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف ملاحظات شخصية أو وسومًا أو سياقًا…"
+          }
+        }
+      }
+    },
+    "Add car insurance policy to reach 100% life protection.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف بوليصة تأمين السيارة للوصول إلى حماية حياتية بنسبة 100%."
+          }
+        }
+      }
+    },
+    "Add medication": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة دواء"
+          }
+        }
+      }
+    },
+    "Add to vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة إلى الخزنة"
+          }
+        }
+      }
+    },
+    "All": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكل"
+          }
+        }
+      }
+    },
+    "All 4 Prescriptions Verified Safe": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم التحقق من سلامة الوصفات الأربع كلها"
+          }
+        }
+      }
+    },
+    "Amazon & Package Deliveries": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طلبات Amazon وشحنات الطرود"
+          }
+        }
+      }
+    },
+    "An iOS preview shell over the shared Kotlin Multiplatform foundation. The full app — vault, capture, brain, briefing — currently ships on Android; the iOS connectors (calendar, health, reminders, speech, widgets, keychain, media) are already implemented in the shared framework.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "واجهة معاينة لنظام iOS فوق أساس Kotlin Multiplatform المشترك. التطبيق الكامل — الخزنة والالتقاط والدماغ والموجز — متاح حاليًا على Android؛ أما موصلات iOS (التقويم والصحة والتذكيرات والكلام والأدوات والسلسلة المفتاحية والوسائط) فهي مُنفّذة بالفعل في الإطار المشترك."
+          }
+        }
+      }
+    },
+    "Analyze Email": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحليل البريد الإلكتروني"
+          }
+        }
+      }
+    },
+    "Apple Calendar": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقويم Apple"
+          }
+        }
+      }
+    },
+    "Apple Calendar & Life Events": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تقويم Apple وأحداث الحياة"
+          }
+        }
+      }
+    },
+    "Apple Health Bridge": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جسر صحة Apple"
+          }
+        }
+      }
+    },
+    "Apple Health vitals, prescription countdowns & dosage alerts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤشرات صحة Apple، والعد التنازلي للوصفات، وتنبيهات الجرعات"
+          }
+        }
+      }
+    },
+    "Apple Intelligence Grounded": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستند إلى Apple Intelligence"
+          }
+        }
+      }
+    },
+    "Apple Maps": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خرائط Apple"
+          }
+        }
+      }
+    },
+    "Apple Notes & Clipboard": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملاحظات Apple والحافظة"
+          }
+        }
+      }
+    },
+    "Apple Reminders": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تذكيرات Apple"
+          }
+        }
+      }
+    },
+    "Apple Watch": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
+          }
+        }
+      }
+    },
+    "Apple Watch Glance": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لمحة على Apple Watch"
+          }
+        }
+      }
+    },
+    "Arabic & English dynamic localization": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توطين ديناميكي بالعربية والإنجليزية"
+          }
+        }
+      }
+    },
+    "Archive": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرشفة"
+          }
+        }
+      }
+    },
+    "Archived": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤرشف"
+          }
+        }
+      }
+    },
+    "Ask Nemory": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسأل نيموري"
+          }
+        }
+      }
+    },
+    "Ask about your vault…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسأل عن خزنتك…"
+          }
+        }
+      }
+    },
+    "Ask your vault anything": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسأل خزنتك عن أي شيء"
+          }
+        }
+      }
+    },
+    "Ask your vault anything…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسأل خزنتك عن أي شيء…"
+          }
+        }
+      }
+    },
+    "Attach current location": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إرفاق الموقع الحالي"
+          }
+        }
+      }
+    },
+    "Authenticate with Face ID / Touch ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المصادقة باستخدام Face ID / Touch ID"
+          }
+        }
+      }
+    },
+    "Auto edge-detection & perspective correction": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتشاف الحواف وتصحيح المنظور تلقائيًا"
+          }
+        }
+      }
+    },
+    "Auto-clustered trips, boarding passes, departure checklists": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجميع تلقائي للرحلات وبطاقات الصعود وقوائم التحقق قبل المغادرة"
+          }
+        }
+      }
+    },
+    "Auto-generate formal, legally structured cancellation notices with your member reference code to stop unwanted recurring charges.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إنشاء إشعارات إلغاء رسمية ومنظّمة قانونيًا تتضمن رمز عضويتك تلقائيًا لإيقاف الرسوم المتكررة غير المرغوب فيها."
+          }
+        }
+      }
+    },
+    "Availability": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التوفّر"
+          }
+        }
+      }
+    },
+    "B22": {
+      "shouldTranslate": false
+    },
+    "BLOOD TYPE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فصيلة الدم"
+          }
+        }
+      }
+    },
+    "BOARDING": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصعود"
+          }
+        }
+      }
+    },
+    "BPM": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نبضة/دقيقة"
+          }
+        }
+      }
+    },
+    "BRIGHTNESS BOOSTED FOR SCANNING": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم رفع السطوع للمسح"
+          }
+        }
+      }
+    },
+    "BUSINESS": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأعمال"
+          }
+        }
+      }
+    },
+    "Barcode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرمز الشريطي"
+          }
+        }
+      }
+    },
+    "Batch Files & PDF Ingestion": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد دفعات الملفات وملفات PDF"
+          }
+        }
+      }
+    },
+    "Batch Files, Camera Roll scan & pre-configured packs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دفعات الملفات، ومسح ألبوم الكاميرا، والحزم الجاهزة"
+          }
+        }
+      }
+    },
+    "Bilingual Engine": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محرك ثنائي اللغة"
+          }
+        }
+      }
+    },
+    "Biometric & Decoy Auth": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المصادقة الحيوية ووضع التمويه"
+          }
+        }
+      }
+    },
+    "Biometrics": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القياسات الحيوية"
+          }
+        }
+      }
+    },
+    "Biometrics: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القياسات الحيوية: %@"
+          }
+        }
+      }
+    },
+    "BlueCross BlueShield Premier": {
+      "shouldTranslate": false
+    },
+    "Boarding Gate Pass": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بطاقة بوابة الصعود"
+          }
+        }
+      }
+    },
+    "Brain": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدماغ"
+          }
+        }
+      }
+    },
+    "Breakdown": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التفاصيل"
+          }
+        }
+      }
+    },
+    "Briefing": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموجز"
+          }
+        }
+      }
+    },
+    "Briefing unavailable": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموجز غير متاح"
+          }
+        }
+      }
+    },
+    "Build": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإصدار الداخلي"
+          }
+        }
+      }
+    },
+    "Bureaucracy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المعاملات الرسمية"
+          }
+        }
+      }
+    },
+    "CLASS": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدرجة"
+          }
+        }
+      }
+    },
+    "COINGECKO LIVE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CoinGecko مباشر"
+          }
+        }
+      }
+    },
+    "COPIED ON IPHONE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم النسخ على iPhone"
+          }
+        }
+      }
+    },
+    "Calendar": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التقويم"
+          }
+        }
+      }
+    },
+    "Call pharmacy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاتصال بالصيدلية"
+          }
+        }
+      }
+    },
+    "Camera Roll Document Discovery": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتشاف المستندات في ألبوم الكاميرا"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء"
+          }
+        }
+      }
+    },
+    "Cancel test notification": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء الإشعار التجريبي"
+          }
+        }
+      }
+    },
+    "Capture clippings, notes, or lists directly into your encrypted vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التقط القصاصات والملاحظات والقوائم مباشرةً في خزنتك المشفّرة."
+          }
+        }
+      }
+    },
+    "Category": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفئة"
+          }
+        }
+      }
+    },
+    "Choose from Library": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاختيار من المكتبة"
+          }
+        }
+      }
+    },
+    "Classification": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التصنيف"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح"
+          }
+        }
+      }
+    },
+    "Clear search": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح البحث"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إغلاق"
+          }
+        }
+      }
+    },
+    "Cold Start & Instant Vault Ingestion": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إدخال فوري إلى الخزنة من أول تشغيل"
+          }
+        }
+      }
+    },
+    "Collection name": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسم المجموعة"
+          }
+        }
+      }
+    },
+    "Collections": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعات"
+          }
+        }
+      }
+    },
+    "Collections overview": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نظرة عامة على المجموعات"
+          }
+        }
+      }
+    },
+    "Compare DXB ➔ JFK on Skyscanner": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قارن DXB ➔ JFK على Skyscanner"
+          }
+        }
+      }
+    },
+    "Confirmation #": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم التأكيد"
+          }
+        }
+      }
+    },
+    "Connect Apple Calendar": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ربط تقويم Apple"
+          }
+        }
+      }
+    },
+    "Connect Apple Reminders": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ربط تذكيرات Apple"
+          }
+        }
+      }
+    },
+    "Connected Ecosystem": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منظومة متصلة"
+          }
+        }
+      }
+    },
+    "Connectors": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموصلات"
+          }
+        }
+      }
+    },
+    "Create": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إنشاء"
+          }
+        }
+      }
+    },
+    "Create a collection first, then come back to file this item.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنشئ مجموعة أولًا، ثم عُد لحفظ هذا العنصر فيها."
+          }
+        }
+      }
+    },
+    "Create collection": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إنشاء مجموعة"
+          }
+        }
+      }
+    },
+    "Created": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاريخ الإنشاء"
+          }
+        }
+      }
+    },
+    "DATE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التاريخ"
+          }
+        }
+      }
+    },
+    "DOCUMENT TITLE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عنوان المستند"
+          }
+        }
+      }
+    },
+    "DOCUMENTS LINKED": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المستندات المرتبطة"
+          }
+        }
+      }
+    },
+    "DUBAI INTL": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مطار دبي الدولي"
+          }
+        }
+      }
+    },
+    "DXB": {
+      "shouldTranslate": false
+    },
+    "DYNAMIC ISLAND & LIVE ACTIVITIES": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجزيرة الديناميكية والأنشطة المباشرة"
+          }
+        }
+      }
+    },
+    "Daily digest": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموجز اليومي"
+          }
+        }
+      }
+    },
+    "Date": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التاريخ"
+          }
+        }
+      }
+    },
+    "Date: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التاريخ: %@"
+          }
+        }
+      }
+    },
+    "Dates": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التواريخ"
+          }
+        }
+      }
+    },
+    "Day-One Enrichment": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إثراء اليوم الأول"
+          }
+        }
+      }
+    },
+    "Day-One Ingestion Hub": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مركز الإدخال في اليوم الأول"
+          }
+        }
+      }
+    },
+    "Days Remaining": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأيام المتبقية"
+          }
+        }
+      }
+    },
+    "Deep intelligent aggregation across travel itineraries, spending, health vitals, and order deliveries.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجميع ذكي ومعمّق لخطط السفر والإنفاق والمؤشرات الصحية وشحنات الطلبات."
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف"
+          }
+        }
+      }
+    },
+    "Delete \"%@\"? Items inside stay in the vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف \"%@\"؟ تبقى العناصر الموجودة داخلها في الخزنة."
+          }
+        }
+      }
+    },
+    "Delete permanently": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف نهائيًا"
+          }
+        }
+      }
+    },
+    "Delete this item permanently?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف هذا العنصر نهائيًا؟"
+          }
+        }
+      }
+    },
+    "Delivered Orders & Proof of Receipt": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الطلبات المسلَّمة وإثبات الاستلام"
+          }
+        }
+      }
+    },
+    "Demo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض تجريبي"
+          }
+        }
+      }
+    },
+    "Departs in 3 days": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المغادرة بعد 3 أيام"
+          }
+        }
+      }
+    },
+    "Deploy %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفعيل %@"
+          }
+        }
+      }
+    },
+    "Detected lenses: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العدسات المكتشفة: %@"
+          }
+        }
+      }
+    },
+    "Detects upcoming flights, hotel bookings, doctor visits, and maintenance meetings to correlate with vault documents.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يكتشف الرحلات القادمة وحجوزات الفنادق وزيارات الطبيب ومواعيد الصيانة لربطها بمستندات الخزنة."
+          }
+        }
+      }
+    },
+    "Digital Asset Valuation Radar": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رادار تقييم الأصول الرقمية"
+          }
+        }
+      }
+    },
+    "Directory": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الدليل"
+          }
+        }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجاهل"
+          }
+        }
+      }
+    },
+    "Discover Life Admin Contacts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتشاف جهات الاتصال الإدارية"
+          }
+        }
+      }
+    },
+    "Dismiss clipboard suggestion": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجاهل اقتراح الحافظة"
+          }
+        }
+      }
+    },
+    "Doctor or Pharmacy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الطبيب أو الصيدلية"
+          }
+        }
+      }
+    },
+    "Document Photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صورة المستند"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم"
+          }
+        }
+      }
+    },
+    "Dosage (e.g. 1 tablet twice daily)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجرعة (مثل: قرص مرتين يوميًا)"
+          }
+        }
+      }
+    },
+    "Dubai": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دبي"
+          }
+        }
+      }
+    },
+    "Due %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاستحقاق %@"
+          }
+        }
+      }
+    },
+    "ECB LIVE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البنك المركزي الأوروبي مباشر"
+          }
+        }
+      }
+    },
+    "EL SAYED / HATEM": {
+      "shouldTranslate": false
+    },
+    "EMIRATES AIRLINES": {
+      "shouldTranslate": false
+    },
+    "ENRICH": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إثراء"
+          }
+        }
+      }
+    },
+    "ETA: ~%lld mins from Midtown • %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوصول المتوقع: ~%1$lld دقيقة من وسط المدينة • %2$@"
+          }
+        }
+      }
+    },
+    "ETKT: 1762849102847 • SEC: 041": {
+      "shouldTranslate": false
+    },
+    "EXTRACTED EVIDENCE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأدلة المستخرجة"
+          }
+        }
+      }
+    },
+    "Ecosystem": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المنظومة"
+          }
+        }
+      }
+    },
+    "Ecosystem Connectors": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موصلات المنظومة"
+          }
+        }
+      }
+    },
+    "Edit Item": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعديل العنصر"
+          }
+        }
+      }
+    },
+    "Edit title & summary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعديل العنوان والملخص"
+          }
+        }
+      }
+    },
+    "Email": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البريد الإلكتروني"
+          }
+        }
+      }
+    },
+    "Email & Invoices": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البريد الإلكتروني والفواتير"
+          }
+        }
+      }
+    },
+    "Email Ingestion": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إدخال البريد الإلكتروني"
+          }
+        }
+      }
+    },
+    "Email Text or Tracking Link": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نص البريد الإلكتروني أو رابط التتبّع"
+          }
+        }
+      }
+    },
+    "Emergency Medical Profile & Insurance": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملف الطبي للطوارئ والتأمين"
+          }
+        }
+      }
+    },
+    "End delivery Live Activity": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إنهاء النشاط المباشر للتوصيل"
+          }
+        }
+      }
+    },
+    "End flight Live Activity": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إنهاء النشاط المباشر للرحلة"
+          }
+        }
+      }
+    },
+    "Enrichment Hub & Starter Packs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مركز الإثراء والحزم الأولية"
+          }
+        }
+      }
+    },
+    "Error": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطأ"
+          }
+        }
+      }
+    },
+    "Expires": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاريخ الانتهاء"
+          }
+        }
+      }
+    },
+    "Expiring documents & renewals": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المستندات التي ستنتهي وعمليات التجديد"
+          }
+        }
+      }
+    },
+    "Expiring soon": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ينتهي قريبًا"
+          }
+        }
+      }
+    },
+    "Expiry Status": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حالة الانتهاء"
+          }
+        }
+      }
+    },
+    "Expiry date": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاريخ الانتهاء"
+          }
+        }
+      }
+    },
+    "Explore Weekend Getaways to \"Everywhere\"": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استكشف عطلات نهاية الأسبوع إلى \"أي مكان\""
+          }
+        }
+      }
+    },
+    "Export CSV": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصدير CSV"
+          }
+        }
+      }
+    },
+    "Export formatted CSV of qualified receipts and expenses for tax season.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صدّر ملف CSV منسّقًا للإيصالات والمصروفات المؤهَّلة لموسم الضرائب."
+          }
+        }
+      }
+    },
+    "Extract totals, dates, merchants & text with Vision AI": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخرج الإجماليات والتواريخ والتجّار والنصوص باستخدام Vision AI"
+          }
+        }
+      }
+    },
+    "Extracted Email Document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستند مستخرج من البريد"
+          }
+        }
+      }
+    },
+    "Extracted Intelligence": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المعلومات المستخرجة"
+          }
+        }
+      }
+    },
+    "Extracted text (On-Device OCR)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النص المستخرج (التعرّف الضوئي على الجهاز)"
+          }
+        }
+      }
+    },
+    "Extracting document intelligence…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ استخراج معلومات المستند…"
+          }
+        }
+      }
+    },
+    "FDA Drug Safety Monitor": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مراقب سلامة الأدوية من FDA"
+          }
+        }
+      }
+    },
+    "FINANCE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المالية"
+          }
+        }
+      }
+    },
+    "FINE PARTICLES PM2.5": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجسيمات الدقيقة PM2.5"
+          }
+        }
+      }
+    },
+    "FLIGHT EK 203": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرحلة EK 203"
+          }
+        }
+      }
+    },
+    "Face ID and duress isolation": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID وعزل حالات الإكراه"
+          }
+        }
+      }
+    },
+    "Fetch Reminders": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جلب التذكيرات"
+          }
+        }
+      }
+    },
+    "Fetch Upcoming Events": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جلب الأحداث القادمة"
+          }
+        }
+      }
+    },
+    "Field Detail": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفاصيل الحقل"
+          }
+        }
+      }
+    },
+    "Files": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملفات"
+          }
+        }
+      }
+    },
+    "Finance & Spend Hub": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مركز المالية والإنفاق"
+          }
+        }
+      }
+    },
+    "Financial Analytics & Spend": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التحليلات المالية والإنفاق"
+          }
+        }
+      }
+    },
+    "Finds doctors, dentists, insurers, accountants, and landlords in your iPhone Contacts.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعثر على الأطباء وأطباء الأسنان وشركات التأمين والمحاسبين والمُلّاك في جهات اتصال iPhone."
+          }
+        }
+      }
+    },
+    "Flights & Boarding Passes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرحلات وبطاقات الصعود"
+          }
+        }
+      }
+    },
+    "Found %lld occurrences": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Found %lld occurrence"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Found %lld occurrences"
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لم يتم العثور على أي تطابق"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على تطابق واحد"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على تطابقين"
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld تطابقات"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld تطابقاً"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld تطابق"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "GATE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البوابة"
+          }
+        }
+      }
+    },
+    "Gate %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البوابة %@"
+          }
+        }
+      }
+    },
+    "Gate Pass": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بطاقة البوابة"
+          }
+        }
+      }
+    },
+    "Getaway": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رحلة قصيرة"
+          }
+        }
+      }
+    },
+    "Good afternoon": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طاب يومك"
+          }
+        }
+      }
+    },
+    "Good evening": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مساء الخير"
+          }
+        }
+      }
+    },
+    "Good morning": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صباح الخير"
+          }
+        }
+      }
+    },
+    "Good night": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصبح على خير"
+          }
+        }
+      }
+    },
+    "Google Maps": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خرائط Google"
+          }
+        }
+      }
+    },
+    "Group vault items into your own collections — they sync with the shared layer.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اجمع عناصر الخزنة في مجموعاتك الخاصة — تتزامن مع الطبقة المشتركة."
+          }
+        }
+      }
+    },
+    "HANDS-FREE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دون استخدام اليدين"
+          }
+        }
+      }
+    },
+    "HEALTH": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصحة"
+          }
+        }
+      }
+    },
+    "Haptics": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاهتزاز اللمسي"
+          }
+        }
+      }
+    },
+    "Hardware-Backed On-Device Vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خزنة على الجهاز محمية بالعتاد"
+          }
+        }
+      }
+    },
+    "Has Expiry Date": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "له تاريخ انتهاء"
+          }
+        }
+      }
+    },
+    "Health": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصحة"
+          }
+        }
+      }
+    },
+    "Health & Medical Hub": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مركز الصحة والطب"
+          }
+        }
+      }
+    },
+    "Heavy impact": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اهتزاز قوي"
+          }
+        }
+      }
+    },
+    "Hotel & Lodging": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفنادق والإقامة"
+          }
+        }
+      }
+    },
+    "Humidity: %lld%% • Wind: %lld km/h": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرطوبة: %1$lld%% • الرياح: %2$lld كم/س"
+          }
+        }
+      }
+    },
+    "INSTANT": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فوري"
+          }
+        }
+      }
+    },
+    "INSURANCE PROVIDER": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شركة التأمين"
+          }
+        }
+      }
+    },
+    "Impact feedback": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اهتزاز التأثير"
+          }
+        }
+      }
+    },
+    "Import Order": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد الطلب"
+          }
+        }
+      }
+    },
+    "Import existing images or receipts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد الصور أو الإيصالات الموجودة"
+          }
+        }
+      }
+    },
+    "Import failed — please try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فشل الاستيراد — يُرجى المحاولة مرة أخرى."
+          }
+        }
+      }
+    },
+    "Incoming Packages": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الطرود الواردة"
+          }
+        }
+      }
+    },
+    "Inferred Lens": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العدسة المستنتجة"
+          }
+        }
+      }
+    },
+    "Ingest": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إدخال"
+          }
+        }
+      }
+    },
+    "Ingest All Candidates": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إدخال جميع المرشّحين"
+          }
+        }
+      }
+    },
+    "Ingest Forwarded Email / Invoice": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إدخال بريد أو فاتورة مُعاد توجيهها"
+          }
+        }
+      }
+    },
+    "Insert Sample Amazon Order Email": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إدراج بريد طلب Amazon تجريبي"
+          }
+        }
+      }
+    },
+    "Instant Life Starter Packs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حزم بداية الحياة الفورية"
+          }
+        }
+      }
+    },
+    "Item": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العنصر"
+          }
+        }
+      }
+    },
+    "Item actions": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجراءات العنصر"
+          }
+        }
+      }
+    },
+    "Item not found": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العنصر غير موجود"
+          }
+        }
+      }
+    },
+    "JFK": {
+      "shouldTranslate": false
+    },
+    "KNOWN ALLERGIES": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحساسية المعروفة"
+          }
+        }
+      }
+    },
+    "LIVE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مباشر"
+          }
+        }
+      }
+    },
+    "LIVE ACTIVITY": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نشاط مباشر"
+          }
+        }
+      }
+    },
+    "LIVE AUDIT": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تدقيق مباشر"
+          }
+        }
+      }
+    },
+    "LIVE DELIVERY": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توصيل مباشر"
+          }
+        }
+      }
+    },
+    "LIVE FARES": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أسعار مباشرة"
+          }
+        }
+      }
+    },
+    "LONG WEEKEND": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عطلة نهاية أسبوع طويلة"
+          }
+        }
+      }
+    },
+    "Last Month: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشهر الماضي: %@"
+          }
+        }
+      }
+    },
+    "Last result: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر نتيجة: %@"
+          }
+        }
+      }
+    },
+    "Last synced: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر مزامنة: %@"
+          }
+        }
+      }
+    },
+    "Lenses": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العدسات"
+          }
+        }
+      }
+    },
+    "Life Admin Contacts Directory": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دليل جهات الاتصال الإدارية"
+          }
+        }
+      }
+    },
+    "Life admin reminders & calendar": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تذكيرات المهام الإدارية والتقويم"
+          }
+        }
+      }
+    },
+    "Life coverage audit • 5 Core Pillars": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تدقيق التغطية الحياتية • 5 ركائز أساسية"
+          }
+        }
+      }
+    },
+    "Light impact": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اهتزاز خفيف"
+          }
+        }
+      }
+    },
+    "Link to Vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ربط بالخزنة"
+          }
+        }
+      }
+    },
+    "Live Air & UV Radar": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رادار الهواء والأشعة فوق البنفسجية المباشر"
+          }
+        }
+      }
+    },
+    "Live Destination Weather": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طقس الوجهة المباشر"
+          }
+        }
+      }
+    },
+    "Live European Central Bank FX": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أسعار صرف البنك المركزي الأوروبي المباشرة"
+          }
+        }
+      }
+    },
+    "Live FX Converter": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محوّل العملات المباشر"
+          }
+        }
+      }
+    },
+    "Live tracking, order arrivals scan & delivery reminders": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتبّع مباشر، ومسح وصول الطلبات، وتذكيرات التوصيل"
+          }
+        }
+      }
+    },
+    "Location": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموقع"
+          }
+        }
+      }
+    },
+    "MEMBER ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم العضوية"
+          }
+        }
+      }
+    },
+    "MONTHLY SPEND PULSE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نبض الإنفاق الشهري"
+          }
+        }
+      }
+    },
+    "Manage collections": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إدارة المجموعات"
+          }
+        }
+      }
+    },
+    "Maps & Places Enrichment": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إثراء الخرائط والأماكن"
+          }
+        }
+      }
+    },
+    "Markets": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأسواق"
+          }
+        }
+      }
+    },
+    "Medical Supply": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستلزمات طبية"
+          }
+        }
+      }
+    },
+    "Medication & Subscription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دواء واشتراك"
+          }
+        }
+      }
+    },
+    "Medium impact": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اهتزاز متوسط"
+          }
+        }
+      }
+    },
+    "Money": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المال"
+          }
+        }
+      }
+    },
+    "Monthly Cost": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التكلفة الشهرية"
+          }
+        }
+      }
+    },
+    "Monthly spend breakdown, warranties & 1-tap tax export": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تفصيل الإنفاق الشهري، والضمانات، وتصدير الضرائب بنقرة واحدة"
+          }
+        }
+      }
+    },
+    "Monthly spending, warranty countdowns, tax deduction CSV": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإنفاق الشهري، والعد التنازلي للضمانات، وملف CSV للخصومات الضريبية"
+          }
+        }
+      }
+    },
+    "Move & active energy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحركة والطاقة النشطة"
+          }
+        }
+      }
+    },
+    "Multi-select PDFs, contracts, and images from Apple Files or iCloud Drive.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدّد عدة ملفات PDF وعقود وصور من تطبيق الملفات أو iCloud Drive."
+          }
+        }
+      }
+    },
+    "NAGER.DATE LIVE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nager.Date مباشر"
+          }
+        }
+      }
+    },
+    "NEW YORK": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نيويورك"
+          }
+        }
+      }
+    },
+    "NEXT PACKAGE ARRIVAL": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وصول الطرد التالي"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاسم"
+          }
+        }
+      }
+    },
+    "Name (e.g. Metformin 500mg)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاسم (مثل: Metformin 500mg)"
+          }
+        }
+      }
+    },
+    "Name (e.g. Policy #, Warranty, Serial)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاسم (مثل: رقم البوليصة، الضمان، الرقم التسلسلي)"
+          }
+        }
+      }
+    },
+    "Needs review": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتاج إلى مراجعة"
+          }
+        }
+      }
+    },
+    "Nemory bridges on-device with your Apple ecosystem — sync calendar events, reminders, ingest emails, glance on Apple Watch, and import notes.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يربط نيموري جهازك بمنظومة Apple — زامن أحداث التقويم والتذكيرات، وأدخل رسائل البريد، واطّلع عليها على Apple Watch، واستورد الملاحظات."
+          }
+        }
+      }
+    },
+    "Nemory exposes native App Shortcuts to Siri, Spotlight, and the iPhone Action Button with zero cloud communication.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يوفّر نيموري اختصارات تطبيق أصلية لـ Siri وSpotlight وزر الإجراء في iPhone دون أي اتصال بالسحابة."
+          }
+        }
+      }
+    },
+    "Nemory iOS": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نيموري لنظام iOS"
+          }
+        }
+      }
+    },
+    "Nemory securely anchors your vitals, medical subscriptions, and prescription refills on-device with zero cloud exposure.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحفظ نيموري مؤشراتك الحيوية واشتراكاتك الطبية ومواعيد إعادة صرف الوصفات بأمان على الجهاز دون أي تعرّض للسحابة."
+          }
+        }
+      }
+    },
+    "New Collection": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجموعة جديدة"
+          }
+        }
+      }
+    },
+    "New Prescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وصفة جديدة"
+          }
+        }
+      }
+    },
+    "New York": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نيويورك"
+          }
+        }
+      }
+    },
+    "New York Trip (in 3 days) • 4 documents & $1,280 spent": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رحلة نيويورك (بعد 3 أيام) • 4 مستندات و1,280 دولارًا أُنفقت"
+          }
+        }
+      }
+    },
+    "New collection": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجموعة جديدة"
+          }
+        }
+      }
+    },
+    "New in the last 24 hours": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جديد خلال آخر 24 ساعة"
+          }
+        }
+      }
+    },
+    "No PII Transmitted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تُرسل أي بيانات شخصية"
+          }
+        }
+      }
+    },
+    "No collections yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مجموعات بعد"
+          }
+        }
+      }
+    },
+    "No items yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد عناصر بعد"
+          }
+        }
+      }
+    },
+    "No matches": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد نتائج"
+          }
+        }
+      }
+    },
+    "No matches found": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم العثور على نتائج مطابقة"
+          }
+        }
+      }
+    },
+    "Normal resting pulse": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نبض طبيعي أثناء الراحة"
+          }
+        }
+      }
+    },
+    "Note Info": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معلومات الملاحظة"
+          }
+        }
+      }
+    },
+    "Notes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملاحظات"
+          }
+        }
+      }
+    },
+    "Nothing archived": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا شيء في الأرشيف"
+          }
+        }
+      }
+    },
+    "Nothing in the vault matches \"%@\".": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد في الخزنة ما يطابق \"%@\"."
+          }
+        }
+      }
+    },
+    "Notification feedback": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اهتزاز الإشعارات"
+          }
+        }
+      }
+    },
+    "Notifications": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإشعارات"
+          }
+        }
+      }
+    },
+    "O Positive (O+)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O موجب (O+)"
+          }
+        }
+      }
+    },
+    "OPEN-METEO LIVE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open-Meteo مباشر"
+          }
+        }
+      }
+    },
+    "Offline Departure Checklist": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قائمة التحقق قبل المغادرة دون اتصال"
+          }
+        }
+      }
+    },
+    "Open Sample": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح العيّنة"
+          }
+        }
+      }
+    },
+    "Open any vault item and use the folder button to add it to this collection.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح أي عنصر في الخزنة واستخدم زر المجلد لإضافته إلى هذه المجموعة."
+          }
+        }
+      }
+    },
+    "OpenFDA Enforcement API • On-Device Match Only": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "واجهة OpenFDA للإنفاذ • مطابقة على الجهاز فقط"
+          }
+        }
+      }
+    },
+    "PASSENGER": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المسافر"
+          }
+        }
+      }
+    },
+    "PDFs, Scans, Images, CSVs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملفات PDF، والمسوحات، والصور، وملفات CSV"
+          }
+        }
+      }
+    },
+    "PRE-FILLED LEGAL CANCELLATION LETTER": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطاب إلغاء قانوني معبّأ مسبقًا"
+          }
+        }
+      }
+    },
+    "Package Deliveries": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شحنات الطرود"
+          }
+        }
+      }
+    },
+    "Packs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحزم"
+          }
+        }
+      }
+    },
+    "Passports & Travel Insurance": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جوازات السفر وتأمين السفر"
+          }
+        }
+      }
+    },
+    "Paste Amazon order email, tracking number, or shipping notification...": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصق بريد طلب Amazon أو رقم التتبّع أو إشعار الشحن..."
+          }
+        }
+      }
+    },
+    "Paste Email Confirmation": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لصق بريد التأكيد"
+          }
+        }
+      }
+    },
+    "Paste an email confirmation, airline ticket, or invoice text to extract confirmation codes and totals automatically.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصق نص بريد تأكيد أو تذكرة طيران أو فاتورة لاستخراج رموز التأكيد والإجماليات تلقائيًا."
+          }
+        }
+      }
+    },
+    "Penicillin • Peanuts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البنسلين • الفول السوداني"
+          }
+        }
+      }
+    },
+    "Permission": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإذن"
+          }
+        }
+      }
+    },
+    "Phone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الهاتف"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصور"
+          }
+        }
+      }
+    },
+    "Physics-tuned feedback profiles": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أنماط اهتزاز مضبوطة فيزيائيًا"
+          }
+        }
+      }
+    },
+    "Pin": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تثبيت"
+          }
+        }
+      }
+    },
+    "Pinned": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مثبّت"
+          }
+        }
+      }
+    },
+    "Populates your vault with pre-configured life packs or scans camera roll screenshots for receipts and passes.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يملأ خزنتك بحزم حياتية جاهزة أو يمسح لقطات الشاشة في ألبوم الكاميرا بحثًا عن الإيصالات والبطاقات."
+          }
+        }
+      }
+    },
+    "Powered by on-device Apple Foundation Models & grounded vault records. Completely private with zero cloud egress.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مدعوم بنماذج Apple Foundation على الجهاز وسجلات خزنة موثّقة. خاص تمامًا دون أي خروج للبيانات إلى السحابة."
+          }
+        }
+      }
+    },
+    "Pre-configured, structured document packs to populate your vault instantly on Day 1.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حزم مستندات منظّمة وجاهزة لملء خزنتك فورًا في اليوم الأول."
+          }
+        }
+      }
+    },
+    "Preparing your briefing…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ تحضير موجزك…"
+          }
+        }
+      }
+    },
+    "Prescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وصفة طبية"
+          }
+        }
+      }
+    },
+    "Prescriptions & Medical Subscriptions": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوصفات والاشتراكات الطبية"
+          }
+        }
+      }
+    },
+    "Primary Lens": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العدسة الأساسية"
+          }
+        }
+      }
+    },
+    "Private Notifications": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إشعارات خاصة"
+          }
+        }
+      }
+    },
+    "Private lockscreen alerts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنبيهات خاصة على شاشة القفل"
+          }
+        }
+      }
+    },
+    "Public Holidays & Long Weekends": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العطل الرسمية وعطلات نهاية الأسبوع الطويلة"
+          }
+        }
+      }
+    },
+    "Quick Note & Scraping": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملاحظة سريعة واستخلاص"
+          }
+        }
+      }
+    },
+    "REFILL SOON": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة الصرف قريبًا"
+          }
+        }
+      }
+    },
+    "Recent Captures": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الالتقاطات الأخيرة"
+          }
+        }
+      }
+    },
+    "Recent receipts & spend": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإيصالات والإنفاق الأخير"
+          }
+        }
+      }
+    },
+    "Redact & Share": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنقيح ومشاركة"
+          }
+        }
+      }
+    },
+    "Ref: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المرجع: %@"
+          }
+        }
+      }
+    },
+    "Refill Schedule": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جدول إعادة الصرف"
+          }
+        }
+      }
+    },
+    "Remind Me": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذكّرني"
+          }
+        }
+      }
+    },
+    "Remind me": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذكّرني"
+          }
+        }
+      }
+    },
+    "Reminder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تذكير"
+          }
+        }
+      }
+    },
+    "Reminder alert": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنبيه التذكير"
+          }
+        }
+      }
+    },
+    "Reminders & Alarms": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التذكيرات والمنبّهات"
+          }
+        }
+      }
+    },
+    "Reminders Ready": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التذكيرات جاهزة"
+          }
+        }
+      }
+    },
+    "Reminders, Alarms, Email, Apple Watch & Notes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التذكيرات والمنبّهات والبريد وApple Watch والملاحظات"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة التسمية"
+          }
+        }
+      }
+    },
+    "Rename collection": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تسمية المجموعة"
+          }
+        }
+      }
+    },
+    "Request permission": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "طلب الإذن"
+          }
+        }
+      }
+    },
+    "Resting": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أثناء الراحة"
+          }
+        }
+      }
+    },
+    "Review Document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مراجعة المستند"
+          }
+        }
+      }
+    },
+    "Rx Number (optional)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم الوصفة (اختياري)"
+          }
+        }
+      }
+    },
+    "SEAT": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المقعد"
+          }
+        }
+      }
+    },
+    "SIRI SHORTCUTS & ACTION BUTTON": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختصارات Siri وزر الإجراء"
+          }
+        }
+      }
+    },
+    "SQLCipher AES-256 + Apple Keychain. Zero cloud sync.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQLCipher AES-256 مع سلسلة مفاتيح Apple. دون أي مزامنة سحابية."
+          }
+        }
+      }
+    },
+    "SUGGESTED QUESTIONS": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أسئلة مقترحة"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ"
+          }
+        }
+      }
+    },
+    "Save dates": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ التواريخ"
+          }
+        }
+      }
+    },
+    "Save notes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ الملاحظات"
+          }
+        }
+      }
+    },
+    "Save to Encrypted Vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ في الخزنة المشفّرة"
+          }
+        }
+      }
+    },
+    "Save to Vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ في الخزنة"
+          }
+        }
+      }
+    },
+    "Scan Camera Roll for Documents": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح ألبوم الكاميرا بحثًا عن مستندات"
+          }
+        }
+      }
+    },
+    "Scan Document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح مستند"
+          }
+        }
+      }
+    },
+    "Scan Email": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح البريد الإلكتروني"
+          }
+        }
+      }
+    },
+    "Scan First Document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امسح أول مستند"
+          }
+        }
+      }
+    },
+    "Scan Order Email": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح بريد الطلب"
+          }
+        }
+      }
+    },
+    "Scan a document or import a receipt to secure it in your encrypted vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امسح مستندًا أو استورد إيصالًا لحفظه بأمان في خزنتك المشفّرة."
+          }
+        }
+      }
+    },
+    "Scans screenshots and receipts stored in Apple Photos locally with Apple Vision OCR.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمسح لقطات الشاشة والإيصالات المحفوظة في الصور محليًا باستخدام التعرّف الضوئي من Apple Vision."
+          }
+        }
+      }
+    },
+    "Search in document text...": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابحث في نص المستند..."
+          }
+        }
+      }
+    },
+    "See all": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض الكل"
+          }
+        }
+      }
+    },
+    "Select Documents from Files": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختيار مستندات من الملفات"
+          }
+        }
+      }
+    },
+    "Send test notification in 1s": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إرسال إشعار تجريبي بعد ثانية"
+          }
+        }
+      }
+    },
+    "Send via Mail App": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إرسال عبر تطبيق البريد"
+          }
+        }
+      }
+    },
+    "Sender": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المرسِل"
+          }
+        }
+      }
+    },
+    "Set Alert": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضبط تنبيه"
+          }
+        }
+      }
+    },
+    "Share": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشاركة"
+          }
+        }
+      }
+    },
+    "Shared Multiplatform Capabilities": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قدرات مشتركة متعددة المنصات"
+          }
+        }
+      }
+    },
+    "Shared detection result": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نتيجة الاكتشاف المشتركة"
+          }
+        }
+      }
+    },
+    "Show Barcode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار الرمز الشريطي"
+          }
+        }
+      }
+    },
+    "Show all text": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض النص بالكامل"
+          }
+        }
+      }
+    },
+    "Show less": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض أقل"
+          }
+        }
+      }
+    },
+    "Siri & Action Button": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri وزر الإجراء"
+          }
+        }
+      }
+    },
+    "Skyscanner Flight Intelligence": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معلومات الرحلات من Skyscanner"
+          }
+        }
+      }
+    },
+    "Sleep": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النوم"
+          }
+        }
+      }
+    },
+    "Smart Life Hubs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مراكز الحياة الذكية"
+          }
+        }
+      }
+    },
+    "Source": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المصدر"
+          }
+        }
+      }
+    },
+    "Spending by Category": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإنفاق حسب الفئة"
+          }
+        }
+      }
+    },
+    "Standard full-resolution photo capture": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التقاط صورة قياسية بدقة كاملة"
+          }
+        }
+      }
+    },
+    "Starter Packs, Camera Roll scan, Batch Files": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحزم الأولية، ومسح ألبوم الكاميرا، ودفعات الملفات"
+          }
+        }
+      }
+    },
+    "Starter Packs, Photos Discovery & Batch Files Import": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحزم الأولية، واكتشاف الصور، واستيراد دفعات الملفات"
+          }
+        }
+      }
+    },
+    "Status: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحالة: %@"
+          }
+        }
+      }
+    },
+    "Steps Today (Goal: 10k)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطوات اليوم (الهدف: 10 آلاف)"
+          }
+        }
+      }
+    },
+    "Stream your boarding pass gate updates and Amazon package delivery countdown directly to Dynamic Island and Lock Screen.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعرض تحديثات بوابة الصعود والعد التنازلي لتوصيل طرد Amazon مباشرةً في الجزيرة الديناميكية وشاشة القفل."
+          }
+        }
+      }
+    },
+    "Subject": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموضوع"
+          }
+        }
+      }
+    },
+    "Subscription Cancellation Concierge": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مساعد إلغاء الاشتراكات"
+          }
+        }
+      }
+    },
+    "Subscription Termination Notice": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إشعار إنهاء الاشتراك"
+          }
+        }
+      }
+    },
+    "Subtotal: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموع الفرعي: %@"
+          }
+        }
+      }
+    },
+    "Success": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نجاح"
+          }
+        }
+      }
+    },
+    "Summary": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملخص"
+          }
+        }
+      }
+    },
+    "Supplement": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكمّل غذائي"
+          }
+        }
+      }
+    },
+    "Swipe an item in the vault list to archive it instead of deleting.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسحب عنصرًا في قائمة الخزنة لأرشفته بدلًا من حذفه."
+          }
+        }
+      }
+    },
+    "Syncs document expirations and warranty alerts directly into Apple Reminders with alarms.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يزامن تواريخ انتهاء المستندات وتنبيهات الضمان مباشرةً مع تذكيرات Apple مع منبّهات."
+          }
+        }
+      }
+    },
+    "Synthesizing answer with Apple Foundation Models…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ صياغة الإجابة باستخدام نماذج Apple Foundation…"
+          }
+        }
+      }
+    },
+    "TODAY'S LIFE PULSE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نبض حياتك اليوم"
+          }
+        }
+      }
+    },
+    "TOTAL CHARGE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجمالي المبلغ"
+          }
+        }
+      }
+    },
+    "TOTAL DEDUCTIBLE QUALIFIED": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجمالي المبالغ المؤهلة للخصم"
+          }
+        }
+      }
+    },
+    "TRACKING NUMBER": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم التتبّع"
+          }
+        }
+      }
+    },
+    "TRAVEL": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السفر"
+          }
+        }
+      }
+    },
+    "TRIP EXPENSES SUM": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجموع مصروفات الرحلة"
+          }
+        }
+      }
+    },
+    "Tactile Haptics Engine": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محرك الاهتزاز اللمسي"
+          }
+        }
+      }
+    },
+    "Take Photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التقاط صورة"
+          }
+        }
+      }
+    },
+    "Tax": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الضريبة"
+          }
+        }
+      }
+    },
+    "Tax-Deductible Receipts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيصالات قابلة للخصم الضريبي"
+          }
+        }
+      }
+    },
+    "Time in bed & restorative": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوقت في السرير والنوم المريح"
+          }
+        }
+      }
+    },
+    "Title": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العنوان"
+          }
+        }
+      }
+    },
+    "Today's Apple Health Vitals": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤشرات صحة Apple اليوم"
+          }
+        }
+      }
+    },
+    "Today's dose": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جرعة اليوم"
+          }
+        }
+      }
+    },
+    "Total Amount": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المبلغ الإجمالي"
+          }
+        }
+      }
+    },
+    "Total spent across recognized vault receipts this month": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إجمالي الإنفاق عبر إيصالات الخزنة المعروفة هذا الشهر"
+          }
+        }
+      }
+    },
+    "Total: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإجمالي: %@"
+          }
+        }
+      }
+    },
+    "Totals": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإجماليات"
+          }
+        }
+      }
+    },
+    "Track": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتبّع"
+          }
+        }
+      }
+    },
+    "Track Package": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتبّع الطرد"
+          }
+        }
+      }
+    },
+    "Transmits expiring items and urgent life admin cards to your Watch complications and Smart Stack.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يرسل العناصر التي ستنتهي قريبًا وبطاقات المهام الإدارية العاجلة إلى إضافات Apple Watch والمجموعة الذكية."
+          }
+        }
+      }
+    },
+    "Travel": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السفر"
+          }
+        }
+      }
+    },
+    "Trigger actions hands-free with Siri or assign your iPhone Action Button to open your gate pass or log medications.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شغّل الإجراءات دون استخدام اليدين عبر Siri أو خصّص زر الإجراء في iPhone لفتح بطاقة البوابة أو تسجيل الأدوية."
+          }
+        }
+      }
+    },
+    "Trip Binders": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملفات الرحلات"
+          }
+        }
+      }
+    },
+    "Trip Binders & Gate Pass": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملفات الرحلات وبطاقة البوابة"
+          }
+        }
+      }
+    },
+    "Trip Expenses & Receipts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصروفات الرحلة والإيصالات"
+          }
+        }
+      }
+    },
+    "US AQI": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤشر جودة الهواء (الأمريكي)"
+          }
+        }
+      }
+    },
+    "USER NOTES (OPTIONAL)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملاحظات المستخدم (اختياري)"
+          }
+        }
+      }
+    },
+    "UV INDEX": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مؤشر الأشعة فوق البنفسجية"
+          }
+        }
+      }
+    },
+    "Unarchive": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء الأرشفة"
+          }
+        }
+      }
+    },
+    "Unpin": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إلغاء التثبيت"
+          }
+        }
+      }
+    },
+    "Updated": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تاريخ التحديث"
+          }
+        }
+      }
+    },
+    "VAULT HEALTH & AUDIT": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صحة الخزنة والتدقيق"
+          }
+        }
+      }
+    },
+    "VERIFIED EVIDENCE GROUNDING": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاستناد إلى أدلة موثّقة"
+          }
+        }
+      }
+    },
+    "Value (e.g. POL-94820)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القيمة (مثل: POL-94820)"
+          }
+        }
+      }
+    },
+    "Vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخزنة"
+          }
+        }
+      }
+    },
+    "Vault Health & Completeness": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صحة الخزنة واكتمالها"
+          }
+        }
+      }
+    },
+    "Vault is empty": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخزنة فارغة"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإصدار"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض"
+          }
+        }
+      }
+    },
+    "View image full screen": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض الصورة بملء الشاشة"
+          }
+        }
+      }
+    },
+    "Warranties": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الضمانات"
+          }
+        }
+      }
+    },
+    "Warranties & Return Windows": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الضمانات ومُهل الإرجاع"
+          }
+        }
+      }
+    },
+    "Watchlist": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قائمة المشاهدة"
+          }
+        }
+      }
+    },
+    "Website": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموقع الإلكتروني"
+          }
+        }
+      }
+    },
+    "What are my upcoming flights & documents?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ما رحلاتي ومستنداتي القادمة؟"
+          }
+        }
+      }
+    },
+    "What this build is": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ما هذا الإصدار"
+          }
+        }
+      }
+    },
+    "XEA-904810294": {
+      "shouldTranslate": false
+    },
+    "Your vault is quiet — %lld items total, nothing urgent.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Your vault is quiet — %lld item total, nothing urgent."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Your vault is quiet — %lld items total, nothing urgent."
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خزنتك هادئة — إجمالي العناصر: %lld، ولا شيء عاجل."
+          }
+        }
+      }
+    },
+    "Zero active FDA recalls found matching your medications • Batch purity clear": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُعثر على أي سحب نشط من FDA يطابق أدويتك • الدفعات سليمة"
+          }
+        }
+      }
+    },
+    "days": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أيام"
+          }
+        }
+      }
+    },
+    "e.g. Starbucks Coffee Receipt": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مثال: إيصال قهوة Starbucks"
+          }
+        }
+      }
+    },
+    "kcal": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سعرة"
+          }
+        }
+      }
+    },
+    "µg/m³": {
+      "shouldTranslate": false
+    }
+  },
+  "version": "1.0"
+}

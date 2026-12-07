@@ -51,16 +51,19 @@ class PostSaveDuplicateDetector @Inject constructor(
                 }
             }
 
-        var best: DuplicateSuggestion? = null
-        candidateScores.entries
+        val topCandidates = candidateScores.entries
             .sortedByDescending { it.value }
             .take(CANDIDATE_LIMIT)
-            .forEach { (candidateId, vectorSimilarity) ->
-                val candidate = repository.getById(candidateId) ?: return@forEach
-                val suggestion = evaluate(current, candidate, vectorSimilarity) ?: return@forEach
-                val previous = best
-                if (previous == null || suggestion.similarity > previous.similarity) best = suggestion
-            }
+        if (topCandidates.isEmpty()) return null
+
+        val candidatesById = repository.getByIds(topCandidates.map { it.key }).associateBy { it.id }
+        var best: DuplicateSuggestion? = null
+        topCandidates.forEach { (candidateId, vectorSimilarity) ->
+            val candidate = candidatesById[candidateId] ?: return@forEach
+            val suggestion = evaluate(current, candidate, vectorSimilarity) ?: return@forEach
+            val previous = best
+            if (previous == null || suggestion.similarity > previous.similarity) best = suggestion
+        }
         return best
     }
 

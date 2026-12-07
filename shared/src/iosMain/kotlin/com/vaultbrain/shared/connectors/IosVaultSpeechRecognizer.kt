@@ -33,11 +33,15 @@ class IosVaultSpeechRecognizer : VaultSpeechRecognizer {
 
         val url = NSURL.fileURLWithPath(filePath)
         val request = SFSpeechURLRecognitionRequest(url)
-        
+        var resumed = false
+
         recognizer.recognitionTaskWithRequest(request) { result, error ->
+            if (resumed) return@recognitionTaskWithRequest
             if (error != null) {
+                resumed = true
                 continuation.resume(null)
             } else if (result != null && result.isFinal()) {
+                resumed = true
                 continuation.resume(result.bestTranscription.formattedString)
             }
         }

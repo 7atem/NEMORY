@@ -77,6 +77,8 @@ class ItemDetailViewModel @Inject constructor(
     val uiState: StateFlow<ItemDetailUiState> = _uiState.asStateFlow()
     private var collectionsJob: Job? = null
     private var loadJob: Job? = null
+    private var translateJob: Job? = null
+    private var summaryJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -84,6 +86,8 @@ class ItemDetailViewModel @Inject constructor(
                 if (decoy) {
                     loadJob?.cancel()
                     collectionsJob?.cancel()
+                    translateJob?.cancel()
+                    summaryJob?.cancel()
                     _uiState.value = ItemDetailUiState(isLoading = false)
                 }
             }
@@ -243,7 +247,8 @@ class ItemDetailViewModel @Inject constructor(
             translationMessage = null,
             translationTargetLanguage = targetLanguage
         )
-        viewModelScope.launch {
+        translateJob?.cancel()
+        translateJob = viewModelScope.launch {
             val result = hybridAiCoordinator.generate(
                 HybridAiRequest(
                     item = item,
@@ -254,6 +259,7 @@ class ItemDetailViewModel @Inject constructor(
                     explicitConsent = explicitCloudConsent
                 )
             )
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@launch
             _uiState.value = when (result) {
                 is HybridAiResult.Success -> _uiState.value.copy(
                     isTranslating = false,
@@ -296,7 +302,8 @@ class ItemDetailViewModel @Inject constructor(
         if (sharedText.isBlank() || _uiState.value.isGeneratingAiSummary) return
 
         _uiState.value = _uiState.value.copy(isGeneratingAiSummary = true)
-        viewModelScope.launch {
+        summaryJob?.cancel()
+        summaryJob = viewModelScope.launch {
             val prompt = if (java.util.Locale.getDefault().language.startsWith("ar")) {
                 "اكتب ملخصاً تنفيذاً مركزاً وموجزاً (2-3 جمل) باللغة العربية لهذا المستند الخزني:\n\n$sharedText"
             } else {
@@ -311,6 +318,7 @@ class ItemDetailViewModel @Inject constructor(
                     privacyMode = AiPrivacyMode.SMART_HYBRID
                 )
             )
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@launch
             _uiState.value = when (result) {
                 is HybridAiResult.Success -> _uiState.value.copy(
                     isGeneratingAiSummary = false,

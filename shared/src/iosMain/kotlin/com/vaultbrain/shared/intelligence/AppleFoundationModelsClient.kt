@@ -24,7 +24,7 @@ class AppleFoundationModelsClient : NemoryLlmProvider {
 
     override fun isAvailable(): Boolean {
         if (DecoySessionState.isDecoy) return false
-        return delegate?.isAvailable() ?: true
+        return delegate?.isAvailable() ?: false
     }
 
     override suspend fun generateText(
@@ -37,12 +37,15 @@ class AppleFoundationModelsClient : NemoryLlmProvider {
         }
         val currentDelegate = delegate
         return if (currentDelegate != null && currentDelegate.isAvailable()) {
-            runCatching {
-                currentDelegate.generate(prompt, maxTokens, temperature)
+            try {
+                Result.success(currentDelegate.generate(prompt, maxTokens, temperature))
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                Result.failure(e)
             }
         } else {
-            // Built-in on-device baseline synthesis
-            Result.success("Apple Foundation Models: On-device answer processed securely without cloud egress.")
+            Result.failure(IllegalStateException("Apple Foundation Models delegate unavailable."))
         }
     }
 }

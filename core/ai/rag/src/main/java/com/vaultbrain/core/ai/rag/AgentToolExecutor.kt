@@ -114,11 +114,13 @@ class AgentToolExecutor @Inject constructor(
                     }, filters))
                 }
                 "search_by_amount" -> {
-                    val min = text("min").toBigDecimal(); val max = text("max").toBigDecimal()
+                    val min = parseAmount(text("min")) ?: throw IllegalArgumentException("Invalid min")
+                    val max = parseAmount(text("max")) ?: throw IllegalArgumentException("Invalid max")
                     require(min <= max)
                     AgentToolResult(items = eligible(vault.getActive().filter { item ->
-                        listOf("total", "amount", "total_amount", "price").any { key ->
-                            item.parsedMetadata[key]?.replace(",", "")?.toBigDecimalOrNull()?.let { it in min..max } == true
+                        AMOUNT_KEYS.any { key ->
+                            val raw = item.customFields[key] ?: item.parsedMetadata[key]
+                            parseAmount(raw)?.let { it in min..max } == true
                         }
                     }, filters))
                 }
@@ -130,16 +132,34 @@ class AgentToolExecutor @Inject constructor(
     }
 
     private suspend fun eligible(items: List<VaultItem>, filters: SearchFilters): List<VaultItem> {
+        if (items.isEmpty()) return emptyList()
         val ids = vault.filterIds(items.map { it.id }, filters.lensTag, filters.dateFrom, filters.dateTo, filters.hasImage).toSet()
         return items.filter { it.id in ids && !it.isArchived && !it.isStealth &&
             it.enrichmentState != com.vaultbrain.shared.model.EnrichmentState.SKIPPED_PRIVACY }.take(10)
     }
 
+    private fun parseAmount(raw: String?): BigDecimal? {
+        if (raw.isNullOrBlank()) return null
+        val ascii = buildString(raw.length) {
+            for (ch in raw) append(if (ch in '٠'..'٩') ('0' + (ch - '٠')) else ch)
+        }
+        return CURRENCY_DECORATION.replace(ascii, "").replace(",", "").trim().toBigDecimalOrNull()
+    }
+
     private fun isCalendarIntent(query: String): Boolean {
         if (query.isBlank()) return true
-        val terms = query.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotBlank() }
-        val intentWords = setOf("calendar", "event", "events", "meeting", "meetings", "schedule", "agenda", "upcoming", "today", "tomorrow", "week", "month", "all")
-        return terms.all { it in intentWords }
+        val terms = query.lowercase().split(NON_WORD_REGEX).filter { it.isNotBlank() }
+        return terms.all { it in CALENDAR_INTENT_WORDS }
+    }
+
+    private companion object {
+        val AMOUNT_KEYS = listOf("total", "amount", "total_amount", "price")
+        val NON_WORD_REGEX = Regex("[^\\p{L}\\p{N}]+")
+        val CURRENCY_DECORATION = Regex("(?i)(?:[\\$€£]|\\b(?:USD|EUR|GBP|SAR|AED|EGP|KWD|QAR)\\b|ر\\.س|ج\\.م|د\\.إ)")
+        val CALENDAR_INTENT_WORDS = setOf(
+            "calendar", "event", "events", "meeting", "meetings", "schedule",
+            "agenda", "upcoming", "today", "tomorrow", "week", "month", "all"
+        )
     }
 }
 

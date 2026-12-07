@@ -51,4 +51,20 @@ class GmailParserTest {
         assertThat(sanitized).doesNotContain("secret-css")
         assertThat(sanitized).doesNotContain("<")
     }
+
+    @Test
+    fun `parses European comma-decimal totals without 100x corruption`() {
+        val receipt = parser.parseEmailContent(
+            subject = "IKEA Receipt",
+            body = "Grand Total: EUR 1.234,56"
+        )
+        assertThat(receipt.totalAmount).isEqualTo(1234.56)
+        assertThat(receipt.currency).isEqualTo("EUR")
+
+        val small = parser.parseEmailContent(
+            subject = "Zara Receipt",
+            body = "Total: 12,50 EUR"
+        )
+        assertThat(small.totalAmount).isEqualTo(12.50)
+    }
 }

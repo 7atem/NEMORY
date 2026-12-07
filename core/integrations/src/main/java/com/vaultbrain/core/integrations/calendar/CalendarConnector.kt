@@ -133,7 +133,10 @@ class CalendarConnector @Inject constructor(
                 val anchor = record.startAt ?: return@filter false
                 anchor in windowStart..windowEnd && record.externalId !in seen
             }
-            stale.forEach { repository.deleteRecord(it.connectorId, it.accountId, it.externalId) }
+            stale.forEach {
+                alertManager.cancelForTarget(it.externalId)
+                repository.deleteRecord(it.connectorId, it.accountId, it.externalId)
+            }
             repository.updateLastSync(CONNECTOR_ID, ACCOUNT_ID, now)
             SyncResult(
                 connectorId = CONNECTOR_ID,

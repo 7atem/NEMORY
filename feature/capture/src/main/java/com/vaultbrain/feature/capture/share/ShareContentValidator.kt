@@ -13,6 +13,8 @@ object ShareContentValidator {
     private val SUPPORTED_LITERAL_MIMES = setOf("text/plain", "text/html", "application/pdf")
     private const val IMAGE_WILDCARD = "image/"
     private val URL_REGEX = Regex("""https?://[a-zA-Z0-9\-.]+\.[a-zA-Z]{2,}[^\s]*""")
+    private val PATH_SEPARATOR_REGEX = Regex("[\\\\/]")
+    private val CONTROL_CHAR_REGEX = Regex("[\\x00-\\x1f\\x7f]")
 
     /** Maximum individual shared file size: 100 MB. */
     const val MAX_FILE_SIZE_BYTES = 100L * 1024 * 1024
@@ -47,8 +49,8 @@ object ShareContentValidator {
         if (name.isNullOrBlank()) return "shared_file"
         return name
             .replace("..", "_")
-            .replace(Regex("[\\\\/]"), "_")
-            .replace(Regex("[\\x00-\\x1f\\x7f]"), "")
+            .replace(PATH_SEPARATOR_REGEX, "_")
+            .replace(CONTROL_CHAR_REGEX, "")
             .trim()
             .take(120)
             .ifEmpty { "shared_file" }

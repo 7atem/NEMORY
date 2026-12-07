@@ -45,14 +45,22 @@ class AgentProposalExecutor @Inject constructor(
             }
             is LocalAgent.ActionProposal.MetadataUpdate -> {
                 val item = pending.source ?: return false
-                if (proposal.itemId != item.id || proposal.key !in setOf("notes", "merchant", "category", "description") || proposal.value.isBlank()) return false
+                if (proposal.itemId != item.id || proposal.key !in ALLOWED_METADATA_KEYS || proposal.value.isBlank()) return false
                 vault.save(item.copy(parsedMetadata = item.parsedMetadata + (proposal.key to proposal.value), updatedAt = System.currentTimeMillis()))
                 true
             }
-            is LocalAgent.ActionProposal.CollectionMembership -> vault.addItemToCollection(proposal.itemId, proposal.collectionId)
+            is LocalAgent.ActionProposal.CollectionMembership -> {
+                val current = vault.getById(proposal.itemId) ?: return false
+                if (current.isArchived || current.isStealth) return false
+                vault.addItemToCollection(proposal.itemId, proposal.collectionId)
+            }
         }
     }
 
     private fun parseDate(value: String): Long = (if (value.length == 10) LocalDate.parse(value).atTime(9, 0)
         else LocalDateTime.parse(value)).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    private companion object {
+        val ALLOWED_METADATA_KEYS = setOf("notes", "merchant", "category", "description")
+    }
 }

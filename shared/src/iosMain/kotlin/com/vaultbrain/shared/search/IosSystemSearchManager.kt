@@ -7,6 +7,7 @@ class IosSystemSearchManager : SystemSearchManager {
 
     @OptIn(ExperimentalForeignApi::class)
     override fun indexItem(item: SearchableVaultItem) {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) return
         // Create attributes for Spotlight
         val attributeSet = CSSearchableItemAttributeSet(itemContentType = "public.content")
         attributeSet.title = item.title

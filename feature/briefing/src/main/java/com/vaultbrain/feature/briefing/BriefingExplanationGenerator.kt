@@ -97,7 +97,7 @@ class BriefingExplanationGenerator @Inject constructor(
         val candidate = llmClient.generate(prompt)?.trim()?.trim('"', '\'')
         if (candidate.isNullOrBlank()) return null
         
-        return candidate.replace(Regex("^[#*\\-•\\s]+"), "").replace(Regex("\\s+"), " ")
+        return candidate.replace(LEADING_BULLET_REGEX, "").replace(WHITESPACE_REGEX, " ")
     }
 
     internal fun TodayInsight.factForPrompt(arabic: Boolean): String = when (this) {
@@ -137,8 +137,8 @@ class BriefingExplanationGenerator @Inject constructor(
         val rawCandidate = trim().trim('"', '\'')
         if (rawCandidate.contains('\n') || rawCandidate.contains('\r')) return null
         val candidate = rawCandidate
-            .replace(Regex("^[#*\\-•\\s]+"), "")
-            .replace(Regex("\\s+"), " ")
+            .replace(LEADING_BULLET_REGEX, "")
+            .replace(WHITESPACE_REGEX, " ")
         if (candidate.isBlank() || candidate.length > MAX_EXPLANATION_CHARS) return null
         if (FORBIDDEN_ACTION_CLAIMS.any { claim -> candidate.containsIgnoringCase(claim) }) return null
         val allowedNumbers = NUMBER.findAll(fact).map(MatchResult::value).toSet()
@@ -152,6 +152,8 @@ class BriefingExplanationGenerator @Inject constructor(
     private companion object {
         const val MAX_EXPLANATION_CHARS = 240
         val NUMBER = Regex("\\d+(?:[.,]\\d+)?")
+        val LEADING_BULLET_REGEX = Regex("^[#*\\-•\\s]+")
+        val WHITESPACE_REGEX = Regex("\\s+")
         val FORBIDDEN_ACTION_CLAIMS = listOf(
             "scheduled", "deleted", "removed", "changed", "updated", "sent", "shared",
             "تمت الجدولة", "تم الحذف", "تم التغيير", "تم الإرسال", "تمت المشاركة"

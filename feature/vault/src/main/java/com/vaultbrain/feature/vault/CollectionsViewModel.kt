@@ -37,7 +37,15 @@ class CollectionsViewModel @Inject constructor(
     }
 
     fun create(name: String) {
-        viewModelScope.launch { repository.createCollection(name) }
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || trimmed.length > MAX_COLLECTION_NAME_LENGTH) return
+        viewModelScope.launch {
+            runCatching { repository.createCollection(trimmed) }
+        }
+    }
+
+    private companion object {
+        const val MAX_COLLECTION_NAME_LENGTH = 120
     }
 }
 
@@ -67,20 +75,20 @@ class CollectionDetailViewModel @Inject constructor(
             ) { collection, items, activeItems ->
                 if (collection == null) return@combine CollectionDetailUiState(isLoading = false)
 
-                val available = activeItems.filterNot { candidate -> items.any { it.id == candidate.id } }
-                val collectionNameTokens = collection.name.lowercase().split(Regex("\\s+|-|_"))
-                val targetDomains = setOf("REAL_ESTATE", "LEGAL_DOCUMENT", "MEDICAL_RECORD", "PRESCRIPTION")
+                val existingIds = items.mapTo(HashSet(items.size)) { it.id }
+                val available = activeItems.filterNot { it.id in existingIds }
+                val collectionNameTokens = collection.name.lowercase().split(TOKEN_SPLIT_REGEX).filter { it.length > 3 }
 
                 val suggested = available.filter { candidate ->
                     val classification = candidate.effectiveClassification?.name
-                    val matchesDomain = classification in targetDomains
-                    val matchesName = collectionNameTokens.any { token ->
-                        token.length > 3 && candidate.title.lowercase().contains(token)
-                    }
+                    val matchesDomain = classification in TARGET_DOMAINS
+                    val matchesName = collectionNameTokens.isNotEmpty() &&
+                        collectionNameTokens.any { token -> candidate.title.lowercase().contains(token) }
                     matchesDomain || matchesName
                 }.sortedByDescending { it.createdAt }.take(10)
 
-                val others = (available - suggested.toSet()).sortedByDescending { it.createdAt }
+                val suggestedIds = suggested.mapTo(HashSet(suggested.size)) { it.id }
+                val others = available.filterNot { it.id in suggestedIds }.sortedByDescending { it.createdAt }
 
                 CollectionDetailUiState(
                     collection = collection,
@@ -93,7 +101,11 @@ class CollectionDetailViewModel @Inject constructor(
         }
     }
 
-    fun rename(name: String) = withCollection { repository.renameCollection(it.id, name) }
+    fun rename(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || trimmed.length > MAX_COLLECTION_NAME_LENGTH) return
+        withCollection { runCatching { repository.renameCollection(it.id, trimmed) } }
+    }
 
     fun togglePinned() = withCollection { repository.setCollectionPinned(it.id, !it.isPinned) }
 
@@ -108,5 +120,11 @@ class CollectionDetailViewModel @Inject constructor(
     private fun withCollection(block: suspend (PersonalCollection) -> Unit) {
         val collection = _uiState.value.collection ?: return
         viewModelScope.launch { block(collection) }
+    }
+
+    private companion object {
+        const val MAX_COLLECTION_NAME_LENGTH = 120
+        val TOKEN_SPLIT_REGEX = Regex("\\s+|-|_")
+        val TARGET_DOMAINS = setOf("REAL_ESTATE", "LEGAL_DOCUMENT", "MEDICAL_RECORD", "PRESCRIPTION")
     }
 }

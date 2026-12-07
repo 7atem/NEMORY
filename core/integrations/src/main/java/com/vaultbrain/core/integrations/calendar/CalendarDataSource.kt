@@ -45,8 +45,8 @@ class AndroidCalendarDataSource @Inject constructor(
         preferences.edit().putStringSet(KEY_SELECTED, ids.map(Long::toString).toSet()).apply()
     }
 
-    override suspend fun calendars(): List<CalendarInfo> {
-        if (!hasReadPermission()) return emptyList()
+    override suspend fun calendars(): List<CalendarInfo> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (!hasReadPermission()) return@withContext emptyList()
         val projection = arrayOf(
             CalendarContract.Calendars._ID,
             CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
@@ -54,7 +54,7 @@ class AndroidCalendarDataSource @Inject constructor(
             CalendarContract.Calendars.ACCOUNT_NAME,
             CalendarContract.Calendars.VISIBLE
         )
-        return runCatching {
+        runCatching {
             resolver.query(
                 CalendarContract.Calendars.CONTENT_URI,
                 projection,
@@ -84,8 +84,8 @@ class AndroidCalendarDataSource @Inject constructor(
         calendarIds: Set<Long>,
         startAt: Long,
         endAt: Long
-    ): List<CalendarEventRow> {
-        if (!hasReadPermission() || calendarIds.isEmpty()) return emptyList()
+    ): List<CalendarEventRow> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (!hasReadPermission() || calendarIds.isEmpty()) return@withContext emptyList()
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
             ContentUris.appendId(it, startAt)
             ContentUris.appendId(it, endAt)
@@ -105,7 +105,7 @@ class AndroidCalendarDataSource @Inject constructor(
         )
         val placeholders = calendarIds.joinToString(",") { "?" }
         val selection = "${CalendarContract.Instances.CALENDAR_ID} IN ($placeholders)"
-        return resolver.query(
+        resolver.query(
             uri,
             projection,
             selection,

@@ -295,10 +295,14 @@ open class VaultRepository @Inject constructor(
         if (DecoySessionState.isDecoy.value) null else vaultItemDao.getById(id)?.let(VaultItemMapper::toDomain)
 
     suspend fun getByIds(ids: List<String>): List<VaultItem> =
-        if (DecoySessionState.isDecoy.value) {
+        if (DecoySessionState.isDecoy.value || ids.isEmpty()) {
             emptyList()
-        } else {
+        } else if (ids.size <= SQLITE_BIND_CHUNK_SIZE) {
             vaultItemDao.getByIds(ids).map(VaultItemMapper::toDomain)
+        } else {
+            ids.chunked(SQLITE_BIND_CHUNK_SIZE).flatMap { chunk ->
+                vaultItemDao.getByIds(chunk).map(VaultItemMapper::toDomain)
+            }
         }
 
     suspend fun save(item: VaultItem) {
@@ -372,7 +376,7 @@ open class VaultRepository @Inject constructor(
         now: Long = System.currentTimeMillis()
     ): Boolean {
         if (DecoySessionState.isDecoy.value) return false
-        require(errorCode.matches(Regex("[A-Z0-9_]{1,64}"))) { "Invalid enrichment error code" }
+        require(errorCode.matches(ERROR_CODE_REGEX)) { "Invalid enrichment error code" }
         return vaultItemDao.failClaimedEnrichment(id, errorCode, maxAttempts, now) == 1
     }
 
@@ -474,8 +478,8 @@ open class VaultRepository @Inject constructor(
      */
     private fun buildFtsQuery(raw: String): String? {
         val tokens = raw.trim()
-            .split(Regex("\\s+"))
-            .map { it.replace(Regex("[^\\p{L}\\p{N}_]"), "") }
+            .split(WHITESPACE_REGEX)
+            .map { NON_FTS_TOKEN_REGEX.replace(it, "") }
             .filter { it.isNotBlank() }
         return tokens.takeIf { it.isNotEmpty() }?.joinToString(" ") { "$it*" }
     }
@@ -494,9 +498,13 @@ open class VaultRepository @Inject constructor(
         hasImage: Boolean? = null,
         collectionId: String? = null
     ): List<String> {
-        if (itemIds.isEmpty()) return emptyList()
-        val membershipCollectionId =
-            if (DecoySessionState.isDecoy.value) null else collectionId
+        if (DecoySessionState.isDecoy.value || itemIds.isEmpty()) return emptyList()
+        if (itemIds.size > SQLITE_BIND_CHUNK_SIZE) {
+            return itemIds.chunked(SQLITE_BIND_CHUNK_SIZE).flatMap { chunk ->
+                filterIds(chunk, lensTag, dateFrom, dateTo, hasImage, collectionId)
+            }
+        }
+        val membershipCollectionId = collectionId
 
         val bindArgs = mutableListOf<Any>()
         val inPlaceholders = itemIds.joinToString(",") { "?" }
@@ -545,7 +553,8 @@ open class VaultRepository @Inject constructor(
     }
 
     suspend fun getExpiringSoon(now: Long, limit: Int): List<VaultItem> =
-        vaultItemDao.getExpiringSoon(now, limit).map(VaultItemMapper::toDomain)
+        if (DecoySessionState.isDecoy.value) emptyList()
+        else vaultItemDao.getExpiringSoon(now, limit).map(VaultItemMapper::toDomain)
 
     suspend fun setArchived(id: String, isArchived: Boolean) {
         if (DecoySessionState.isDecoy.value) return
@@ -624,5 +633,9 @@ open class VaultRepository @Inject constructor(
 
     private companion object {
         const val MAX_COLLECTION_NAME_LENGTH = 120
+        const val SQLITE_BIND_CHUNK_SIZE = 900
+        val ERROR_CODE_REGEX = Regex("[A-Z0-9_]{1,64}")
+        val WHITESPACE_REGEX = Regex("\\s+")
+        val NON_FTS_TOKEN_REGEX = Regex("[^\\p{L}\\p{N}_]")
     }
 }

@@ -1,6 +1,7 @@
 name: iosApp
 options:
   bundleIdPrefix: com.nemory
+  developmentLanguage: en
   deploymentTarget:
     iOS: 17.0
 settings:
@@ -21,13 +22,26 @@ targets:
       path: iosApp/Info.plist
       properties:
         CADisableMinimumFrameDurationOnPhone: true
+        # Required: without a launch screen key iOS runs the app in legacy 320x480
+        # compatibility mode (scaled up and letterboxed with black bars). XcodeGen
+        # regenerates Info.plist from these properties, so it must be declared here.
+        UILaunchScreen:
+          UIImageRespectsSafeAreaInsets: false
+        # English and Arabic, matching the Android app; strings live in Localizable.xcstrings.
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - ar
         CFBundleVersion: "11"
         NSFaceIDUsageDescription: "Nemory uses Face ID to demo the shared authentication layer."
         NSCameraUsageDescription: "Nemory uses the camera to capture documents and photos into your vault."
         NSPhotoLibraryUsageDescription: "Nemory lets you pick photos from your library to store in your vault."
         NSLocationWhenInUseUsageDescription: "Nemory can attach your current location to captures so you remember where they happened."
         NSRemindersUsageDescription: "Nemory connects with Apple Reminders to sync deadlines, bill reminders, and expiry alerts."
+        NSRemindersFullAccessUsageDescription: "Nemory connects with Apple Reminders to sync deadlines, bill reminders, and expiry alerts."
         NSCalendarsUsageDescription: "Nemory connects with Apple Calendar to link document events, flights, and expiry dates."
+        NSCalendarsFullAccessUsageDescription: "Nemory connects with Apple Calendar to link document events, flights, and expiry dates."
+        NSSpeechRecognitionUsageDescription: "Nemory uses on-device speech recognition to transcribe voice notes into your vault."
         NSContactsUsageDescription: "Nemory discovers life-admin contacts like doctors and insurers to link with your documents."
         NSHealthShareUsageDescription: "Nemory syncs your health vitals and medical metrics into your secure life vault."
         NSHealthUpdateUsageDescription: "Nemory can log health data and medication schedules with your permission."

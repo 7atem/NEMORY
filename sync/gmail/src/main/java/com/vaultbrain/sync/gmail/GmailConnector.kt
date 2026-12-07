@@ -73,11 +73,14 @@ class GmailConnector @Inject constructor(
             val existing = repository.getRecordsForConnection(CONNECTOR_ID, connection.accountId)
                 .associateBy(ExternalRecord::externalId)
             val page = dataSource.page(connection.accountId, now - LOOKBACK_MS, MAX_MESSAGES_PER_SYNC, connection.metadataJson)
+            if (DecoySessionState.isDecoy.value || repository.getConnection(CONNECTOR_ID, connection.accountId)?.state != ConnectionState.CONNECTED) {
+                return@runCatching emptySync(connection.accountId)
+            }
             val rows = page.messages.distinctBy(GmailMessageRow::id)
             var added = 0
             var updated = 0
             rows.forEach { row ->
-                if (DecoySessionState.isDecoy.value || repository.getConnection(CONNECTOR_ID, connection.accountId)?.state != ConnectionState.CONNECTED) return@runCatching emptySync(connection.accountId)
+                if (DecoySessionState.isDecoy.value) return@runCatching emptySync(connection.accountId)
                 val normalized = normalize(connection.accountId, row)
                 val prior = existing[normalized.externalId]
                 // Keep user-managed state (resolved/seen) across re-syncs.
@@ -174,13 +177,15 @@ class GmailConnector @Inject constructor(
 internal object GmailTextSanitizer {
     private val BLOCKED = Regex("(?is)<(script|style|iframe|object)[^>]*>.*?</\\1>")
     private val TAG = Regex("(?s)<[^>]+>")
+    private val HORIZONTAL_WS = Regex("[ \\t]+")
+    private val EXCESS_NEWLINES = Regex("\\n{3,}")
     fun sanitize(value: String): String = value
         .replace(BLOCKED, " ")
         .replace(TAG, " ")
         .replace("&nbsp;", " ", ignoreCase = true)
         .replace("&amp;", "&", ignoreCase = true)
-        .replace(Regex("[ \\t]+"), " ")
-        .replace(Regex("\\n{3,}"), "\n\n")
+        .replace(HORIZONTAL_WS, " ")
+        .replace(EXCESS_NEWLINES, "\n\n")
         .trim()
         .take(16_000)
 }

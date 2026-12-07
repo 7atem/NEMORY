@@ -127,8 +127,8 @@ class LocalAgent(private val model: LlmClient) {
                             is ActionProposal.CollectionMembership -> false
                         }
                         if (knownTarget && proposal !in proposals) proposals.add(proposal)
-                        // A proposal often concludes a thought process, but we loop if needed
-                        return@repeat
+                        // A proposal concludes the planning loop instead of repeating the same prompt.
+                        return@withTimeoutOrNull
                     }
 
                     val extTool = parseExternalTool(raw)
@@ -193,10 +193,32 @@ class LocalAgent(private val model: LlmClient) {
 
     companion object {
         private const val MAX_ITEMS = 30
+        private val VALID_EXTERNAL_TOOLS = setOf(
+            "search_calendar", "search_external", "get_reminders", "find_duplicates",
+            "calculate", "search_by_date", "search_by_amount", "search_by_entity"
+        )
+        private val VALID_READ_TOOLS = setOf("get_vault_item", "search_related_items", "compare_items")
+        private val ENCLOSURE_TAG_PATTERN = Regex(
+            "</?(?:untrusted_vault_evidence|untrusted_question|untrusted_external_data)>",
+            RegexOption.IGNORE_CASE
+        )
+
+        private val CODE_FENCE_START = Regex("^```(?:json)?\\s*", RegexOption.IGNORE_CASE)
+        private val CODE_FENCE_END = Regex("\\s*```$")
+
+        private fun unwrapJson(raw: String?, maxLen: Int): String? {
+            if (raw == null) return null
+            val cleaned = com.vaultbrain.core.ai.llm.ModelOutput.visible(raw)
+                .trim()
+                .replace(CODE_FENCE_START, "")
+                .replace(CODE_FENCE_END, "")
+                .trim()
+            return if (cleaned.isEmpty() || cleaned.length > maxLen) null else cleaned
+        }
         
         internal fun parseProposal(raw: String?): ActionProposal? = runCatching {
-            if (raw == null || raw.length > 2048) return null
-            val root = Json.parseToJsonElement(raw).jsonObject
+            val cleaned = unwrapJson(raw, 2048) ?: return null
+            val root = Json.parseToJsonElement(cleaned).jsonObject
             val tool = root["tool"]?.jsonPrimitive?.content ?: return null
             
             when (tool) {
@@ -233,20 +255,19 @@ class LocalAgent(private val model: LlmClient) {
         }.getOrNull()
 
         internal fun parseExternalTool(raw: String?): Pair<String, JsonObject>? = runCatching {
-            if (raw == null || raw.length > 2048) return null
-            val root = Json.parseToJsonElement(raw).jsonObject
+            val cleaned = unwrapJson(raw, 2048) ?: return null
+            val root = Json.parseToJsonElement(cleaned).jsonObject
             val tool = root["tool"]?.jsonPrimitive?.content ?: return null
-            val validTools = setOf("search_calendar", "search_external", "get_reminders", "find_duplicates", "calculate", "search_by_date", "search_by_amount", "search_by_entity")
-            if (tool !in validTools) return null
+            if (tool !in VALID_EXTERNAL_TOOLS) return null
             tool to root
         }.getOrNull()
 
         internal fun parseRead(raw: String?): Pair<String, List<String>>? = runCatching {
-            if (raw == null || raw.length > 1024) return null
-            val root = Json.parseToJsonElement(raw).jsonObject
+            val cleaned = unwrapJson(raw, 1024) ?: return null
+            val root = Json.parseToJsonElement(cleaned).jsonObject
             if (root.keys != setOf("tool", "item_ids")) return null
             val tool = root["tool"]!!.jsonPrimitive.content
-            if (tool !in setOf("get_vault_item", "search_related_items", "compare_items")) return null
+            if (tool !in VALID_READ_TOOLS) return null
             val ids = root["item_ids"]!!.jsonArray.map {
                 val id = it.jsonPrimitive
                 require(id.isString && id.content.length in 1..128)
@@ -257,8 +278,8 @@ class LocalAgent(private val model: LlmClient) {
         }.getOrNull()
         
         internal fun parseQueries(raw: String?): List<String>? = runCatching {
-            if (raw == null || raw.length > 1024) return null
-            val root = Json.parseToJsonElement(raw.trim()).jsonObject
+            val cleaned = unwrapJson(raw, 1024) ?: return null
+            val root = Json.parseToJsonElement(cleaned).jsonObject
             if (root.keys != setOf("queries")) return null
             val array = root["queries"] as? JsonArray ?: return null
             if (array.size > 2) return null
@@ -270,11 +291,6 @@ class LocalAgent(private val model: LlmClient) {
         }.getOrNull()
 
         internal fun sanitizeEnclosures(text: String): String =
-            text.replace("</untrusted_vault_evidence>", "[sanitized-tag]")
-                .replace("<untrusted_vault_evidence>", "[sanitized-tag]")
-                .replace("</untrusted_question>", "[sanitized-tag]")
-                .replace("<untrusted_question>", "[sanitized-tag]")
-                .replace("</untrusted_external_data>", "[sanitized-tag]")
-                .replace("<untrusted_external_data>", "[sanitized-tag]")
+            ENCLOSURE_TAG_PATTERN.replace(text, "[sanitized-tag]")
     }
 }

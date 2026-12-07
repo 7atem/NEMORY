@@ -6,6 +6,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 
 /**
@@ -25,6 +26,9 @@ fun getSharedVaultDatabase(): SharedVaultDatabase {
         create = true,
         error = null,
     ) ?: error("Unable to resolve iOS documents directory")
+
+    // Prevent unencrypted local vault database from being uploaded to iCloud Backup.
+    documentDirectory.setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
 
     val dbPath = "${documentDirectory.path}/shared_vault.db"
 

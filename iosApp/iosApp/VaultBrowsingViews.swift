@@ -7,6 +7,7 @@ import UIKit
 struct VaultItemDetailView: View {
     let itemId: String
     private let bridge = IosVaultBridge.shared
+    @Environment(\.dismiss) private var dismiss
 
     @State private var detail: VaultItemDetail?
     @State private var didLoad = false
@@ -547,9 +548,15 @@ struct VaultItemDetailView: View {
 
                                 if !ocrSearchQuery.isEmpty {
                                     let matchCount = countMatches(of: ocrSearchQuery, in: ocr)
-                                    Text(matchCount > 0 ? "Found \(matchCount) occurrence(s)" : "No matches found")
-                                        .font(.caption2.weight(.medium))
-                                        .foregroundStyle(matchCount > 0 ? Color.accentColor : Color.secondary)
+                                    Group {
+                                        if matchCount > 0 {
+                                            Text("Found \(matchCount) occurrences")
+                                        } else {
+                                            Text("No matches found")
+                                        }
+                                    }
+                                    .font(.caption2.weight(.medium))
+                                    .foregroundStyle(matchCount > 0 ? Color.accentColor : Color.secondary)
                                 }
 
                                 Text(ocr)
@@ -558,8 +565,14 @@ struct VaultItemDetailView: View {
                                     .textSelection(.enabled)
 
                                 if ocr.components(separatedBy: .newlines).count > 8 || ocr.count > 300 {
-                                    Button(isOcrExpanded ? "Show less" : "Show all text") {
+                                    Button {
                                         withAnimation { isOcrExpanded.toggle() }
+                                    } label: {
+                                        if isOcrExpanded {
+                                            Text("Show less")
+                                        } else {
+                                            Text("Show all text")
+                                        }
                                     }
                                     .font(.caption.weight(.semibold))
                                 }
@@ -627,8 +640,11 @@ struct VaultItemDetailView: View {
                     Button {
                         bridge.setItemPinned(id: itemId, pinned: !(detail?.isPinned ?? false)) { reload() }
                     } label: {
-                        Label(detail?.isPinned == true ? "Unpin" : "Pin",
-                              systemImage: detail?.isPinned == true ? "pin.slash" : "pin")
+                        if detail?.isPinned == true {
+                            Label("Unpin", systemImage: "pin.slash")
+                        } else {
+                            Label("Pin", systemImage: "pin")
+                        }
                     }
                     Button {
                         if detail?.isArchived == true {
@@ -637,8 +653,11 @@ struct VaultItemDetailView: View {
                             bridge.archiveItem(id: itemId) { reload() }
                         }
                     } label: {
-                        Label(detail?.isArchived == true ? "Unarchive" : "Archive",
-                              systemImage: "archivebox")
+                        if detail?.isArchived == true {
+                            Label("Unarchive", systemImage: "archivebox")
+                        } else {
+                            Label("Archive", systemImage: "archivebox")
+                        }
                     }
                     Divider()
                     Button(role: .destructive) {
@@ -649,6 +668,7 @@ struct VaultItemDetailView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
+                .accessibilityLabel("Item actions")
                 .accessibilityIdentifier("itemActions")
                 .disabled(detail == nil)
             }
@@ -665,7 +685,9 @@ struct VaultItemDetailView: View {
         }
         .confirmationDialog("Delete this item permanently?", isPresented: $showingDeleteConfirm, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                bridge.deleteItem(id: itemId) { }
+                bridge.deleteItem(id: itemId) {
+                    dismiss()
+                }
             }
             Button("Cancel", role: .cancel) { }
         }
@@ -1087,7 +1109,7 @@ struct CollectionsListView: View {
                                             .font(.headline.weight(.semibold))
                                     }
 
-                                    Text("\(collection.itemCount) item\(collection.itemCount == 1 ? "" : "s")")
+                                    Text("\(Int(collection.itemCount)) items")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
@@ -1305,7 +1327,7 @@ struct ItemCollectionsSheet: View {
                                         Text(collection.name)
                                             .font(.headline)
                                             .foregroundStyle(.primary)
-                                        Text("\(collection.itemCount) item\(collection.itemCount == 1 ? "" : "s")")
+                                        Text("\(Int(collection.itemCount)) items")
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }

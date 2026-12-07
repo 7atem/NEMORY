@@ -27,9 +27,9 @@ struct HomeView: View {
     private var greetingText: String {
         let hour = Calendar.current.component(.hour, from: Date())
         switch hour {
-        case 5..<12: return "Good morning"
-        case 12..<17: return "Good afternoon"
-        default: return "Good evening"
+        case 5..<12: return String(localized: "Good morning")
+        case 12..<17: return String(localized: "Good afternoon")
+        default: return String(localized: "Good evening")
         }
     }
 
@@ -52,7 +52,7 @@ struct HomeView: View {
 
                         HStack {
                             Text(greetingText)
-                                .font(.system(size: 32, weight: .bold, design: .rounded))
+                                .scaledFont(size: 32, weight: .bold, design: .rounded)
                             Spacer()
                             NavigationLink {
                                 ContentView()
@@ -77,6 +77,7 @@ struct HomeView: View {
                                     .background(.ultraThinMaterial, in: Circle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Settings")
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -238,7 +239,9 @@ struct HomeView: View {
                                 HStack(spacing: 5) {
                                     Image(systemName: "checklist")
                                         .font(.caption2)
-                                    Text("\(reminders.syncedCount > 0 ? "\(reminders.syncedCount) Synced" : "Reminders Ready")")
+                                    (reminders.syncedCount > 0
+                                        ? Text("\(reminders.syncedCount) Synced")
+                                        : Text("Reminders Ready"))
                                         .font(.caption2.weight(.medium))
                                 }
                                 .padding(.horizontal, 8)
@@ -274,7 +277,7 @@ struct HomeView: View {
                         } label: {
                             DashboardHubCard(
                                 title: "Vault",
-                                subtitle: "\(items.count) item\(items.count == 1 ? "" : "s")",
+                                subtitle: "\(items.count) items",
                                 systemImage: "archivebox.fill",
                                 gradient: [Color.blue, Color.cyan]
                             )
@@ -287,7 +290,7 @@ struct HomeView: View {
                         } label: {
                             DashboardHubCard(
                                 title: "Collections",
-                                subtitle: "\(collections.count) folder\(collections.count == 1 ? "" : "s")",
+                                subtitle: "\(collections.count) folders",
                                 systemImage: "folder.fill",
                                 gradient: [Color.indigo, Color.purple]
                             )
@@ -851,6 +854,7 @@ struct HomeView: View {
                 }
                 .padding(.bottom, 80)
             }
+            .accessibilityIdentifier("homeScroll")
             .navigationBarHidden(true)
             .overlay(alignment: .bottomTrailing) {
                 // Floating Scan / Capture Action Button
@@ -864,6 +868,9 @@ struct HomeView: View {
                         Text("Scan Document")
                             .font(.subheadline.weight(.semibold))
                     }
+                    // A floating overlay must not grow without bound: at accessibility
+                    // text sizes it covered most of the screen. Content stays fully scalable.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 14)
                     .background(
@@ -952,8 +959,9 @@ struct HomeView: View {
 // MARK: - Subviews
 
 private struct DashboardHubCard: View {
-    let title: String
-    let subtitle: String
+    // LocalizedStringKey so literal arguments are looked up in Localizable.xcstrings.
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     let systemImage: String
     let gradient: [Color]
 
@@ -1022,9 +1030,9 @@ private struct RecentItemCard: View {
 }
 
 private struct CapabilityRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let icon: String
-    let subtitle: String
+    let subtitle: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 14) {

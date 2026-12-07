@@ -199,30 +199,44 @@ class HomeViewModel @Inject constructor(
     private val demoItems = com.vaultbrain.feature.vault.components.PreviewData.sampleItems
     private val demoCollections = com.vaultbrain.feature.vault.components.PreviewData.demoCollections
     private val demoItemIds = demoItems.map { it.id }.toSet()
+    private val demoModeEnabled = MutableStateFlow(com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context))
 
     val uiState: StateFlow<HomeUiState> = combine(
         repository.observeRecent(50), // Increased to feed pattern detector
         repository.observeActive(),
         repository.observeActiveCollections(),
-        temporalContext
-    ) { recent, active, collections, temporal ->
+        temporalContext,
+        demoModeEnabled
+    ) { recent, active, collections, temporal, isDemoEnabled ->
         val now = System.currentTimeMillis()
         val expiryThreshold = now + 7L * 24 * 60 * 60 * 1000
-        val demoMode = com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context) &&
-            active.isEmpty() && collections.isEmpty()
+        val demoMode = isDemoEnabled && active.isEmpty() && collections.isEmpty()
         val effectiveRecent = if (recent.isEmpty() && demoMode) demoItems else recent
         val effectiveActive = if (active.isEmpty() && demoMode) demoItems else active
         val effectiveCollections = if (collections.isEmpty() && demoMode) demoCollections else collections
         val suggestion = patternDetector.detectPattern(effectiveRecent)
+        var needsReviewCount = 0
+        val expiringDocuments = mutableListOf<ExpiringDocument>()
+        for (item in effectiveActive) {
+            if (item.needsReview) needsReviewCount++
+            val exp = item.expiryDate?.takeIf { it in now..expiryThreshold }
+            val sec = item.secondaryAlertDate?.takeIf { it in now..expiryThreshold }
+            val earliest = when {
+                exp != null && sec != null -> minOf(exp, sec)
+                exp != null -> exp
+                else -> sec
+            }
+            if (earliest != null) {
+                expiringDocuments += ExpiringDocument(item.id, item.title, earliest)
+            }
+        }
+        val recentTop10 = effectiveRecent.take(10)
         HomeUiState(
-            recentItems = effectiveRecent.take(10), // Only first 10 for UI
+            recentItems = recentTop10, // Only first 10 for UI
             activeItems = effectiveActive,
             collections = effectiveCollections,
-            needsReviewCount = effectiveActive.count { it.needsReview },
-            expiringSoonCount = effectiveActive.count { item ->
-                listOfNotNull(item.expiryDate, item.secondaryAlertDate)
-                    .any { it in now..expiryThreshold }
-            },
+            needsReviewCount = needsReviewCount,
+            expiringSoonCount = expiringDocuments.size,
             quickCaptureSuggestion = suggestion,
             collectionSuggestion = patternDetector.detectCollectionPattern(effectiveRecent),
             todayEvents = temporal.todayEvents,
@@ -234,14 +248,9 @@ class HomeViewModel @Inject constructor(
                 todayReminders = temporal.todayReminders,
                 todayEvents = temporal.todayEvents,
                 todayGmail = temporal.todayGmail,
-                expiringDocuments = effectiveActive.mapNotNull { item ->
-                    listOfNotNull(item.expiryDate, item.secondaryAlertDate)
-                        .filter { it in now..expiryThreshold }
-                        .minOrNull()
-                        ?.let { due -> ExpiringDocument(item.id, item.title, due) }
-                },
-                recentDocuments = effectiveRecent.take(10), // Supply recent documents for proactive AI insights
-                needsReviewCount = effectiveActive.count { it.needsReview }
+                expiringDocuments = expiringDocuments,
+                recentDocuments = recentTop10, // Supply recent documents for proactive AI insights
+                needsReviewCount = needsReviewCount
             ),
             demoMode = demoMode,
             demoItemIds = if (demoMode) demoItemIds else emptySet()
@@ -277,6 +286,7 @@ class HomeViewModel @Inject constructor(
 
     fun dismissDemoMode() {
         com.vaultbrain.core.common.OnboardingState.setDemoModeEnabled(context, false)
+        demoModeEnabled.value = false
     }
 
     fun createReminder(title: String, dueAt: Long) {

@@ -28,14 +28,24 @@ object IosVaultBridge {
     private val scope = MainScope()
 
     private var observing = false
+    private var latestItems: List<VaultItemSummary>? = null
+    private val itemListeners = mutableListOf<(List<VaultItemSummary>) -> Unit>()
 
-    /** Starts pushing item-list updates to [onChange]. Subsequent calls are no-ops. */
+    /** Starts pushing item-list updates to [onChange], replaying the latest snapshot immediately. */
     fun startObservingItems(onChange: (List<VaultItemSummary>) -> Unit) {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onChange(emptyList())
+            return
+        }
+        itemListeners.add(onChange)
+        latestItems?.let(onChange)
         if (observing) return
         observing = true
         scope.launch {
             repository.observeItems().collect { summaries ->
-                onChange(summaries)
+                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                latestItems = safe
+                itemListeners.toList().forEach { it(safe) }
             }
         }
     }
@@ -58,24 +68,39 @@ object IosVaultBridge {
 
     private val searchObservers = mutableMapOf<String, Job>()
     private var archivedObserver: Job? = null
+    private var latestArchived: List<VaultItemSummary>? = null
+    private val archivedListeners = mutableListOf<(List<VaultItemSummary>) -> Unit>()
 
     /** Starts pushing search results for [query] to [onChange]. Blank query = active list.
      * Only one search observer runs at a time; previous ones are cancelled. */
     fun startObservingSearch(query: String, onChange: (List<VaultItemSummary>) -> Unit) {
         searchObservers.values.forEach { it.cancel() }
         searchObservers.clear()
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onChange(emptyList())
+            return
+        }
         searchObservers[query] = scope.launch {
             repository.observeSearch(query).collect { summaries ->
-                onChange(summaries)
+                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                onChange(safe)
             }
         }
     }
 
     fun startObservingArchived(onChange: (List<VaultItemSummary>) -> Unit) {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onChange(emptyList())
+            return
+        }
+        archivedListeners.add(onChange)
+        latestArchived?.let(onChange)
         if (archivedObserver != null) return
         archivedObserver = scope.launch {
             repository.observeArchivedItems().collect { summaries ->
-                onChange(summaries)
+                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                latestArchived = safe
+                archivedListeners.toList().forEach { it(safe) }
             }
         }
     }
@@ -182,14 +207,24 @@ object IosVaultBridge {
     // region Collections
 
     private var observingCollections = false
+    private var latestCollections: List<CollectionSummary>? = null
+    private val collectionListeners = mutableListOf<(List<CollectionSummary>) -> Unit>()
 
-    /** Starts pushing collection-list updates to [onChange]. Subsequent calls are no-ops. */
+    /** Starts pushing collection-list updates to [onChange], replaying the latest snapshot immediately. */
     fun startObservingCollections(onChange: (List<CollectionSummary>) -> Unit) {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onChange(emptyList())
+            return
+        }
+        collectionListeners.add(onChange)
+        latestCollections?.let(onChange)
         if (observingCollections) return
         observingCollections = true
         scope.launch {
             repository.observeCollections().collect { summaries ->
-                onChange(summaries)
+                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                latestCollections = safe
+                collectionListeners.toList().forEach { it(safe) }
             }
         }
     }
@@ -229,22 +264,32 @@ object IosVaultBridge {
     private val itemCollectionObservers = mutableMapOf<String, Job>()
     private val collectionItemObservers = mutableMapOf<String, Job>()
 
-    /** Starts pushing the collections containing [itemId] to [onChange]. One observer per item id. */
+    /** Starts pushing the collections containing [itemId] to [onChange], replacing any prior observer. */
     fun startObservingCollectionsForItem(itemId: String, onChange: (List<CollectionSummary>) -> Unit) {
-        if (itemCollectionObservers.containsKey(itemId)) return
+        itemCollectionObservers.remove(itemId)?.cancel()
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onChange(emptyList())
+            return
+        }
         itemCollectionObservers[itemId] = scope.launch {
             repository.observeCollectionsForItem(itemId).collect { summaries ->
-                onChange(summaries)
+                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                onChange(safe)
             }
         }
     }
 
-    /** Starts pushing the items inside [collectionId] to [onChange]. One observer per collection id. */
+    /** Starts pushing the items inside [collectionId] to [onChange], replacing any prior observer. */
     fun startObservingCollectionItems(collectionId: String, onChange: (List<VaultItemSummary>) -> Unit) {
-        if (collectionItemObservers.containsKey(collectionId)) return
+        collectionItemObservers.remove(collectionId)?.cancel()
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onChange(emptyList())
+            return
+        }
         collectionItemObservers[collectionId] = scope.launch {
             repository.observeCollectionItems(collectionId).collect { summaries ->
-                onChange(summaries)
+                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                onChange(safe)
             }
         }
     }
@@ -261,10 +306,15 @@ object IosVaultBridge {
 
     // region Item detail
 
-    /** Loads detail for one item; [onResult] receives null if it was deleted. */
+    /** Loads detail for one item; [onResult] receives null if it was deleted or in decoy mode. */
     fun loadItemDetail(id: String, onResult: (VaultItemDetail?) -> Unit) {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onResult(null)
+            return
+        }
         scope.launch {
-            onResult(repository.getItemDetail(id))
+            val detail = repository.getItemDetail(id)
+            onResult(if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) null else detail)
         }
     }
 
@@ -273,15 +323,25 @@ object IosVaultBridge {
     // region Brain + Briefing
 
     private var observingBrain = false
+    private var latestBrainMessages: List<BrainMessage>? = null
+    private val brainListeners = mutableListOf<(List<BrainMessage>) -> Unit>()
     private val foundationModelsClient by lazy { com.vaultbrain.shared.intelligence.AppleFoundationModelsClient() }
 
-    /** Starts pushing persisted brain turns to [onChange]. Subsequent calls are no-ops. */
+    /** Starts pushing persisted brain turns to [onChange], replaying the latest snapshot immediately. */
     fun startObservingBrainMessages(onChange: (List<BrainMessage>) -> Unit) {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onChange(emptyList())
+            return
+        }
+        brainListeners.add(onChange)
+        latestBrainMessages?.let(onChange)
         if (observingBrain) return
         observingBrain = true
         scope.launch {
             repository.observeBrainMessages().collect { messages ->
-                onChange(messages)
+                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else messages
+                latestBrainMessages = safe
+                brainListeners.toList().forEach { it(safe) }
             }
         }
     }
@@ -289,8 +349,16 @@ object IosVaultBridge {
     /** Asks the local brain: stores the user turn, computes the reply off the main thread.
      * Uses grounded vault retrieval first, enhanced by Apple Foundation Models when available. */
     fun askBrain(query: String, onResult: (String?) -> Unit) {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onResult(null)
+            return
+        }
         scope.launch {
             try {
+                if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+                    onResult(null)
+                    return@launch
+                }
                 repository.addBrainMessage(role = "user", text = query)
                 val (groundedSummary, _) = withContext(Dispatchers.Default) {
                     repository.brainReply(query)
@@ -310,8 +378,14 @@ object IosVaultBridge {
                     }
                 }
 
+                if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+                    onResult(null)
+                    return@launch
+                }
                 repository.addBrainMessage(role = "assistant", text = finalAnswer)
                 onResult(finalAnswer)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 onResult(null)
             }
@@ -319,6 +393,10 @@ object IosVaultBridge {
     }
 
     fun clearBrain(onDone: () -> Unit) {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onDone()
+            return
+        }
         scope.launch {
             repository.clearBrainMessages()
             onDone()
@@ -327,12 +405,18 @@ object IosVaultBridge {
 
     /** One-shot briefing digest for the briefing screen. */
     fun loadBriefing(onResult: (BriefingSnapshot?) -> Unit) {
+        if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+            onResult(null)
+            return
+        }
         scope.launch {
             try {
                 val snapshot = withContext(Dispatchers.Default) {
                     repository.loadBriefing()
                 }
-                onResult(snapshot)
+                onResult(if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) null else snapshot)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 onResult(null)
             }
@@ -361,19 +445,26 @@ object IosVaultBridge {
         onResult: (String?) -> Unit
     ) {
         scope.launch {
+            if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+                onResult(null)
+                return@launch
+            }
             try {
-                val nsData = NSData.dataWithContentsOfFile(tempPath)
-                if (nsData == null || nsData.length.toInt() == 0) {
+                val storedPath = withContext(Dispatchers.Default) {
+                    val nsData = NSData.dataWithContentsOfFile(tempPath)
+                    if (nsData == null || nsData.length.toInt() == 0) return@withContext null
+                    val bytes = ByteArray(nsData.length.toInt())
+                    bytes.usePinned { pinned ->
+                        memcpy(pinned.addressOf(0), nsData.bytes, nsData.length)
+                    }
+                    val now = com.vaultbrain.shared.util.currentTimeMillis()
+                    val suffix = NSUUID().UUIDString.take(8)
+                    val fileName = "capture-$now-$suffix.jpg"
+                    mediaStorage.saveMedia(fileName, bytes)
+                } ?: run {
                     onResult(null)
                     return@launch
                 }
-                val bytes = ByteArray(nsData.length.toInt())
-                bytes.usePinned { pinned ->
-                    memcpy(pinned.addressOf(0), nsData.bytes, nsData.length)
-                }
-                val now = com.vaultbrain.shared.util.currentTimeMillis()
-                val fileName = "capture-$now.jpg"
-                val storedPath = mediaStorage.saveMedia(fileName, bytes)
                 val source = com.vaultbrain.shared.model.SourceType.entries
                     .firstOrNull { it.name == sourceName }
                     ?: com.vaultbrain.shared.model.SourceType.CAMERA
@@ -389,8 +480,12 @@ object IosVaultBridge {
                     expiryDateMillis = expiryDateMillis.takeIf { it > 0 },
                     evidenceCoordinatesJson = evidenceCoordinatesJson,
                 )
-                NSFileManager.defaultManager.removeItemAtPath(tempPath, error = null)
+                withContext(Dispatchers.Default) {
+                    NSFileManager.defaultManager.removeItemAtPath(tempPath, error = null)
+                }
                 onResult(itemId)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 onResult(null)
             }
@@ -405,19 +500,26 @@ object IosVaultBridge {
     @OptIn(ExperimentalForeignApi::class)
     fun importCapturedImage(tempPath: String, sourceName: String, onResult: (String?) -> Unit) {
         scope.launch {
+            if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+                onResult(null)
+                return@launch
+            }
             try {
-                val nsData = NSData.dataWithContentsOfFile(tempPath)
-                if (nsData == null || nsData.length.toInt() == 0) {
+                val now = com.vaultbrain.shared.util.currentTimeMillis()
+                val storedPath = withContext(Dispatchers.Default) {
+                    val nsData = NSData.dataWithContentsOfFile(tempPath)
+                    if (nsData == null || nsData.length.toInt() == 0) return@withContext null
+                    val bytes = ByteArray(nsData.length.toInt())
+                    bytes.usePinned { pinned ->
+                        memcpy(pinned.addressOf(0), nsData.bytes, nsData.length)
+                    }
+                    val suffix = NSUUID().UUIDString.take(8)
+                    val fileName = "capture-$now-$suffix.jpg"
+                    mediaStorage.saveMedia(fileName, bytes)
+                } ?: run {
                     onResult(null)
                     return@launch
                 }
-                val bytes = ByteArray(nsData.length.toInt())
-                bytes.usePinned { pinned ->
-                    memcpy(pinned.addressOf(0), nsData.bytes, nsData.length)
-                }
-                val now = com.vaultbrain.shared.util.currentTimeMillis()
-                val fileName = "capture-$now.jpg"
-                val storedPath = mediaStorage.saveMedia(fileName, bytes)
                 val source = com.vaultbrain.shared.model.SourceType.entries
                     .firstOrNull { it.name == sourceName }
                     ?: com.vaultbrain.shared.model.SourceType.MANUAL
@@ -426,8 +528,12 @@ object IosVaultBridge {
                     source = source,
                     capturedImageUri = storedPath,
                 )
-                NSFileManager.defaultManager.removeItemAtPath(tempPath, error = null)
+                withContext(Dispatchers.Default) {
+                    NSFileManager.defaultManager.removeItemAtPath(tempPath, error = null)
+                }
                 onResult(itemId)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 onResult(null)
             }

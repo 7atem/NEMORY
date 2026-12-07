@@ -106,9 +106,13 @@ class SettingsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            auditLogDao.observeRecent(50).collect { logs ->
-                _uiState.value = _uiState.value.copy(auditLogs = logs)
-            }
+            kotlinx.coroutines.flow.combine(
+                auditLogDao.observeRecent(50),
+                com.vaultbrain.core.common.security.DecoySessionState.isDecoy
+            ) { logs, isDecoy -> if (isDecoy) emptyList() else logs }
+                .collect { logs ->
+                    _uiState.value = _uiState.value.copy(auditLogs = logs)
+                }
         }
         viewModelScope.launch {
             com.vaultbrain.core.common.preferences.AppearancePreferences.themeMode.collect { mode ->
@@ -121,8 +125,13 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            val status = runCatching { aiCapabilityManager.refresh().modelStatus }
-                .getOrElse { PrivateAiStatus.ERROR }
+            val status = try {
+                aiCapabilityManager.refresh().modelStatus
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                PrivateAiStatus.ERROR
+            }
             _uiState.value = _uiState.value.copy(privateAiStatus = status)
         }
         viewModelScope.launch {
@@ -254,6 +263,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun exportPortableBackup(uri: Uri, passphrase: String) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(backupInProgress = true)
             val result = driveBackupManager.exportToUri(uri, passphrase.toCharArray())
@@ -268,6 +278,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun importPortableBackup(uri: Uri, passphrase: String) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(backupInProgress = true)
             val result = driveBackupManager.importFromUri(uri, passphrase.toCharArray())
@@ -308,6 +319,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun reprocessAllWithGemma() {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         if (gemmaModelManager.status.value != GemmaModelStatus.READY) return
         viewModelScope.launch {
             localAiAdoptionManager.reprocessAllItems()
@@ -322,7 +334,13 @@ class SettingsViewModel @Inject constructor(
     fun refreshRemoveAdsOffer() {
         if (_uiState.value.adEntitlement == AdEntitlement.AD_FREE) return
         viewModelScope.launch {
-            val details = runCatching { billingManager.refreshProductDetails() }.getOrNull()
+            val details = try {
+                billingManager.refreshProductDetails()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
             _uiState.value = _uiState.value.copy(
                 removeAdsPrice = details?.oneTimePurchaseOfferDetails?.formattedPrice
             )
@@ -337,7 +355,13 @@ class SettingsViewModel @Inject constructor(
         }
         _uiState.value = _uiState.value.copy(billingInProgress = true, billingNotice = null)
         viewModelScope.launch {
-            val result = runCatching { billingManager.purchaseRemoveAds(activity) }.getOrNull()
+            val result = try {
+                billingManager.purchaseRemoveAds(activity)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
             val notice = when (result?.responseCode) {
                 BillingClient.BillingResponseCode.OK,
                 BillingClient.BillingResponseCode.USER_CANCELED -> null

@@ -71,7 +71,7 @@ class VaultBrowserViewModel @Inject constructor(
 
     private val demoItems = com.vaultbrain.feature.vault.components.PreviewData.sampleItems
     private val demoItemIds = demoItems.map { it.id }.toSet()
-    private val demoModeEnabled = com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context)
+    private val demoModeEnabled = MutableStateFlow(com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context))
 
     private var initialStateApplied = false
 
@@ -94,47 +94,47 @@ class VaultBrowserViewModel @Inject constructor(
         }
 
         combine(
-            itemsFlow,
+            combine(itemsFlow, demoModeEnabled) { items, demo -> items to demo },
             activeFilter,
             sortOrder,
             selectedItemIds,
             repository.observeActiveCollections()
-        ) { allItems, filter, sort, selected, collections ->
+        ) { (allItems, isDemoEnabled), filter, sort, selected, collections ->
             val now = System.currentTimeMillis()
             val expiryThreshold = now + 7L * 24 * 60 * 60 * 1000 // 7 days
-            val showDemo = demoModeEnabled &&
+            val showDemo = isDemoEnabled &&
                 allItems.isEmpty() &&
                 searchQuery.value.isBlank() &&
                 activeCollectionId.value == null
             val effectiveItems = if (showDemo) demoItems else allItems
 
-            var filtered = effectiveItems
-
             // Natural-language filters share Brain's validated intent parser. Unknown
             // wording still uses encrypted FTS search above.
-            val baseFiltered = applyIntentFilter(filtered, intent, now)
+            val baseFiltered = applyIntentFilter(effectiveItems, intent, now)
 
-            val counts = BrowserFilter.entries.associateWith { f ->
-                when (f) {
-                    BrowserFilter.PINNED -> baseFiltered.count { it.isPinned }
-                    BrowserFilter.EXPIRING -> baseFiltered.count {
-                        listOfNotNull(it.expiryDate, it.secondaryAlertDate).any { date ->
-                            date in now..expiryThreshold
-                        }
-                    }
-                    BrowserFilter.NEEDS_REVIEW -> baseFiltered.count { it.needsReview }
-                    else -> baseFiltered.size
-                }
+            fun isExpiringSoon(item: VaultItem): Boolean =
+                (item.expiryDate != null && item.expiryDate!! in now..expiryThreshold) ||
+                    (item.secondaryAlertDate != null && item.secondaryAlertDate!! in now..expiryThreshold)
+
+            var pinnedCount = 0
+            var expiringCount = 0
+            var needsReviewCount = 0
+            for (item in baseFiltered) {
+                if (item.isPinned) pinnedCount++
+                if (isExpiringSoon(item)) expiringCount++
+                if (item.needsReview) needsReviewCount++
             }
+            val counts = mapOf(
+                BrowserFilter.ALL to baseFiltered.size,
+                BrowserFilter.PINNED to pinnedCount,
+                BrowserFilter.EXPIRING to expiringCount,
+                BrowserFilter.NEEDS_REVIEW to needsReviewCount
+            )
 
             // 1. Filter
-            filtered = when (filter) {
+            var filtered = when (filter) {
                 BrowserFilter.PINNED -> baseFiltered.filter { it.isPinned }
-                BrowserFilter.EXPIRING -> baseFiltered.filter {
-                    listOfNotNull(it.expiryDate, it.secondaryAlertDate).any { date ->
-                        date in now..expiryThreshold
-                    }
-                }
+                BrowserFilter.EXPIRING -> baseFiltered.filter(::isExpiringSoon)
                 BrowserFilter.NEEDS_REVIEW -> baseFiltered.filter { it.needsReview }
                 else -> baseFiltered
             }
@@ -252,6 +252,7 @@ class VaultBrowserViewModel @Inject constructor(
 
     fun dismissDemoMode() {
         com.vaultbrain.core.common.OnboardingState.setDemoModeEnabled(context, false)
+        demoModeEnabled.value = false
     }
 
     private fun applyIntentFilter(items: List<VaultItem>, intent: QueryIntent?, now: Long): List<VaultItem> =
@@ -323,12 +324,13 @@ class VaultBrowserViewModel @Inject constructor(
             ?: parsedMetadata[key]?.trim()?.takeIf(String::isNotBlank)
     }
 
-    private fun String.normalizedSearch(): String = lowercase().replace(Regex("\\s+"), " ").trim()
+    private fun String.normalizedSearch(): String = lowercase().replace(WHITESPACE_REGEX, " ").trim()
 
     private companion object {
         const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
+        val WHITESPACE_REGEX = Regex("\\s+")
         val MONEY_CATEGORIES = setOf(Classification.RECEIPT, Classification.INVOICE)
-        val TRAVEL_CATEGORIES = setOf(Classification.TICKET, Classification.HOTEL)
+        val TRAVEL_CATEGORIES = setOf(Classification.TICKET, Classification.FLIGHT_BOARDING_PASS, Classification.HOTEL)
         val MEDIA_CATEGORIES = setOf(Classification.MOVIE, Classification.TV_SERIES, Classification.BOOK)
         val COMPLETED_MEDIA_STATUSES = setOf(
             "watched", "read", "finished", "completed", "done",

@@ -2,17 +2,18 @@ import SwiftUI
 
 /// System font with a fixed design size that still follows Dynamic Type.
 ///
-/// At the default text size it renders exactly like `.font(.system(size:weight:design:))`,
-/// so existing layouts are unchanged; when the user raises their text size, it grows
-/// proportionally with the closest matching text style. Use it instead of fixed
-/// `.system(size:)` fonts for any text a person needs to read.
+/// At the default text size it renders like `.font(.system(size:weight:design:))`, except
+/// that sizes below Apple's 11pt legibility minimum are raised to 11pt. When the user raises
+/// their text size, it grows proportionally with the closest matching text style. Use it
+/// instead of fixed `.system(size:)` fonts for any text a person needs to read.
 private struct ScaledSystemFont: ViewModifier {
     @ScaledMetric private var size: CGFloat
     private let weight: Font.Weight
     private let design: Font.Design
 
     init(size: CGFloat, weight: Font.Weight, design: Font.Design) {
-        _size = ScaledMetric(wrappedValue: size, relativeTo: ScaledFontStyle.textStyle(for: size))
+        let readable = ScaledFontStyle.readableSize(size)
+        _size = ScaledMetric(wrappedValue: readable, relativeTo: ScaledFontStyle.textStyle(for: readable))
         self.weight = weight
         self.design = design
     }
@@ -24,6 +25,13 @@ private struct ScaledSystemFont: ViewModifier {
 
 /// Maps a design point size to the Dynamic Type style whose scaling curve it should follow.
 enum ScaledFontStyle {
+    /// Apple's Human Interface Guidelines minimum for legible text (caption2).
+    static let minimumReadableSize: CGFloat = 11
+
+    static func readableSize(_ size: CGFloat) -> CGFloat {
+        max(size, minimumReadableSize)
+    }
+
     static func textStyle(for size: CGFloat) -> Font.TextStyle {
         switch size {
         case ..<12: return .caption2

@@ -70,7 +70,7 @@ object ExperienceKeywordLibrary {
             .toMap()
 
         return COMPILED_GROUPS.entries
-            .map { (experienceId, groupRegexes) ->
+            .mapNotNull { (experienceId, groupRegexes) ->
                 val matchedGroups = mutableListOf<String>()
                 groupRegexes.forEach { regex ->
                     val match = regex.find(ocrText)
@@ -80,6 +80,7 @@ object ExperienceKeywordLibrary {
                 }
 
                 val keywordScore = matchedGroups.size.toFloat()
+                if (keywordScore == 0f) return@mapNotNull null
                 val freqBoost = when (frequencyRank[experienceId]) {
                     in 0..2 -> 2f   // top-3 most used
                     in 3..5 -> 1f   // top 4-6 most used
@@ -92,7 +93,6 @@ object ExperienceKeywordLibrary {
                     matchedKeywords = matchedGroups.map { it.lowercase() }.distinct()
                 )
             }
-            .filter { it.score > 0f }
             .sortedByDescending { it.score }
             .take(topN)
     }

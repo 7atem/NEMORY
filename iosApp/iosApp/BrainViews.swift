@@ -16,12 +16,13 @@ struct BrainView: View {
     @State private var isThinking = false
     @FocusState private var inputFocused: Bool
 
+    // Localized: the chip shows the question and tapping sends the same text to Brain.
     private let suggestions = [
-        "What are my upcoming flights & documents?",
-        "Expiring documents & renewals",
-        "Life admin reminders & calendar",
-        "Recent receipts & spend",
-        "Collections overview"
+        String(localized: "What are my upcoming flights & documents?"),
+        String(localized: "Expiring documents & renewals"),
+        String(localized: "Life admin reminders & calendar"),
+        String(localized: "Recent receipts & spend"),
+        String(localized: "Collections overview")
     ]
 
     var body: some View {

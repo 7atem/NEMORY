@@ -12,14 +12,15 @@ internal object ReceiptFieldExtractor {
     )
 
     fun extract(text: String): Result {
-        val lines = text.lineSequence()
-            .map { it.trim().replace(WHITESPACE, " ") }
+        val rawLines = text.lineSequence()
+            .map(String::trim)
             .filter(String::isNotBlank)
             .toList()
-        if (lines.isEmpty()) return Result(null, emptyMap())
+        if (rawLines.isEmpty()) return Result(null, emptyMap())
+        val lines = rawLines.map { it.replace(WHITESPACE, " ") }
 
         val merchant = findMerchant(lines)
-        val items = extractItems(lines)
+        val items = extractItems(rawLines)
         val purchaseDate = DATE.find(text)?.value
         val purchaseTime = TIME.find(text)?.value?.replace(WHITESPACE, " ")
 
@@ -92,11 +93,12 @@ internal object ReceiptFieldExtractor {
         }
     }
 
-    private fun extractItems(lines: List<String>): List<Pair<String, String>> = lines.mapNotNull { line ->
-        val match = PRICED_ITEM_WITH_CURRENCY.matchEntire(line)
-            ?: PRICED_ITEM_WITH_COLUMNS.matchEntire(line)
+    private fun extractItems(rawLines: List<String>): List<Pair<String, String>> = rawLines.mapNotNull { rawLine ->
+        val normalizedLine = rawLine.replace(WHITESPACE, " ")
+        val match = PRICED_ITEM_WITH_CURRENCY.matchEntire(normalizedLine)
+            ?: PRICED_ITEM_WITH_COLUMNS.matchEntire(rawLine)
             ?: return@mapNotNull null
-        val name = match.groupValues[1].trim().trimEnd(':', '-')
+        val name = match.groupValues[1].replace(WHITESPACE, " ").trim().trimEnd(':', '-')
         val amount = match.groupValues[2].normalizeAmount() ?: return@mapNotNull null
         if (name.length !in 2..80 || isControlLine(name) || looksLikeAddress(name)) return@mapNotNull null
         if (name.none(Char::isLetter)) return@mapNotNull null

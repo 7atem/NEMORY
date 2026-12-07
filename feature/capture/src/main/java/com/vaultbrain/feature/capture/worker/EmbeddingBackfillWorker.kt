@@ -31,14 +31,23 @@ class EmbeddingBackfillWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+            return Result.retry()
+        }
         var failures = 0
-        repository.getActive().forEach { item ->
-            if (vectorStore.hasEmbeddingsForItem(item.id)) return@forEach
-            runCatching { embeddingGenerator.indexItem(item) }
-                .onFailure {
-                    failures++
-                    Log.w(TAG, "Backfill embedding failed for ${item.id}", it)
-                }
+        for (item in repository.getActive()) {
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+                return Result.retry()
+            }
+            if (vectorStore.hasEmbeddingsForItem(item.id)) continue
+            try {
+                embeddingGenerator.indexItem(item)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                failures++
+                Log.w(TAG, "Backfill embedding failed for ${item.id}", e)
+            }
         }
         return if (failures > 0 && runAttemptCount < MAX_RUN_ATTEMPTS) Result.retry() else Result.success()
     }
