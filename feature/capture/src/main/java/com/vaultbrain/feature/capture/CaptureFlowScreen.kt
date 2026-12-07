@@ -24,6 +24,9 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import com.vaultbrain.core.common.ui.VaultSpacing
+import com.vaultbrain.core.common.ui.withContentDirection
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -35,7 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,8 +72,8 @@ fun CaptureFlowScreen(
     onComplete: () -> Unit,
     viewModel: CaptureViewModel = hiltViewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val gemmaStatus by viewModel.gemmaStatus.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val gemmaStatus by viewModel.gemmaStatus.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
@@ -230,13 +233,14 @@ fun CaptureFlowScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = stringResource(R.string.feature_capture_saved_success),
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.semantics { heading() }
                     )
                     state.savedItemTitle?.let { title ->
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = MaterialTheme.typography.bodyLarge.withContentDirection(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
@@ -248,7 +252,7 @@ fun CaptureFlowScreen(
                         ) {
                             Text(
                                 text = insight,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = MaterialTheme.typography.bodyMedium.withContentDirection(),
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.padding(16.dp),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -293,7 +297,7 @@ fun CaptureFlowScreen(
                         Text(
                             text = stringResource(R.string.feature_capture_suggested_followups),
                             style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().semantics { heading() }
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                     }

@@ -932,7 +932,6 @@ struct DayOneHubView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
             VStack(spacing: 0) {
                 // Segmented Control Header
                 Picker("Category", selection: $selectedTab) {
@@ -977,6 +976,7 @@ struct DayOneHubView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 16)
+                    .readableWidth()
                 }
             }
             .navigationTitle("Day-One Enrichment")
@@ -994,7 +994,6 @@ struct DayOneHubView: View {
                     }
                 }
             }
-        }
     }
 
     private func showFeedback(_ text: String) {
