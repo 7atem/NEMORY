@@ -22,11 +22,18 @@ class ClaimVerifier @Inject constructor(private val llmClient: LlmClient) {
 
     suspend fun verify(answer: String, sources: List<VaultItem>, external: List<ExternalRecord> = emptyList()): VerificationResult {
         val records = sources.map { item ->
-            listOfNotNull(item.rawOcrText, item.title, item.summary,
-                item.expiryDate?.let(::date), item.secondaryAlertDate?.let(::date)) + item.parsedMetadata.values
-        } + external.map { record -> listOfNotNull(record.title, record.description,
-            record.startAt?.let(::date), record.dueAt?.let(::date)) + record.payload.values }
+            listOfNotNull(
+                item.rawOcrText, item.title, item.summary, item.subtype,
+                item.expiryDate?.let(::date), item.secondaryAlertDate?.let(::date)
+            ) + item.parsedMetadata.values + item.customFields.values + item.topics + item.entities + item.tags
+        } + external.map { record ->
+            listOfNotNull(
+                record.title, record.description,
+                record.startAt?.let(::date), record.dueAt?.let(::date)
+            ) + record.payload.values
+        }
         if (records.isEmpty()) return VerificationResult(repairedAnswer = "")
+        val normalizedRecords = records.map { fields -> fields.map(::normalize) }
 
         fun resolveSourceId(index: Int): String {
             return if (index in 1..sources.size) sources[index - 1].id
@@ -40,8 +47,9 @@ class ClaimVerifier @Inject constructor(private val llmClient: LlmClient) {
             val citations = CITATION.findAll(line).mapNotNull { it.groupValues[1].toIntOrNull() }.toList()
             val claim = CITATION.replace(line, "").trim().removePrefix(">").trim().trim('"', '*', ' ')
             if (claim.isBlank() || citations.isEmpty() || citations.any { it !in 1..records.size }) return@mapNotNull null
+            val normalizedClaim = normalize(claim)
             // Every cited record must contain the entire claim; a citation number alone is insufficient.
-            if (citations.all { id -> records[id - 1].any { normalize(it).contains(normalize(claim)) } }) {
+            if (citations.all { id -> normalizedRecords[id - 1].any { it.contains(normalizedClaim) } }) {
                 keptFacts.add(claim to citations.distinct())
                 "> $claim " + citations.distinct().joinToString("") { "[$it]" }
             } else {
@@ -50,9 +58,9 @@ class ClaimVerifier @Inject constructor(private val llmClient: LlmClient) {
             }
         }.distinct().take(8).toList()
 
-        val interpretations = groundedInterpretations(interpretive, records)
+        val interpretations = groundedInterpretations(interpretive, records, normalizedRecords)
         if (kept.isNotEmpty() || interpretations.isNotEmpty()) {
-            val fullText = (kept + interpretations).joinToString("\n\n")
+            val fullText = (kept + interpretations.map { it.first }).joinToString("\n\n")
             val facts = keptFacts.flatMap { (claim, ids) ->
                 ids.map { id ->
                     SourcedFact(
@@ -64,9 +72,7 @@ class ClaimVerifier @Inject constructor(private val llmClient: LlmClient) {
                     )
                 }
             }
-            val suggestions = interpretive.filter { interp ->
-                interpretations.any { it.contains(interp.first) }
-            }.map { it.first }
+            val suggestions = interpretations.map { it.second }.distinct()
 
             return VerificationResult(
                 repairedAnswer = fullText,
@@ -101,7 +107,11 @@ class ClaimVerifier @Inject constructor(private val llmClient: LlmClient) {
     }
 
     /** Paraphrases and recommendations are labeled model interpretations, never verified quotations. */
-    private suspend fun groundedInterpretations(claims: List<Pair<String, List<Int>>>, records: List<List<String>>): List<String> {
+    private suspend fun groundedInterpretations(
+        claims: List<Pair<String, List<Int>>>,
+        records: List<List<String>>,
+        normalizedRecords: List<List<String>>
+    ): List<Pair<String, String>> {
         if (claims.isEmpty()) return emptyList()
         return try {
             if (!llmClient.isAvailable()) return emptyList()
@@ -130,17 +140,19 @@ class ClaimVerifier @Inject constructor(private val llmClient: LlmClient) {
                 val quotes = support.map { source ->
                     val id = source.jsonObject["source"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
                     val quote = source.jsonObject["quote"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                    if (id !in candidate.second || quote.length !in 5..600 || records[id - 1].none {
-                            normalize(it).contains(normalize(quote)) }) return@mapNotNull null
+                    val normalizedQuote = normalize(quote)
+                    if (id !in candidate.second || quote.length !in 5..600 || normalizedRecords[id - 1].none {
+                            it.contains(normalizedQuote) }) return@mapNotNull null
                     id to quote
                 }
                 if (quotes.map { it.first }.toSet() != candidate.second.toSet()) return@mapNotNull null
-                val evidence = quotes.joinToString(" ") { it.second }
-                if (NUMBER.findAll(candidate.first).any { !evidence.contains(it.value) }) return@mapNotNull null
+                val evidenceNumbers = NUMBER.findAll(quotes.joinToString(" ") { it.second }).map { it.value }.toSet()
+                if (NUMBER.findAll(candidate.first).any { it.value !in evidenceNumbers }) return@mapNotNull null
                 val label = if (ARABIC.containsMatchIn(candidate.first)) "استنتاج أو اقتراح من النموذج — راجع المصادر:" else "Model interpretation or suggestion — check the sources:"
-                quotes.joinToString("\n") { "> ${it.second} [${it.first}]" } + "\n\n" + label + "\n" +
+                val rendered = quotes.joinToString("\n") { "> ${it.second} [${it.first}]" } + "\n\n" + label + "\n" +
                     candidate.first + " " + candidate.second.joinToString("") { "[$it]" }
-            }.distinct()
+                rendered to candidate.first
+            }.distinctBy { it.first }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { emptyList() }
     }
@@ -155,16 +167,13 @@ class ClaimVerifier @Inject constructor(private val llmClient: LlmClient) {
         val NUMBER = Regex("[\\p{N}]+(?:[.,:/-][\\p{N}]+)*")
         val ARABIC = Regex("[\\u0600-\\u06ff]")
         val DATE_PATTERN = Regex("\\b\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}\\b|\\b\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}\\b")
-        val AMOUNT_PATTERN = Regex("(?:[\\$€£]|AED|USD|EUR|GBP|SAR)?\\s*\\b\\d+(?:,\\d{3})*(?:\\.\\d{1,2})?\\b")
+        val AMOUNT_PATTERN = Regex("(?:(?:[\\$€£]|\\b(?:AED|USD|EUR|GBP|SAR|EGP|KWD|QAR)\\b)\\s*\\d+(?:,\\d{3})*(?:\\.\\d{1,2})?\\b|\\b\\d+(?:,\\d{3})*(?:\\.\\d{1,2})?\\s*(?:AED|USD|EUR|GBP|SAR|EGP|KWD|QAR|ر\\.س|ج\\.م|د\\.إ)\\b|\\b\\d+(?:,\\d{3})*\\.\\d{2}\\b)")
 
         fun extractDates(text: String): List<String> =
             DATE_PATTERN.findAll(text).map { it.value.trim() }.distinct().toList()
 
         fun extractAmounts(text: String): List<String> {
-            var cleanText = text
-            DATE_PATTERN.findAll(text).forEach { dateMatch ->
-                cleanText = cleanText.replace(dateMatch.value, " ")
-            }
+            val cleanText = DATE_PATTERN.replace(text, " ")
             return AMOUNT_PATTERN.findAll(cleanText).map { it.value.trim() }
                 .filter { it.any(Char::isDigit) }
                 .distinct()

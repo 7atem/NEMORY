@@ -19,14 +19,17 @@ class CollectionEmbeddingManager @Inject constructor(
 ) {
 
     suspend fun ensureCollectionEmbeddingsCurrent() = withContext(Dispatchers.Default) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@withContext
         if (!textEmbeddingModel.isAvailable()) return@withContext
 
         val activeCollections = repository.getActiveCollections()
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@withContext
         val existingEmbeddings = collectionVectorStore.getAllCollectionEmbeddings().associateBy { it.collectionId }
-        val activeIds = activeCollections.map { it.id }.toSet()
+        val activeIds = activeCollections.mapTo(HashSet(activeCollections.size)) { it.id }
 
         // Remove embeddings for deleted/archived collections
         existingEmbeddings.keys.forEach { id ->
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@withContext
             if (id !in activeIds) {
                 collectionVectorStore.deleteCollectionEmbedding(id)
             }
@@ -34,6 +37,7 @@ class CollectionEmbeddingManager @Inject constructor(
 
         // Encode/Update active collections
         activeCollections.forEach { collection ->
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@withContext
             val members = repository.getItemsForCollection(collection.id).take(MAX_REPRESENTATIVE_ITEMS)
             val semanticText = buildSemanticText(collection.name, members)
             val contentHash = hash(semanticText)
@@ -41,6 +45,7 @@ class CollectionEmbeddingManager @Inject constructor(
             val existing = existingEmbeddings[collection.id]
             if (existing == null || existing.contentHash != contentHash) {
                 val embeddingVector = textEmbeddingModel.encode(semanticText)
+                if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return@withContext
                 collectionVectorStore.putCollectionEmbedding(
                     CollectionEmbedding(
                         id = existing?.id ?: 0L,

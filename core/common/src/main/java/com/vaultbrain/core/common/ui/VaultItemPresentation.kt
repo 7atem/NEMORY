@@ -19,8 +19,9 @@ data class VaultCardPresentation(
 object VaultItemPresenter {
     private const val URGENCY_DAYS = 30L
     private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
+    private val URGENT_DATE_KINDS = setOf(VaultCardDateKind.EXPIRES, VaultCardDateKind.DUE, VaultCardDateKind.EVENT)
 
-    fun present(item: VaultItem): VaultCardPresentation {
+    fun present(item: VaultItem, now: Long = System.currentTimeMillis()): VaultCardPresentation {
         val metadata = item.parsedMetadata
         val keyFact = (topAiHighlight(item) ?: topMetadataEntry(metadata))?.takeIf(String::isNotBlank)
 
@@ -36,9 +37,8 @@ object VaultItemPresenter {
         val dateMillis = item.expiryDate ?: item.secondaryAlertDate ?: item.createdAt
         val category = buildCategoryLabel(item)
         val lensId = item.primaryLensId ?: item.lensTags.firstOrNull()
-        val isUrgent = dateMillis >= System.currentTimeMillis() &&
-            dateMillis <= System.currentTimeMillis() + URGENCY_DAYS * MILLIS_PER_DAY &&
-            dateKind in setOf(VaultCardDateKind.EXPIRES, VaultCardDateKind.DUE, VaultCardDateKind.EVENT)
+        val isUrgent = dateKind in URGENT_DATE_KINDS &&
+            dateMillis in now..(now + URGENCY_DAYS * MILLIS_PER_DAY)
         return VaultCardPresentation(keyFact, summary, dateMillis, dateKind, category, lensId, isUrgent)
     }
 

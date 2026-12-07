@@ -30,9 +30,22 @@ class DailyIntelligence @Inject constructor(
     ): List<DailyInsight> {
         if (DecoySessionState.isDecoy.value) return emptyList()
         if (store == null) return selectFresh(items, events, reminders)
-        val revision = DailyInsightStore.digest(items.sortedBy { it.id }.toString() +
-            events.sortedWith(compareBy({ it.connectorId }, { it.accountId }, { it.externalId })).toString() +
-            reminders.sortedBy { it.id }.toString() + model.modelVersion)
+        val revision = DailyInsightStore.digest(buildString {
+            items.sortedBy { it.id }.forEach {
+                append(it.id).append('|').append(it.updatedAt).append('|')
+                    .append(it.isArchived).append('|').append(it.isStealth).append('|')
+                    .append(it.enrichmentState.name).append('|').append(it.expiryDate ?: 0L).append(';')
+            }
+            events.sortedWith(compareBy({ it.connectorId }, { it.accountId }, { it.externalId })).forEach {
+                append(it.connectorId).append(':').append(it.accountId).append(':').append(it.externalId)
+                    .append('|').append(it.updatedAt).append('|').append(it.isResolved).append(';')
+            }
+            reminders.sortedBy { it.id }.forEach {
+                append(it.id).append('|').append(it.updatedAt).append('|').append(it.status.name)
+                    .append('|').append(it.dueAt).append(';')
+            }
+            append(model.modelVersion)
+        })
         store?.cached(revision)?.let { return it }
         val result = selectFresh(items, events, reminders)
         if (model.isAvailable() && !DecoySessionState.isDecoy.value) store?.save(revision, result)
@@ -65,12 +78,12 @@ class DailyIntelligence @Inject constructor(
         }.sortedBy { it.dueAt }.take(6)
 
         // 2. Execute deterministic proactive tools
-        val missingDocs = toolRegistry.execute("missing documents")?.evidence?.supportingFacts.orEmpty()
-        val spendIncreases = toolRegistry.execute("recurring spend increases")?.evidence?.supportingFacts.orEmpty()
+        val missingDocs = toolRegistry.execute("missing documents", now)?.evidence?.supportingFacts.orEmpty()
+        val spendIncreases = toolRegistry.execute("recurring spend increases", now)?.evidence?.supportingFacts.orEmpty()
         val billGaps = utilityBillGapMerchants(eligible, now)
         val billGapFacts = utilityBillGapFacts(billGaps, now)
 
-        if (curatedItems.isEmpty() && events.isEmpty() && reminders.isEmpty() && missingDocs.isEmpty() && spendIncreases.isEmpty()) {
+        if (curatedItems.isEmpty() && curatedEvents.isEmpty() && curatedReminders.isEmpty() && missingDocs.isEmpty() && spendIncreases.isEmpty()) {
             return deterministic
         }
 
@@ -124,7 +137,7 @@ class DailyIntelligence @Inject constructor(
                 {"insights":[{"record":0,"evidence":"Explanation of the insight","relevance":0.9,"confidence":0.9,"urgency":0.8,"novelty":0.8}]}
                 Always include the primary supporting record index shown in DATA, including events and reminders.
                 DATA: $contextJson
-            """.trimIndent(), ReasoningBudget.NORMAL) ?: return emptyList()
+            """.trimIndent(), ReasoningBudget.NORMAL) ?: return deterministic
             
             val root = Json.parseToJsonElement(ModelOutput.visible(raw)).jsonObject
             require(root.keys == setOf("insights"))
@@ -132,7 +145,7 @@ class DailyIntelligence @Inject constructor(
             
             val validated = results.mapNotNull {
                 val obj = it.jsonObject
-                val index = obj["record"]?.jsonPrimitive?.int ?: -1
+                val index = obj["record"]?.jsonPrimitive?.intOrNull ?: return@mapNotNull null
                 val quote = obj["evidence"]?.jsonPrimitive?.content ?: return@mapNotNull null
                 val dimensions = listOf("relevance", "confidence", "urgency", "novelty").map { key ->
                     obj[key]?.jsonPrimitive?.doubleOrNull ?: return@mapNotNull null
@@ -197,15 +210,16 @@ class DailyIntelligence @Inject constructor(
                 )
             }
 
-        // 2. Utility bill gaps.
+        // 2. Utility bill gaps (stable sourceUpdatedAt = start of missing month so dismissals persist).
+        val missingMonth = YearMonth.from(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())).minusMonths(1)
+        val missingMonthAnchor = missingMonth.atDay(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         utilityBillGapMerchants(items, now).forEach { merchant ->
-            val missingMonth = YearMonth.from(Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())).minusMonths(1)
             results.add(
                 DailyInsight(
                     itemId = "bill_gap:$merchant",
                     title = "Missing $merchant bill",
                     evidence = "No $merchant utility bill found for ${missingMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${missingMonth.year}.",
-                    sourceUpdatedAt = now
+                    sourceUpdatedAt = missingMonthAnchor
                 )
             )
         }
@@ -312,7 +326,16 @@ class DailyIntelligence @Inject constructor(
         vault != null -> maxOf(
             expiryUrgency(vault.expiryDate, now),
             if (billKey(vault) in billGaps ||
-                missingDocs.any { vault.title.isNotBlank() && it.contains(vault.title, ignoreCase = true) }
+                missingDocs.any { fact ->
+                    val needles = listOfNotNull(
+                        vault.title,
+                        vault.parsedMetadata["vehicle"],
+                        vault.parsedMetadata["car"],
+                        vault.parsedMetadata["vin"],
+                        vault.parsedMetadata["license_plate"]
+                    ).filter { it.isNotBlank() }
+                    needles.any { fact.contains(it, ignoreCase = true) }
+                }
             ) 0.8f else 0f
         )
         event != null -> {
@@ -361,8 +384,7 @@ class DailyIntelligence @Inject constructor(
     private companion object {
         val TRAVEL_CATEGORIES = setOf(
             Classification.TICKET,
-            Classification.FLIGHT_BOARDING_PASS,
-            Classification.EVENT
+            Classification.FLIGHT_BOARDING_PASS
         )
     }
 }

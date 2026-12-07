@@ -28,12 +28,12 @@ class PostSaveDuplicateDetectorTest {
             embedding("new", "ocr_text", floatArrayOf(1f, 0f)),
             embedding("old", "ocr_text", floatArrayOf(1f, 0f))
         )
-        coEvery { repository.getById("old") } returns earlier
+        coEvery { repository.getByIds(listOf("old")) } returns listOf(earlier)
 
         val result = detector.findSuggestion(current, listOf(query))
 
         assertThat(result).isEqualTo(DuplicateSuggestion("old", 1f))
-        io.mockk.coVerify(exactly = 0) { repository.getById("new") }
+        io.mockk.coVerify(exactly = 1) { repository.getByIds(listOf("old")) }
     }
 
     @Test

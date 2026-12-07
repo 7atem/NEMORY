@@ -54,11 +54,10 @@ class VectorStore @Inject constructor(
             val store = boxStore ?: return
             val box = embeddingBox ?: return
             store.runInTx {
-                // Remove stale embeddings for this item.
-                val existing = box.query(VaultEmbedding_.itemId.equal(itemId))
+                // Remove stale embeddings for this item without materializing entities.
+                box.query(VaultEmbedding_.itemId.equal(itemId))
                     .build()
-                    .find()
-                box.remove(existing)
+                    .use { it.remove() }
                 box.put(embeddings)
             }
         }
@@ -71,10 +70,9 @@ class VectorStore @Inject constructor(
         if (DecoySessionState.isDecoy.value) return
         runCatching {
             val box = embeddingBox ?: return
-            val existing = box.query(VaultEmbedding_.itemId.equal(itemId))
+            box.query(VaultEmbedding_.itemId.equal(itemId))
                 .build()
-                .find()
-            box.remove(existing)
+                .use { it.remove() }
         }
     }
 
@@ -96,7 +94,7 @@ class VectorStore @Inject constructor(
             val condition = contentType?.let {
                 nearestNeighborCondition.and(VaultEmbedding_.contentType.equal(it))
             } ?: nearestNeighborCondition
-            box.query(condition).build().find()
+            box.query(condition).build().use { it.find() }
         }.getOrDefault(emptyList())
     }
 
@@ -125,10 +123,9 @@ class VectorStore @Inject constructor(
             val store = boxStore ?: return
             val box = collectionEmbeddingBox ?: return
             store.runInTx {
-                val existing = box.query(CollectionEmbedding_.collectionId.equal(embedding.collectionId))
+                box.query(CollectionEmbedding_.collectionId.equal(embedding.collectionId))
                     .build()
-                    .find()
-                box.remove(existing)
+                    .use { it.remove() }
                 box.put(embedding)
             }
         }
@@ -138,10 +135,9 @@ class VectorStore @Inject constructor(
         if (DecoySessionState.isDecoy.value) return
         runCatching {
             val box = collectionEmbeddingBox ?: return
-            val existing = box.query(CollectionEmbedding_.collectionId.equal(collectionId))
+            box.query(CollectionEmbedding_.collectionId.equal(collectionId))
                 .build()
-                .find()
-            box.remove(existing)
+                .use { it.remove() }
         }
     }
 
@@ -149,7 +145,7 @@ class VectorStore @Inject constructor(
         if (DecoySessionState.isDecoy.value) return null
         return runCatching {
             val box = collectionEmbeddingBox ?: return null
-            box.query(CollectionEmbedding_.collectionId.equal(collectionId)).build().findFirst()
+            box.query(CollectionEmbedding_.collectionId.equal(collectionId)).build().use { it.findFirst() }
         }.getOrNull()
     }
 
@@ -166,7 +162,7 @@ class VectorStore @Inject constructor(
             val box = collectionEmbeddingBox ?: return emptyList()
             box.query(CollectionEmbedding_.embedding.nearestNeighbors(queryVector, topK))
                 .build()
-                .find()
+                .use { it.find() }
         }.getOrDefault(emptyList())
     }
 
@@ -186,7 +182,7 @@ class VectorStore @Inject constructor(
         if (DecoySessionState.isDecoy.value) return false
         return runCatching {
             val box = embeddingBox ?: return false
-            box.query(VaultEmbedding_.itemId.equal(itemId)).build().count() > 0
+            box.query(VaultEmbedding_.itemId.equal(itemId)).build().use { it.count() } > 0
         }.getOrDefault(false)
     }
 

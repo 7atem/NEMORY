@@ -57,4 +57,14 @@ class KeywordDictionaryTest {
         val result = KeywordDictionary.detectHierarchy(text)
         assertEquals("electronics", result[LensId.MONEY])
     }
+
+    @Test
+    fun detectHierarchy_respectsArabicWordBoundaries() {
+        val exact = KeywordDictionary.detectHierarchy("توصية فيلم جديد للمشاهدة")
+        assertEquals("movie", exact[LensId.MEDIA])
+
+        // Arabic keyword "كتاب" must NOT falsely match inside a longer word like "الكتابة"
+        val embedded = KeywordDictionary.detectHierarchy("مهارات الكتابة الإبداعية")
+        assertTrue(embedded.isEmpty())
+    }
 }

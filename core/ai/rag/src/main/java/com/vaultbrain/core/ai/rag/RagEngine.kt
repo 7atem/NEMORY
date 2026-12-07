@@ -102,7 +102,9 @@ class RagEngine @Inject constructor(
             return handleNoCandidatesResponse(query, null).copy(proposals = expanded.proposals)
         }
 
-        val rawAnswer = llmClient.generate(buildPrompt(query, topSources, externalSources = externalSources))
+        val relMap = if (enableKnowledgeGraph) batchRelationships(topSources) else emptyMap()
+
+        val rawAnswer = llmClient.generate(buildPrompt(query, topSources, externalSources = externalSources, relationships = relMap))
             ?.let { normalizeModelCitations(it, topSources.size + externalSources.size) }
             ?: evidenceFallback(topSources, externalSources)
 
@@ -201,32 +203,31 @@ class RagEngine @Inject constructor(
         items: List<VaultItem>
     ): List<Pair<VaultItem, Float>> {
         val now = System.currentTimeMillis()
+        val embeddingsByItem = candidates.groupBy { it.itemId }
         return items.map { item ->
-            val score = scoreItem(queryVector, candidates, item, now)
+            val score = scoreItem(queryVector, embeddingsByItem[item.id].orEmpty(), item, now)
             item to score
         }.sortedByDescending { it.second }
     }
 
     private fun scoreItem(
         queryVector: FloatArray,
-        candidates: List<VaultEmbedding>,
+        itemEmbeddings: List<VaultEmbedding>,
         item: VaultItem,
         now: Long = System.currentTimeMillis()
     ): Float {
-        val bestEmbedding = candidates
-            .filter { it.itemId == item.id && it.embedding != null }
-            .maxByOrNull { vectorStore.cosineSimilarity(queryVector, it.embedding!!) }
-
-        val vectorScore = bestEmbedding?.embedding?.let {
-            val rawScore = vectorStore.cosineSimilarity(queryVector, it)
-            // Apply a slight penalty for cross-modal matches (image embeddings) due to the domain gap
-            if (bestEmbedding.contentType == "image") rawScore * 0.85f else rawScore
-        } ?: 0f
+        var bestScore = 0f
+        for (candidate in itemEmbeddings) {
+            val emb = candidate.embedding ?: continue
+            val rawScore = vectorStore.cosineSimilarity(queryVector, emb)
+            val adjusted = if (candidate.contentType == "image") rawScore * 0.85f else rawScore
+            if (adjusted > bestScore) bestScore = adjusted
+        }
 
         val recencyScore = recencyScore(item.createdAt, now)
         val pinScore = if (item.isPinned) PIN_BONUS else 0f
 
-        return (VECTOR_WEIGHT * vectorScore +
+        return (VECTOR_WEIGHT * bestScore +
             RECENCY_WEIGHT * recencyScore +
             pinScore).coerceIn(0f, 1f)
     }
@@ -282,14 +283,14 @@ class RagEngine @Inject constructor(
                 ))
                 return@flow
             }
-            handleNoCandidatesResponseStream(query, conversationContext).collect { emit(it) }
+            handleNoCandidatesResponseStream(query, conversationContext).collect { emit(it.copy(proposals = expanded.proposals)) }
             return@flow
         }
         val confidence = 0.5f
-        val relMap = if (enableKnowledgeGraph) topSources.associate { it.id to (knowledge?.getRelationships(it.id)?.take(5) ?: emptyList()) } else emptyMap()
+        val relMap = if (enableKnowledgeGraph) batchRelationships(topSources) else emptyMap()
 
         val localPrompt = buildPrompt(query, topSources, conversationContext, externalSources, relMap)
-        val cloudPrompt = buildCloudPrompt(query, topSources, conversationContext, externalSources, relMap)
+        val cloudPrompt = buildCloudPromptFromLocal(localPrompt)
         val fallback = evidenceFallback(topSources, externalSources)
 
         // Emit retrieved sources before attempting synthesis. The provider may be unavailable.
@@ -334,13 +335,18 @@ class RagEngine @Inject constructor(
                         firstTokenTime = System.currentTimeMillis()
                     }
                     val normalized = normalizeModelCitations(result.text, topSources.size + externalSources.size)
+                    val guarded = applyDeterministicGuardrails(normalized, topSources)
+                    val streamedAnswer = if (!enableClaimVerifier && expanded.calculations.isNotEmpty()) {
+                        (expanded.calculations + guarded).joinToString("\n\n")
+                    } else guarded
                     emit(
                         RagResponse(
-                            answer = applyDeterministicGuardrails(normalized, topSources),
+                            answer = streamedAnswer,
                             sources = topSources,
                             externalSources = externalSources,
                             proposals = expanded.proposals,
                             confidence = confidence,
+                            deterministicCalculations = expanded.calculations,
                             responseOrigin = result.origin
                         )
                     )
@@ -387,9 +393,10 @@ class RagEngine @Inject constructor(
 
         completed?.let { result ->
             if (enableClaimVerifier) {
+                val normalizedRaw = normalizeModelCitations(result.text, topSources.size + externalSources.size)
                 emit(
                     RagResponse(
-                        answer = result.text,
+                        answer = applyDeterministicGuardrails(normalizedRaw, topSources),
                         status = context.getString(R.string.rag_checking_evidence),
                         sources = topSources,
                         externalSources = externalSources,
@@ -399,7 +406,7 @@ class RagEngine @Inject constructor(
                     )
                 )
                 val tVerifyStart = System.currentTimeMillis()
-                val verification = claimVerifier.verify(result.text, topSources, externalSources)
+                val verification = claimVerifier.verify(normalizedRaw, topSources, externalSources)
                 tVerify = System.currentTimeMillis() - tVerifyStart
                 val normalizedVerified = normalizeModelCitations(verification.repairedAnswer, topSources.size + externalSources.size)
                 val finalAnswer = (expanded.calculations + applyDeterministicGuardrails(normalizedVerified, topSources)).joinToString("\n\n")
@@ -428,19 +435,43 @@ class RagEngine @Inject constructor(
         conversationContext: String? = null,
         externalSources: List<ExternalRecord> = emptyList(),
         relationships: Map<String, List<com.vaultbrain.shared.database.entity.RelationshipEntity>> = emptyMap()
-    ): String {
+    ): String = buildCloudPromptFromLocal(buildPrompt(query, sources, conversationContext, externalSources, relationships))
+
+    private fun buildCloudPromptFromLocal(localPrompt: String): String {
         val cloudHeader = """
             System Role: You are Nemory, a personal vault assistant.
             Processing boundary: The user explicitly authorizes this one request to be processed by cloud AI.
             Use only the supplied text and do not retain or request additional data.
         """.trimIndent()
-        val localPrompt = buildPrompt(query, sources, conversationContext, externalSources, relationships)
         val withoutLocalHeader = localPrompt.substringAfter("Instructions:", localPrompt)
         val suffix = "\n\nAnswer:"
         val body = "$cloudHeader\n\nInstructions:$withoutLocalHeader"
             .removeSuffix(suffix)
             .take(HybridAiRequest.MAX_SHARED_PREVIEW_CHARS - suffix.length)
         return body + suffix
+    }
+
+    private suspend fun batchRelationships(
+        sources: List<VaultItem>
+    ): Map<String, List<com.vaultbrain.shared.database.entity.RelationshipEntity>> {
+        val repo = knowledge ?: return emptyMap()
+        if (sources.isEmpty()) return emptyMap()
+        val ids = sources.map { it.id }
+        val all = try {
+            repo.relationshipsForItems(ids)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val byItem = ids.associateWith { mutableListOf<com.vaultbrain.shared.database.entity.RelationshipEntity>() }
+        for (rel in all) {
+            byItem[rel.sourceItemId]?.let { if (it.size < 5) it.add(rel) }
+            if (rel.targetItemId != rel.sourceItemId) {
+                byItem[rel.targetItemId]?.let { if (it.size < 5) it.add(rel) }
+            }
+        }
+        return byItem
     }
 
     internal fun buildPrompt(
@@ -554,7 +585,9 @@ class RagEngine @Inject constructor(
     }
 
     private fun formatDate(epochMillis: Long): String =
-        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(epochMillis))
+        java.time.format.DateTimeFormatter.ISO_LOCAL_DATE.format(
+            java.time.Instant.ofEpochMilli(epochMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        )
 
     /** Record content is untrusted: strip action-tag literals before they reach the prompt. */
     private fun sanitizeEvidence(value: String): String = value.replace(ACTION_TAG_PATTERN, "")
@@ -614,6 +647,11 @@ class RagEngine @Inject constructor(
         imageUri: String,
         filters: SearchFilters
     ): kotlinx.coroutines.flow.Flow<RagResponse> = kotlinx.coroutines.flow.flow {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+            emit(RagResponse(answer = "I couldn't find any visually similar items in your vault.", sources = emptyList(), confidence = 0f))
+            return@flow
+        }
+        ProactiveReasoning.preempt()
         val uri = Uri.parse(imageUri)
         val bitmap = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -653,11 +691,21 @@ class RagEngine @Inject constructor(
             vaultRepository.filterIds(candidateIds, filters.lensTag, filters.dateFrom, filters.dateTo, filters.hasImage)
         } else emptyList()
 
-        val itemsById = if (filteredIds.isNotEmpty()) vaultRepository.getByIds(filteredIds).associateBy { it.id } else emptyMap()
+        val itemsById = if (filteredIds.isNotEmpty()) {
+            vaultRepository.getByIds(filteredIds)
+                .filter { !it.isArchived && !it.isStealth }
+                .associateBy { it.id }
+        } else emptyMap()
         val items = filteredIds.mapNotNull(itemsById::get)
         val scoredItems = if (queryVector != null && items.isNotEmpty()) rerank(queryVector, vectorCandidates, items) else emptyList()
         val topSources = scoredItems.take(MAX_SOURCES).map { it.first }.ifEmpty { items.take(MAX_SOURCES) }
-        val confidence = if (queryVector != null && topSources.isNotEmpty()) scoreItem(queryVector, vectorCandidates, topSources.first()).coerceIn(0f, 1f) else 0.5f
+        val confidence = if (queryVector != null && scoredItems.isNotEmpty()) {
+            scoredItems.first().second.coerceIn(0f, 1f)
+        } else 0.5f
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+            emit(RagResponse(answer = "I couldn't find any visually similar items in your vault.", sources = emptyList(), confidence = 0f))
+            return@flow
+        }
 
         // 2. Multimodal VLM visual question answering if supported by local client
         if (imageInput != null && llmClient.isAvailable() && llmClient.supportsImageInput()) {
@@ -705,6 +753,8 @@ class RagEngine @Inject constructor(
                     )
                 }
                 if (fullAnswer.isNotBlank()) return@flow
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (t: Throwable) {
                 runCatching { android.util.Log.w("RagEngine", "LLM direct stream failed", t) }
             }
@@ -717,6 +767,8 @@ class RagEngine @Inject constructor(
             val directAnswer = try {
                 val prompt = buildGeneralPrompt(query, conversationContext)
                 llmClient.generate(prompt)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (t: Throwable) {
                 runCatching { Log.w("RagEngine", "LLM direct generation failed", t) }
                 null
@@ -749,14 +801,13 @@ class RagEngine @Inject constructor(
     }
 
     private fun isConversationalGreeting(query: String): Boolean {
-        val q = query.trim().lowercase()
-        val greetings = setOf(
-            "hello", "hi", "hey", "hello there", "hi there", "good morning", "good evening", "good afternoon",
-            "who are you", "what can you do", "help", "who created you", "what is nemory", "what is vaultbrain",
-            "مرحبا", "مرحباً", "أهلا", "أهلاً", "اهلا", "السلام عليكم", "سلام", "صباح الخير", "مساء الخير",
-            "من أنت", "من انت", "ماذا تفعل", "ماذا تستطيع أن تفعل", "من انت؟", "من أنت؟"
-        )
-        return greetings.contains(q) || q.startsWith("hello") || q.startsWith("hi ") || q.startsWith("مرحبا") || q.startsWith("أهلا")
+        val q = query.trim().lowercase().trimEnd('!', '.', ',', '?', '؟')
+        if (q.isEmpty()) return false
+        if (GREETINGS.contains(q)) return true
+        if (query.contains('?') || query.contains('؟')) return false
+        val words = q.split(WHITESPACE_REGEX)
+        if (words.size > 3) return false
+        return words.firstOrNull() in GREETING_PREFIXES
     }
 
     private fun containsArabic(text: String): Boolean =
@@ -778,6 +829,14 @@ class RagEngine @Inject constructor(
         private const val TAG = "RagEngine"
         private const val TOP_K_VECTOR_SEARCH = 50
         private const val MAX_SOURCES = 5
+        private val WHITESPACE_REGEX = Regex("\\s+")
+        private val GREETINGS = setOf(
+            "hello", "hi", "hey", "hello there", "hi there", "good morning", "good evening", "good afternoon",
+            "who are you", "what can you do", "help", "who created you", "what is nemory", "what is vaultbrain",
+            "مرحبا", "مرحباً", "أهلا", "أهلاً", "اهلا", "السلام عليكم", "سلام", "صباح الخير", "مساء الخير",
+            "من أنت", "من انت", "ماذا تفعل", "ماذا تستطيع أن تفعل"
+        )
+        private val GREETING_PREFIXES = setOf("hello", "hi", "hey", "مرحبا", "مرحباً", "أهلا", "أهلاً", "اهلا")
         private const val VECTOR_WEIGHT = 0.7f
         private const val RECENCY_WEIGHT = 0.2f
         private const val PIN_BONUS = 0.1f

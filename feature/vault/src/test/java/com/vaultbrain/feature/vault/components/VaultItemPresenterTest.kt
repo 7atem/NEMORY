@@ -83,17 +83,27 @@ class VaultItemPresenterTest {
 
     @Test
     fun `urgent flag is true for expiry within 30 days`() {
-        val soon = System.currentTimeMillis() + 5L * 24 * 60 * 60 * 1000
+        val pinnedNow = 1_789_387_200_000L // 2026-09-14T12:00:00Z
+        val soon = pinnedNow + 5L * 24 * 60 * 60 * 1000
         val urgent = VaultItemPresenter.present(
-            item(classification = Classification.PASSPORT, expiryDate = soon)
+            item(classification = Classification.PASSPORT, expiryDate = soon),
+            now = pinnedNow
         )
         assertEquals(true, urgent.isUrgent)
 
-        val later = System.currentTimeMillis() + 60L * 24 * 60 * 60 * 1000
+        val later = pinnedNow + 60L * 24 * 60 * 60 * 1000
         val notUrgent = VaultItemPresenter.present(
-            item(classification = Classification.PASSPORT, expiryDate = later)
+            item(classification = Classification.PASSPORT, expiryDate = later),
+            now = pinnedNow
         )
         assertEquals(false, notUrgent.isUrgent)
+
+        val expired = pinnedNow - 24 * 60 * 60 * 1000L
+        val pastItem = VaultItemPresenter.present(
+            item(classification = Classification.PASSPORT, expiryDate = expired),
+            now = pinnedNow
+        )
+        assertEquals(false, pastItem.isUrgent)
     }
 
     private fun item(

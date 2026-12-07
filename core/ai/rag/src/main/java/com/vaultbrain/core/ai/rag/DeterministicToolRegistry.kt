@@ -33,7 +33,7 @@ class DeterministicToolRegistry @Inject constructor(
             QueryIntent.RecurringSpendIncreases -> recurringSpendIncreases(items, arabic)
             QueryIntent.MediaBacklog -> mediaBacklog(items, arabic)
             is QueryIntent.MoneyDocuments -> moneyDocuments(items, intent.range, arabic)
-            is QueryIntent.MissingDocuments -> missingDocuments(items, arabic)
+            is QueryIntent.MissingDocuments -> missingDocuments(items, now, arabic)
             is QueryIntent.DocumentReplacementChains -> documentReplacementChains(items, arabic)
         }
     }
@@ -196,13 +196,20 @@ class DeterministicToolRegistry @Inject constructor(
         )
 
         val first = upcoming.first()
-        val firstDate = first.actionDate()!!
-        val tripId = first.metadataValue("trip_id", "trip", "trip_name")?.normalizedSearch()
-        val matching = upcoming.filter { item ->
-            if (tripId != null) {
-                item.metadataValue("trip_id", "trip", "trip_name")?.normalizedSearch() == tripId
-            } else {
-                kotlin.math.abs(item.actionDate()!! - firstDate) <= TRIP_CLUSTER_MILLIS
+        val firstTripId = first.metadataValue("trip_id", "trip", "trip_name")?.normalizedSearch()
+        val matching = mutableListOf(first)
+        var clusterEnd = first.actionDate()!!
+        for (item in upcoming.drop(1)) {
+            val itemDate = item.actionDate()!!
+            val itemTripId = item.metadataValue("trip_id", "trip", "trip_name")?.normalizedSearch()
+            val belongs = when {
+                firstTripId != null && itemTripId != null -> itemTripId == firstTripId
+                itemTripId != null -> false
+                else -> (itemDate - clusterEnd) <= TRIP_CLUSTER_MILLIS
+            }
+            if (belongs) {
+                matching += item
+                if (itemDate > clusterEnd) clusterEnd = itemDate
             }
         }
         val facts = matching.take(MAX_SUPPORTING_FACTS).map { item ->
@@ -232,7 +239,7 @@ class DeterministicToolRegistry @Inject constructor(
         )
     }
 
-    private fun recurringSpendIncreases(items: List<VaultItem>, arabic: Boolean): RagResponse {
+    private suspend fun recurringSpendIncreases(items: List<VaultItem>, arabic: Boolean): RagResponse {
         data class Charge(
             val item: VaultItem,
             val provider: String,
@@ -240,7 +247,7 @@ class DeterministicToolRegistry @Inject constructor(
             val amount: BigDecimal
         )
 
-        val charges = items.mapNotNull { item ->
+        val candidateCharges = items.mapNotNull { item ->
             if (!item.isRecurringCharge()) return@mapNotNull null
             val provider = item.metadataValue(
                 "merchant", "supplier", "biller", "service_provider", "provider"
@@ -248,11 +255,21 @@ class DeterministicToolRegistry @Inject constructor(
             val value = amount(item) ?: return@mapNotNull null
             Charge(item, provider, currency(item), value)
         }
+        val superseded = supersededIds(candidateCharges.map { it.item }, items)
+        val activeCharges = candidateCharges.filter { it.item.id !in superseded }
+        val (charges, _) = dedupeRows(
+            activeCharges,
+            key = { "${it.provider.normalizedSearch()}|${it.currency}|${it.amount.normalized()}" },
+            time = { it.item.createdAt }
+        )
         val increases = charges
             .groupBy { "${it.provider.normalizedSearch()}|${it.currency}" }
             .values
             .mapNotNull { group ->
-                val ordered = group.sortedBy { it.item.createdAt }
+                val ordered = group.sortedWith(
+                    compareBy<Charge> { it.item.createdAt }
+                        .thenBy { it.item.metadataValue("billing_period").orEmpty() }
+                )
                 if (ordered.size < 2) return@mapNotNull null
                 val previous = ordered[ordered.lastIndex - 1]
                 val current = ordered.last()
@@ -268,7 +285,7 @@ class DeterministicToolRegistry @Inject constructor(
             ar = "لا توجد زيادات مسجلة في الدفعات المتكررة"
         )
         val facts = increases.take(MAX_SUPPORTING_FACTS).map { (previous, current, delta) ->
-            val percent = if (previous.amount.signum() == 0) null else delta
+            val percent = if (previous.amount.signum() <= 0) null else delta
                 .multiply(BigDecimal(100))
                 .divide(previous.amount, 1, RoundingMode.HALF_UP)
             buildString {
@@ -298,48 +315,88 @@ class DeterministicToolRegistry @Inject constructor(
         )
     }
 
-    private fun missingDocuments(items: List<VaultItem>, arabic: Boolean): RagResponse {
+    private fun missingDocuments(items: List<VaultItem>, now: Long, arabic: Boolean): RagResponse {
         val missing = mutableListOf<String>()
-        val trips = items.filter { it.effectiveClassification == Classification.TICKET }
+        val flaggedSources = mutableListOf<VaultItem>()
+        val trips = items.filter {
+            it.effectiveClassification == Classification.TICKET ||
+                it.effectiveClassification == Classification.FLIGHT_BOARDING_PASS
+        }
         val hotels = items.filter { it.effectiveClassification == Classification.HOTEL }
         trips.forEach { trip ->
             val tripDate = trip.actionDate()
-            if (tripDate != null && hotels.none { Math.abs((it.actionDate() ?: 0) - tripDate) < TRIP_CLUSTER_MILLIS }) {
+            if (tripDate != null && tripDate >= now &&
+                hotels.none { hotel ->
+                    val hotelDate = hotel.actionDate()
+                    hotelDate != null && kotlin.math.abs(hotelDate - tripDate) <= TRIP_CLUSTER_MILLIS
+                }
+            ) {
                 missing.add(if (arabic) "رحلة (${trip.title}) بدون حجز فندق" else "Trip (${trip.title}) missing hotel booking")
+                flaggedSources += trip
             }
         }
-        val vehicles = items.filter { it.metadataValue("vehicle", "car") != null }
-        val insurances = items.filter { it.effectiveClassification == Classification.LEGAL_DOCUMENT || it.metadataValue("insurance") != null }
-        vehicles.forEach { vehicle ->
-            val vName = vehicle.metadataValue("vehicle", "car")!!
-            if (insurances.none { it.metadataValue("vehicle", "car") == vName }) {
+        val insurances = items.filter {
+            it.effectiveClassification == Classification.LEGAL_DOCUMENT ||
+                it.metadataValue("insurance", "policy_number") != null
+        }
+        val seenVehicles = mutableSetOf<String>()
+        items.forEach { vehicle ->
+            val vName = vehicle.metadataValue("vehicle", "car", "vin", "license_plate") ?: return@forEach
+            val normalizedVehicle = vName.normalizedSearch()
+            if (!seenVehicles.add(normalizedVehicle)) return@forEach
+            val hasInsurance = insurances.any { ins ->
+                ins.id != vehicle.id && (
+                    ins.metadataValue("vehicle", "car", "vin", "license_plate")?.normalizedSearch() == normalizedVehicle ||
+                        ins.parsedMetadata.values.any { it.normalizedSearch().contains(normalizedVehicle) } ||
+                        ins.customFields.values.any { it.normalizedSearch().contains(normalizedVehicle) }
+                )
+            }
+            if (!hasInsurance) {
                 missing.add(if (arabic) "مركبة ($vName) بدون تأمين" else "Vehicle ($vName) missing insurance")
+                flaggedSources += vehicle
             }
         }
         if (missing.isEmpty()) return noEvidence(RagEvidenceKind.MISSING_DOCUMENTS, arabic, "No obvious missing documents detected.", "لم يتم اكتشاف مستندات مفقودة واضحة.")
         return RagResponse(
             answer = if (arabic) "التحليل استند إلى القواعد الاستدلالية (رحلات بدون فنادق، سيارات بدون تأمين)." else "Analysis based on heuristics (trips without hotels, cars without insurance).",
-            sources = items.take(MAX_TOOL_SOURCES),
+            sources = flaggedSources.distinctBy(VaultItem::id).take(MAX_TOOL_SOURCES),
             confidence = 1f,
             evidence = RagEvidence(RagEvidenceKind.MISSING_DOCUMENTS, if (arabic) "المستندات المفقودة المحتملة" else "Potential Missing Documents", missing.take(MAX_SUPPORTING_FACTS))
         )
     }
 
     private suspend fun documentReplacementChains(items: List<VaultItem>, arabic: Boolean): RagResponse {
-        val renewals = relationshipChains(items, arabic).toMutableList()
+        val (graphRenewals, graphSources) = relationshipChains(items, arabic)
+        val renewals = graphRenewals.toMutableList()
+        val chainSources = graphSources.toMutableList()
+        val fromRelationships = renewals.isNotEmpty()
         if (renewals.isEmpty()) {
             // No knowledge-graph evidence: fall back to grouping recurring documents by merchant.
-            val byMerchant = items.filter { it.isRecurringCharge() }.groupBy { it.metadataValue("merchant", "supplier", "biller") ?: "Unknown" }
-            byMerchant.forEach { (merchant, docs) ->
-                if (docs.size > 1 && merchant != "Unknown") {
-                    renewals.add(if (arabic) "تجديدات $merchant (${docs.size} مستندات)" else "$merchant renewals (${docs.size} documents)")
+            val byMerchant = items.filter { it.isRecurringCharge() }
+                .mapNotNull { item ->
+                    val label = item.metadataValue("merchant", "supplier", "biller", "service_provider", "provider")
+                        ?: return@mapNotNull null
+                    label to item
+                }
+                .groupBy { it.first.normalizedSearch() }
+            byMerchant.values.forEach { entries ->
+                if (entries.size > 1) {
+                    val displayMerchant = entries.first().first
+                    renewals.add(if (arabic) "تجديدات $displayMerchant (${entries.size} مستندات)" else "$displayMerchant renewals (${entries.size} documents)")
+                    chainSources.addAll(entries.map { it.second })
                 }
             }
         }
         if (renewals.isEmpty()) return noEvidence(RagEvidenceKind.REPLACEMENT_CHAIN, arabic, "No document chains detected.", "لم يتم اكتشاف سلاسل مستندات.")
+        val answer = when {
+            fromRelationships && arabic -> "سلاسل المستندات المكتشفة من علاقات المستندات المحفوظة."
+            fromRelationships -> "Detected document chains from saved document relationships."
+            arabic -> "سلاسل المستندات المكتشفة بناءً على الدفعات المتكررة."
+            else -> "Detected document chains based on recurring payments."
+        }
         return RagResponse(
-            answer = if (arabic) "سلاسل المستندات المكتشفة بناءً على الدفعات المتكررة." else "Detected document chains based on recurring payments.",
-            sources = items.take(MAX_TOOL_SOURCES),
+            answer = answer,
+            sources = chainSources.distinctBy(VaultItem::id).take(MAX_TOOL_SOURCES),
             confidence = 1f,
             evidence = RagEvidence(RagEvidenceKind.REPLACEMENT_CHAIN, if (arabic) "سلاسل المستندات" else "Document Chains", renewals.take(MAX_SUPPORTING_FACTS))
         )
@@ -347,9 +404,11 @@ class DeterministicToolRegistry @Inject constructor(
 
     private fun mediaBacklog(items: List<VaultItem>, arabic: Boolean): RagResponse {
         val matching = items.filter { item ->
-            item.effectiveClassification in MEDIA_CATEGORIES &&
-                item.metadataValue("media_status", "status")
-                    ?.normalizedSearch() !in COMPLETED_MEDIA_STATUSES
+            val status = item.metadataValue("media_status", "status")
+                ?.replace('_', ' ')
+                ?.replace('-', ' ')
+                ?.normalizedSearch()
+            item.effectiveClassification in MEDIA_CATEGORIES && status !in COMPLETED_MEDIA_STATUSES
         }.sortedWith(compareByDescending<VaultItem> { it.isPinned }.thenByDescending { it.createdAt })
         val facts = matching.take(MAX_SUPPORTING_FACTS).map { item ->
             val type = when (item.effectiveClassification) {
@@ -404,21 +463,38 @@ class DeterministicToolRegistry @Inject constructor(
     private fun matchesMerchant(item: VaultItem, merchant: String): Boolean {
         val needle = merchant.normalizedSearch()
         val candidates = listOfNotNull(
-            item.parsedMetadata["merchant"],
-            item.parsedMetadata["supplier"],
-            item.parsedMetadata["store"],
+            item.metadataValue("merchant"),
+            item.metadataValue("supplier"),
+            item.metadataValue("store"),
+            item.metadataValue("biller"),
+            item.metadataValue("service_provider"),
+            item.metadataValue("provider"),
             item.title
         )
         return candidates.any { needle in it.normalizedSearch() }
     }
 
     private fun amount(item: VaultItem): BigDecimal? =
-        sequenceOf("total", "amount")
-            .mapNotNull { item.parsedMetadata[it]?.trim()?.toBigDecimalOrNull() }
-            .firstOrNull()
+        AMOUNT_KEYS.firstNotNullOfOrNull { key ->
+            val raw = item.customFields[key] ?: item.parsedMetadata[key]
+            parseAmountValue(raw)
+        }
+
+    private fun parseAmountValue(raw: String?): BigDecimal? {
+        if (raw.isNullOrBlank()) return null
+        val asciiDigits = buildString(raw.length) {
+            for (ch in raw) {
+                append(if (ch in '٠'..'٩') ('0' + (ch - '٠')) else ch)
+            }
+        }
+        val cleaned = CURRENCY_DECORATION.replace(asciiDigits, "")
+            .replace(",", "")
+            .trim()
+        return cleaned.toBigDecimalOrNull()
+    }
 
     private fun currency(item: VaultItem): String =
-        item.parsedMetadata["currency"]?.trim()?.uppercase()?.takeIf(String::isNotBlank) ?: "—"
+        item.metadataValue("currency")?.uppercase() ?: "—"
 
     private fun VaultItem.metadataValue(vararg keys: String): String? = keys.firstNotNullOfOrNull { key ->
         customFields[key]?.trim()?.takeIf(String::isNotBlank)
@@ -443,24 +519,31 @@ class DeterministicToolRegistry @Inject constructor(
         val relationships = supersessionRelationships(candidates.map { it.id })
         if (relationships.isEmpty()) return emptySet()
         val candidateIds = candidates.map { it.id }.toSet()
-        val expiryById = items.associate { it.id to it.expiryDate }
+        val byId = items.associateBy { it.id }
         return relationships.mapNotNull { rel ->
             val supersededId = if (rel.type == "RENEWS") rel.sourceItemId else rel.targetItemId
             if (supersededId !in candidateIds) return@mapNotNull null
             val otherId = if (rel.sourceItemId == supersededId) rel.targetItemId else rel.sourceItemId
-            val supersededExpiry = expiryById[supersededId]
+            val supersededItem = byId[supersededId]
+            val otherItem = byId[otherId]
+            val supersededExpiry = supersededItem?.expiryDate
             if (supersededExpiry == null) {
+                if (rel.type == "RENEWS" && supersededItem != null && otherItem != null &&
+                    supersededItem.createdAt > otherItem.createdAt
+                ) {
+                    return@mapNotNull null
+                }
                 // Non-expiring documents (invoices, bills, amendments): target is superseded
                 return@mapNotNull supersededId
             }
-            val otherExpiry = expiryById[otherId]
+            val otherExpiry = otherItem?.expiryDate
             if (otherExpiry == null || supersededExpiry <= otherExpiry) supersededId else null
         }.toSet()
     }
 
-    private suspend fun relationshipChains(items: List<VaultItem>, arabic: Boolean): List<String> {
+    private suspend fun relationshipChains(items: List<VaultItem>, arabic: Boolean): Pair<List<String>, List<VaultItem>> {
         val relationships = supersessionRelationships(items.map { it.id })
-        if (relationships.isEmpty()) return emptyList()
+        if (relationships.isEmpty()) return emptyList<String>() to emptyList()
         val parent = mutableMapOf<String, String>()
         fun root(id: String): String {
             val current = parent.getOrPut(id) { id }
@@ -468,38 +551,48 @@ class DeterministicToolRegistry @Inject constructor(
         }
         relationships.forEach { parent[root(it.sourceItemId)] = root(it.targetItemId) }
         val byId = items.associateBy { it.id }
-        return relationships.flatMap { listOf(it.sourceItemId, it.targetItemId) }
+        val facts = mutableListOf<String>()
+        val members = mutableListOf<VaultItem>()
+        relationships.flatMap { listOf(it.sourceItemId, it.targetItemId) }
             .distinct()
             .groupBy { root(it) }
             .values
-            .mapNotNull { ids ->
+            .forEach { ids ->
                 val chain = ids.mapNotNull(byId::get)
-                if (chain.size < 2) return@mapNotNull null
-                val label = chain.firstNotNullOfOrNull { it.metadataValue("merchant", "supplier", "biller") }
+                if (chain.size < 2) return@forEach
+                val label = chain.firstNotNullOfOrNull { it.metadataValue("merchant", "supplier", "biller", "service_provider", "provider") }
                     ?: chain.first().title
-                if (arabic) "تجديدات $label (${chain.size} مستندات)" else "$label renewals (${chain.size} documents)"
+                facts += if (arabic) "تجديدات $label (${chain.size} مستندات)" else "$label renewals (${chain.size} documents)"
+                members.addAll(chain)
             }
+        return facts to members
     }
 
     private fun <T> dedupeRows(rows: List<T>, key: (T) -> String, time: (T) -> Long): Pair<List<T>, Int> {
         val kept = mutableListOf<T>()
+        val lastKeptTimeByKey = HashMap<String, Long>()
         var excluded = 0
         rows.sortedBy(time).forEach { row ->
-            val duplicate = kept.any {
-                key(it) == key(row) && kotlin.math.abs(time(it) - time(row)) <= DUPLICATE_WINDOW_MILLIS
+            val rowKey = key(row)
+            val rowTime = time(row)
+            val lastTime = lastKeptTimeByKey[rowKey]
+            if (lastTime != null && kotlin.math.abs(rowTime - lastTime) <= DUPLICATE_WINDOW_MILLIS) {
+                excluded++
+            } else {
+                kept += row
+                lastKeptTimeByKey[rowKey] = rowTime
             }
-            if (duplicate) excluded++ else kept += row
         }
         return kept to excluded
     }
 
     private fun duplicateKey(item: VaultItem): String =
-        item.metadataValue("merchant", "supplier", "store") ?: item.title
+        (item.metadataValue("merchant", "supplier", "store", "biller") ?: item.title).normalizedSearch()
 
     private fun missingMonths(items: List<VaultItem>, merchant: String, range: DateRange, now: Long, arabic: Boolean): String? {
         val zone = ZoneId.systemDefault()
         val covered = items
-            .filter { matchesMerchant(it, merchant) && it.createdAt in range.from..range.to }
+            .filter { isMoneyDocument(it) && matchesMerchant(it, merchant) && it.createdAt in range.from..range.to }
             .map { YearMonth.from(Instant.ofEpochMilli(it.createdAt).atZone(zone)) }
             .toSet()
         if (covered.isEmpty()) return null
@@ -523,7 +616,7 @@ class DeterministicToolRegistry @Inject constructor(
 
     private fun VaultItem.actionDate(): Long? = secondaryAlertDate ?: expiryDate
 
-    private fun String.normalizedSearch(): String = lowercase().replace(Regex("\\s+"), " ").trim()
+    private fun String.normalizedSearch(): String = lowercase().replace(WHITESPACE, " ").trim()
 
     private fun BigDecimal.normalized(): String = stripTrailingZeros().toPlainString()
 
@@ -538,17 +631,22 @@ class DeterministicToolRegistry @Inject constructor(
         const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
         const val DUPLICATE_WINDOW_MILLIS = 3L * MILLIS_PER_DAY
         const val TRIP_CLUSTER_MILLIS = 7L * MILLIS_PER_DAY
+        val WHITESPACE = Regex("\\s+")
+        val AMOUNT_KEYS = listOf("total", "amount", "total_amount")
+        val CURRENCY_DECORATION = Regex("(?i)(?:[\\$€£]|\\b(?:USD|EUR|GBP|SAR|AED|EGP|KWD|QAR|BHD|OMR)\\b|ر\\.س|ج\\.م|د\\.إ)")
         val SUPERSEDING_TYPES = setOf("RENEWS", "REPLACES", "VERSION_OF")
         val MONTHS_EN = listOf("January", "February", "March", "April", "May", "June",
             "July", "August", "September", "October", "November", "December")
         val MONTHS_AR = listOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
             "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
         val MONEY_CATEGORIES = setOf(Classification.RECEIPT, Classification.INVOICE)
-        val TRAVEL_CATEGORIES = setOf(Classification.TICKET, Classification.HOTEL)
+        val TRAVEL_CATEGORIES = setOf(Classification.TICKET, Classification.FLIGHT_BOARDING_PASS, Classification.HOTEL)
         val MEDIA_CATEGORIES = setOf(Classification.MOVIE, Classification.TV_SERIES, Classification.BOOK)
         val COMPLETED_MEDIA_STATUSES = setOf(
             "watched", "read", "finished", "completed", "done",
-            "تمت مشاهدته", "تمت قراءته", "مكتمل"
+            "dropped", "abandoned", "finished watching", "finished reading",
+            "already watched", "already read",
+            "تمت مشاهدته", "تمت قراءته", "تمت المشاهدة", "تمت القراءة", "مكتمل"
         )
         val RECURRING_MARKERS = setOf(
             "true", "yes", "monthly", "weekly", "yearly", "annual", "subscription",

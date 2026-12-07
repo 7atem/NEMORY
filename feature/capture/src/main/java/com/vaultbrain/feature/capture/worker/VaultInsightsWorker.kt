@@ -28,42 +28,71 @@ class VaultInsightsWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+            return Result.retry()
+        }
         if (!llmClient.isAvailable() || !embeddingModel.isAvailable()) {
             return Result.retry()
         }
-        
-        val recentItems = repository.getActive().sortedByDescending { it.createdAt }.take(20)
+
+        val recentItems = repository.getActive()
+            .filter { !it.isStealth && it.enrichmentState != com.vaultbrain.shared.model.EnrichmentState.SKIPPED_PRIVACY }
+            .sortedByDescending { it.createdAt }
+            .take(20)
         if (recentItems.isEmpty()) return Result.success()
 
-        for (item in recentItems) {
-            val summaryText = item.summary ?: item.title ?: continue
+        val evaluatedPairs = HashSet<Pair<String, String>>()
+        var llmCalls = 0
+
+        for (initialItem in recentItems) {
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return Result.retry()
+            if (llmCalls >= MAX_LLM_CALLS_PER_RUN) break
+
+            var currentItem = initialItem
+            val summaryText = currentItem.summary ?: currentItem.title
+            if (summaryText.isBlank()) continue
             val queryVector = embeddingModel.encode(summaryText)
-            val neighbors = vectorStore.nearestNeighbors(queryVector, 5)
-            
-            for (neighbor in neighbors) {
-                if (neighbor.itemId == item.id) continue
-                val targetItem = repository.getById(neighbor.itemId) ?: continue
-                
+            val neighborIds = vectorStore.nearestNeighbors(queryVector, 5)
+                .map { it.itemId }
+                .filter { it != currentItem.id }
+                .distinct()
+            if (neighborIds.isEmpty()) continue
+            val targetById = repository.getByIds(neighborIds).associateBy { it.id }
+
+            for (neighborId in neighborIds) {
+                if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return Result.retry()
+                if (llmCalls >= MAX_LLM_CALLS_PER_RUN) break
+
+                val pairKey = if (currentItem.id < neighborId) currentItem.id to neighborId else neighborId to currentItem.id
+                if (!evaluatedPairs.add(pairKey)) continue
+
+                val targetItem = targetById[neighborId] ?: continue
+                if (targetItem.isStealth || targetItem.isArchived ||
+                    targetItem.enrichmentState == com.vaultbrain.shared.model.EnrichmentState.SKIPPED_PRIVACY
+                ) continue
+
                 // If they already share a dynamic tag, skip
-                val sharedTags = item.lensTags.intersect(targetItem.lensTags.toSet())
+                val sharedTags = currentItem.lensTags.intersect(targetItem.lensTags.toSet())
                 if (sharedTags.any { it.startsWith("auto_") }) continue
 
                 val prompt = """
                     Do these two items belong to the same specific event, trip, or project?
-                    Item 1: ${item.title} - ${item.summary}
+                    Item 1: ${currentItem.title} - ${currentItem.summary}
                     Item 2: ${targetItem.title} - ${targetItem.summary}
                     
                     Answer only in JSON format: {"related": true, "tag": "auto_trip_name"}
                     If false, answer: {"related": false}
                 """.trimIndent()
-                
+
+                llmCalls++
                 val response = withTimeoutOrNull(30_000L) { llmClient.generate(prompt) }
                 if (response != null && response.contains("\"related\": true", ignoreCase = true)) {
-                    val tagMatch = Regex("\"tag\":\\s*\"(.*?)\"").find(response)
+                    val tagMatch = TAG_REGEX.find(response)
                     if (tagMatch != null) {
                         val newTag = tagMatch.groupValues[1].lowercase().replace(" ", "_").take(30)
                         if (newTag.isNotBlank() && newTag.startsWith("auto_")) {
-                            repository.save(item.copy(lensTags = item.lensTags + newTag))
+                            currentItem = currentItem.copy(lensTags = currentItem.lensTags + newTag)
+                            repository.save(currentItem)
                             repository.save(targetItem.copy(lensTags = targetItem.lensTags + newTag))
                         }
                     }
@@ -76,6 +105,8 @@ class VaultInsightsWorker @AssistedInject constructor(
 
     companion object {
         const val WORK_NAME = "vault_insights"
+        private const val MAX_LLM_CALLS_PER_RUN = 15
+        private val TAG_REGEX = Regex("\"tag\":\\s*\"(.*?)\"")
 
         fun enqueue(context: Context) {
             val request = PeriodicWorkRequestBuilder<VaultInsightsWorker>(1, TimeUnit.DAYS)

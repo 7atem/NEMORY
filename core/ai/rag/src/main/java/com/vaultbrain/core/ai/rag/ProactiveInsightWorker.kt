@@ -41,9 +41,13 @@ class ProactiveInsightWorker @AssistedInject constructor(
                 })
             }
             Result.success()
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { if (runAttemptCount < 2) Result.retry() else Result.failure() }
-        finally { if (ProactiveReasoning.job === current) ProactiveReasoning.job = null }
+        } catch (_: TimeoutCancellationException) {
+            if (runAttemptCount < 2) Result.retry() else Result.failure()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            if (runAttemptCount < 2) Result.retry() else Result.failure()
+        } finally { if (ProactiveReasoning.job === current) ProactiveReasoning.job = null }
     }
 
     companion object {

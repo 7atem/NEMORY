@@ -31,12 +31,24 @@ class QueryIntentParser @Inject constructor() {
         val normalized = query.trim().lowercase()
         if (normalized.isBlank()) return null
         val range = parseDateRange(normalized, now, zoneId)
+        val forwardDays = parseForwardDays(normalized)
 
-        if (CHAIN_TERMS.any(normalized::contains) || (HISTORY_TERMS.any(normalized::contains) && DOCUMENT_TERMS.any(normalized::contains))) {
+        val isExpiryQuery = EXPIRY_TERMS.any(normalized::contains)
+        val isTotalQuery = TOTAL_TERMS.any(normalized::contains)
+        val isChainQuery = CHAIN_TERMS.any(normalized::contains) ||
+            (HISTORY_TERMS.any(normalized::contains) && DOCUMENT_TERMS.any(normalized::contains) && range == null)
+
+        if (isChainQuery && forwardDays == null && !isTotalQuery) {
             return QueryIntent.DocumentReplacementChains()
         }
-        if (EXPIRY_TERMS.any(normalized::contains)) return QueryIntent.ExpiringSoon(parseForwardDays(normalized) ?: 90)
-        if (MEDIA_BACKLOG_TERMS.any(normalized::contains)) return QueryIntent.MediaBacklog
+        if (isExpiryQuery && (!isTotalQuery || forwardDays != null)) {
+            return QueryIntent.ExpiringSoon(forwardDays ?: 90)
+        }
+        if (MEDIA_BACKLOG_TERMS.any(normalized::contains) ||
+            (normalized.contains("غير مكتمل") && MEDIA_CONTEXT_TERMS.any(normalized::contains))
+        ) {
+            return QueryIntent.MediaBacklog
+        }
         if (RECURRING_TERMS.any(normalized::contains) && CHANGE_TERMS.any(normalized::contains)) {
             return QueryIntent.RecurringSpendIncreases
         }
@@ -51,7 +63,7 @@ class QueryIntentParser @Inject constructor() {
         }
 
         val merchant = extractMerchant(normalized)
-        if (TOTAL_TERMS.any(normalized::contains)) return QueryIntent.SumAmounts(merchant, range)
+        if (isTotalQuery) return QueryIntent.SumAmounts(merchant, range)
         if (merchant != null) return QueryIntent.FilterByMerchant(merchant, range)
         if (MONEY_TERMS.any(normalized::contains)) return QueryIntent.MoneyDocuments(range)
         if (range != null && DOCUMENT_TERMS.any(normalized::contains)) return QueryIntent.FilterByDateRange(range)
@@ -73,7 +85,7 @@ class QueryIntentParser @Inject constructor() {
                 val start = today.withDayOfYear(1)
                 range(start, start.plusYears(1), zoneId, "this year", "هذا العام")
             }
-            else -> LAST_DAYS.find(query)?.groupValues?.getOrNull(1)?.toIntOrNull()?.let { days ->
+            else -> LAST_DAYS.find(query)?.groupValues?.getOrNull(1)?.let(::parseDaysToken)?.let { days ->
                 if (days !in 1..3650) return@let null
                 range(today.minusDays(days.toLong() - 1), today.plusDays(1), zoneId, "last $days days", "آخر $days يومًا")
             }
@@ -100,6 +112,7 @@ class QueryIntentParser @Inject constructor() {
         val match = MERCHANT.find(query) ?: return null
         return match.groupValues[1]
             .replace(TEMPORAL_SUFFIX, "")
+            .replace(TEMPORAL_EXACT, "")
             .trim(' ', '.', ',', '?', '!', '"', '\'')
             .takeIf { it.length in 2..60 && it !in GENERIC_MERCHANT_VALUES }
     }
@@ -111,8 +124,9 @@ class QueryIntentParser @Inject constructor() {
         val MEDIA_BACKLOG_TERMS = listOf(
             "watchlist", "reading list", "what should i watch", "what should i read",
             "unfinished movie", "unfinished book", "unfinished media",
-            "قائمة المشاهدة", "قائمة القراءة", "ماذا أشاهد", "ماذا أقرأ", "غير مكتمل"
+            "قائمة المشاهدة", "قائمة القراءة", "ماذا أشاهد", "ماذا أقرأ"
         )
+        val MEDIA_CONTEXT_TERMS = listOf("فيلم", "أفلام", "مسلسل", "كتاب", "كتب", "وسائط", "مشاهدة", "قراءة")
         val EXPIRY_TERMS = listOf("expire", "expiry", "expiring", "renew", "renewal", "تنتهي", "انتهاء", "صلاحية", "تجديد")
         val TRAVEL_TERMS = listOf("travel", "trip", "flight", "hotel", "سفر", "رحلة", "فندق")
         val UPCOMING_TERMS = listOf("upcoming", "next", "soon", "القادمة", "القادم", "قريب")
@@ -122,10 +136,11 @@ class QueryIntentParser @Inject constructor() {
         val MISSING_TERMS = listOf("missing", "forgot", "missing documents", "مفقود", "نسيت", "ناقص")
         val CHAIN_TERMS = listOf("replacement chain", "renewals", "سلسلة", "تجديدات")
         val HISTORY_TERMS = listOf("history", "previous", "old", "تاريخ", "سابق", "قديم")
-        val LAST_DAYS = Regex("(?:last|past|آخر)\\s+(\\d{1,4})\\s+(?:days?|يوم|أيام|يومًا)")
-        val NEXT_DAYS = Regex("(?:next|within|خلال|بعد)\\s+([0-9٠-٩]{1,4})\\s+(?:days?|يوم|أيام|يومًا)|([0-9٠-٩]{1,4})\\s+(?:days?|أيام|يومًا)")
-        val MERCHANT = Regex("(?:\\bat\\b|\\bfrom\\b|\\bmerchant\\b|من|لدى)\\s+[\"']?([\\p{L}\\p{N} .&'_-]{2,80})")
+        val LAST_DAYS = Regex("(?:last|past|آخر)\\s+([0-9٠-٩]{1,4})\\s+(?:days?|يوم|أيام|يومًا)")
+        val NEXT_DAYS = Regex("(?:next|within|خلال|بعد)\\s+([0-9٠-٩]{1,4})\\s+(?:days?|يوم|أيام|يومًا)|([0-9٠-٩]{1,4})\\s+(?:days?|يوم|أيام|يومًا)")
+        val MERCHANT = Regex("(?:\\bat\\b|\\bfrom\\b|\\bmerchant\\b|(?:^|\\s)(?:من|لدى))\\s+[\"']?([\\p{L}\\p{N} .&'_-]{2,80})")
         val TEMPORAL_SUFFIX = Regex("\\s+(?:this month|last month|previous month|this year|هذا الشهر|الشهر الماضي|هذه السنة|هذا العام|last|past|آخر).*$")
+        val TEMPORAL_EXACT = Regex("^(?:this month|last month|previous month|this year|هذا الشهر|الشهر الماضي|هذه السنة|هذا العام|(?:last|past|آخر)\\s+[0-9٠-٩]{1,4}\\s+(?:days?|يوم|أيام|يومًا))$")
         val GENERIC_MERCHANT_VALUES = setOf("my vault", "the vault", "الخزنة", "خزنتي")
     }
 }

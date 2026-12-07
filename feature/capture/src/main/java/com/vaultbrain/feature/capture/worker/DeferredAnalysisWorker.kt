@@ -66,8 +66,13 @@ class DeferredAnalysisWorker @AssistedInject constructor(
                         repository.save(analyzed)
                     }
                     // Embedding failures must not fail analysis — the item stays searchable via FTS.
-                    runCatching { embeddingGenerator.indexItem(analyzed) }
-                        .onFailure { Log.w(TAG, "Embedding generation failed for ${analyzed.id}", it) }
+                    try {
+                        embeddingGenerator.indexItem(analyzed)
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Embedding generation failed for ${analyzed.id}", e)
+                    }
                     repository.completeIndexing(analyzed.id, duplicateItemId = null, similarity = null)
                     if (analyzed.extractionState == ProcessingState.COMPLETE) {
                         alertManager.scheduleAlerts(analyzed)
