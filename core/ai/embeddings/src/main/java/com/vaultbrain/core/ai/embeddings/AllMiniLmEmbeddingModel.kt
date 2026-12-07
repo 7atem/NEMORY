@@ -6,6 +6,7 @@ import com.google.mediapipe.tasks.text.textembedder.TextEmbedder
 import com.google.mediapipe.tasks.text.textembedder.TextEmbedder.TextEmbedderOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,6 +18,8 @@ import javax.inject.Singleton
 class AllMiniLmEmbeddingModel @Inject constructor(
     @ApplicationContext private val context: Context
 ) : TextEmbeddingModel {
+
+    private val embedMutex = kotlinx.coroutines.sync.Mutex()
 
     private val embedder: TextEmbedder by lazy {
         val baseOptions = BaseOptions.builder()
@@ -32,8 +35,11 @@ class AllMiniLmEmbeddingModel @Inject constructor(
     override fun isAvailable(): Boolean = true
 
     override suspend fun encode(text: String): FloatArray = withContext(Dispatchers.IO) {
-        val result = embedder.embed(text)
-        result.embeddingResult().embeddings().first().floatEmbedding()
+        embedMutex.withLock {
+            val result = embedder.embed(text)
+            result.embeddingResult().embeddings().firstOrNull()?.floatEmbedding()
+                ?: FloatArray(DIMENSION)
+        }
     }
 
     companion object {

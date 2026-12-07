@@ -74,6 +74,9 @@ class HybridAiCoordinator @Inject constructor(
     @param:Cloud private val cloudRuntime: CloudAiRuntime
 ) {
     suspend fun generate(request: HybridAiRequest): HybridAiResult {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+            return HybridAiResult.LocalOnlyUnavailable
+        }
         if (localClient.isAvailable()) {
             generateSafely { localClient.generate(request.prompt) }
                 ?.trim()
@@ -135,22 +138,27 @@ class HybridAiCoordinator @Inject constructor(
     }
 
     suspend fun generateStream(request: HybridAiRequest): kotlinx.coroutines.flow.Flow<HybridAiResult> = kotlinx.coroutines.flow.flow {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+            emit(HybridAiResult.LocalOnlyUnavailable)
+            return@flow
+        }
         if (localClient.isAvailable()) {
-            var accumulatedText = ""
+            val accumulated = StringBuilder()
             var emittedAnyChunk = false
             try {
                 localClient.generateStream(request.prompt).collect { chunk ->
-                    accumulatedText += chunk
+                    accumulated.append(chunk)
                     emittedAnyChunk = true
-                    emit(HybridAiResult.Success(accumulatedText, AiResponseOrigin.ON_DEVICE_AI))
+                    emit(HybridAiResult.Success(accumulated.toString(), AiResponseOrigin.ON_DEVICE_AI))
                 }
-                if (emittedAnyChunk && accumulatedText.isNotBlank()) {
+                if (emittedAnyChunk && accumulated.isNotBlank()) {
                     return@flow
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (t: Throwable) {
-                android.util.Log.w("HybridAiCoordinator", "Local streaming generation failed, falling back", t)
+                runCatching { android.util.Log.w("HybridAiCoordinator", "Local streaming generation failed", t) }
+                if (emittedAnyChunk) return@flow
             }
         }
         emit(generate(request))

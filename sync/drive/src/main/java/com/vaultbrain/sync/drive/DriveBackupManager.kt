@@ -38,30 +38,56 @@ class DriveBackupManager @Inject constructor(
 
     suspend fun exportToUri(destinationUri: Uri, passphrase: CharArray): Result<Boolean> =
         withContext(Dispatchers.IO) {
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+                passphrase.fill('\u0000')
+                return@withContext Result.failure(IllegalStateException("Backup is unavailable in decoy mode"))
+            }
             backupMutex.withLock {
-                runCatching {
+                try {
+                    if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+                        return@withLock Result.failure(IllegalStateException("Backup is unavailable in decoy mode"))
+                    }
                     require(passphrase.size >= MIN_PASSPHRASE_LENGTH) {
                         "Use at least $MIN_PASSPHRASE_LENGTH characters"
                     }
                     context.contentResolver.openOutputStream(destinationUri, "w")?.use {
                         writePortableBackup(it, passphrase)
                     } ?: error("Unable to open backup destination")
-                    true
-                }.also { passphrase.fill('\u0000') }
+                    Result.success(true)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (e: Throwable) {
+                    Result.failure(e)
+                } finally {
+                    passphrase.fill('\u0000')
+                }
             }
         }
 
     /** Restores a validated archive. The app process must be restarted after success. */
     suspend fun importFromUri(sourceUri: Uri, passphrase: CharArray): Result<Boolean> =
         withContext(Dispatchers.IO) {
+            if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+                passphrase.fill('\u0000')
+                return@withContext Result.failure(IllegalStateException("Restore is unavailable in decoy mode"))
+            }
             backupMutex.withLock {
-                runCatching {
+                try {
+                    if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+                        return@withLock Result.failure(IllegalStateException("Restore is unavailable in decoy mode"))
+                    }
                     require(passphrase.isNotEmpty()) { "Backup passphrase is required" }
                     context.contentResolver.openInputStream(sourceUri)?.use {
                         restorePortableBackup(it, passphrase)
                     } ?: error("Unable to open backup")
-                    true
-                }.also { passphrase.fill('\u0000') }
+                    Result.success(true)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (e: Throwable) {
+                    Result.failure(e)
+                } finally {
+                    passphrase.fill('\u0000')
+                }
             }
         }
 

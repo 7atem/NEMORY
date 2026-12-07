@@ -28,7 +28,7 @@ class MobileClipEmbeddingModel @Inject constructor(
         try {
             scaled.getPixels(intValues, 0, scaled.width, 0, 0, scaled.width, scaled.height)
         } finally {
-            scaled.recycle()
+            if (scaled !== image) scaled.recycle()
         }
         
         val output = FloatArray(100)

@@ -89,18 +89,21 @@ Java_com_vaultbrain_core_ai_llm_llama_LlamaBridge_nativeLoad(
     }
 
     mtmd_context* mtmd_ctx = nullptr;
-    if (mmproj_path && mmproj_path[0] != '\0') {
-        mtmd_context_params mtmd_params = mtmd_context_params_default();
-        mtmd_ctx = mtmd_init_from_file(mmproj_path, model, mtmd_params);
-        env->ReleaseStringUTFChars(jMmprojPath, mmproj_path);
-        if (!mtmd_ctx) {
-            LOGE("Failed to load vision projector");
-            llama_free(ctx);
-            llama_free_model(model);
-            return 0;
-        } else {
-            LOGI("Vision projector loaded successfully");
+    if (mmproj_path) {
+        if (mmproj_path[0] != '\0') {
+            mtmd_context_params mtmd_params = mtmd_context_params_default();
+            mtmd_ctx = mtmd_init_from_file(mmproj_path, model, mtmd_params);
+            if (!mtmd_ctx) {
+                LOGE("Failed to load vision projector");
+                env->ReleaseStringUTFChars(jMmprojPath, mmproj_path);
+                llama_free(ctx);
+                llama_free_model(model);
+                return 0;
+            } else {
+                LOGI("Vision projector loaded successfully");
+            }
         }
+        env->ReleaseStringUTFChars(jMmprojPath, mmproj_path);
     }
 
     auto* session = new LlamaSession();
@@ -294,7 +297,10 @@ Java_com_vaultbrain_core_ai_llm_llama_LlamaBridge_nativeFree(
     if (session) {
         LOGI("Freeing LlamaSession handle");
         session->abort_flag = true;
-        std::lock_guard<std::mutex> lock(session->session_mutex);
+        {
+            // Release lock before deleting session to prevent use-after-free in ~lock_guard.
+            std::lock_guard<std::mutex> lock(session->session_mutex);
+        }
         delete session;
     }
 }

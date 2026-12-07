@@ -158,7 +158,19 @@ class VaultBrainApplication : Application(), Configuration.Provider, ImageLoader
                 externalContextRepository.get().observeRecords(),
                 vaultReminderDao.get().observeActive()
             ) { items, records, reminders ->
-                com.vaultbrain.core.ai.rag.DailyInsightStore.digest(items.toString() + records.toString() + reminders.toString())
+                val fingerprint = buildString {
+                    items.forEach {
+                        append(it.id).append('|').append(it.updatedAt).append('|')
+                            .append(it.enrichmentState.name).append('|').append(it.expiryDate ?: 0L).append(';')
+                    }
+                    records.forEach {
+                        append(it.externalId).append('|').append(it.updatedAt).append('|').append(it.isResolved).append(';')
+                    }
+                    reminders.forEach {
+                        append(it.id).append('|').append(it.updatedAt).append('|').append(it.status.name).append(';')
+                    }
+                }
+                com.vaultbrain.core.ai.rag.DailyInsightStore.digest(fingerprint)
             }.distinctUntilChanged().collect {
                 if (!com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value)
                     com.vaultbrain.core.ai.rag.ProactiveInsightWorker.enqueue(this@VaultBrainApplication, changed = true)
@@ -175,7 +187,7 @@ class VaultBrainApplication : Application(), Configuration.Provider, ImageLoader
                 if (status == OnDeviceModelStatus.READY) {
                     val activated = runCatching { gemmaLlmClient.get().warmup() }.getOrDefault(false)
                     gemmaRuntimeActivated.value = activated
-                    if (activated) {
+                    if (activated && !com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
                         val historicalItemsQueued = localAiAdoptionManager.get().prepareExistingItemsIfNeeded()
                         DeferredAnalysisWorker.enqueue(this@VaultBrainApplication)
                         LlmEnrichmentWorker.enqueue(
@@ -197,7 +209,9 @@ class VaultBrainApplication : Application(), Configuration.Provider, ImageLoader
             ) { activated, count -> activated && count > 0 }
                 .distinctUntilChanged()
                 .collect { shouldRun ->
-                    if (shouldRun) LlmEnrichmentWorker.enqueue(this@VaultBrainApplication)
+                    if (shouldRun && !com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+                        LlmEnrichmentWorker.enqueue(this@VaultBrainApplication)
+                    }
                 }
         }
     }

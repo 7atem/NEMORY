@@ -13,21 +13,23 @@ data class CurrencyRateItem(
 )
 
 object LiveCurrencyClient {
-    private val cachedRates = mutableMapOf(
-        "EUR" to 0.893,
-        "GBP" to 0.748,
-        "AED" to 3.6725,
-        "SAR" to 3.75,
-        "JPY" to 156.8
-    )
+    private val cachedRates = java.util.concurrent.ConcurrentHashMap<String, Double>().apply {
+        put("EUR", 0.893)
+        put("GBP", 0.748)
+        put("AED", 3.6725)
+        put("SAR", 3.75)
+        put("JPY", 156.8)
+    }
 
     suspend fun fetchRates(base: String = "USD"): List<CurrencyRateItem> = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
         try {
             val urlString = "https://api.frankfurter.app/latest?from=$base&to=EUR,GBP,AED,SAR,JPY"
-            val conn = URL(urlString).openConnection() as HttpURLConnection
-            conn.connectTimeout = 4000
-            conn.readTimeout = 4000
-            conn.setRequestProperty("User-Agent", "Nemory-App/1.0")
+            conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 4000
+                readTimeout = 4000
+                setRequestProperty("User-Agent", "Nemory-App/1.0")
+            }
 
             if (conn.responseCode == 200) {
                 val body = conn.inputStream.bufferedReader().use { it.readText() }
@@ -40,8 +42,12 @@ object LiveCurrencyClient {
                     }
                 }
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             // Return cached rates
+        } finally {
+            conn?.disconnect()
         }
 
         listOf(

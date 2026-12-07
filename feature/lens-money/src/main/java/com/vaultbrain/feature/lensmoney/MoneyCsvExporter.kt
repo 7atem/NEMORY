@@ -15,7 +15,14 @@ import java.util.Locale
  */
 object MoneyCsvExporter {
 
-    private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    private val isoDateFormatter = java.time.format.DateTimeFormatter.ISO_LOCAL_DATE
+
+    private fun formatIsoDate(epochMillis: Long): String =
+        isoDateFormatter.format(
+            java.time.Instant.ofEpochMilli(epochMillis)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalDate()
+        )
 
     /**
      * Generates a CSV file in app cache and returns the [File].
@@ -29,12 +36,12 @@ object MoneyCsvExporter {
             // CSV Header
             writer.appendLine("Date,Title,Amount,Currency,Lens,Tags,Notes")
 
+            val now = System.currentTimeMillis()
             for (item in items) {
-                val dateStr = item.expiryDate?.let { dateFormat.format(Date(it)) }
-                    ?: dateFormat.format(Date())
+                val dateStr = formatIsoDate(item.expiryDate ?: item.createdAt.takeIf { it > 0L } ?: now)
                 val title = escapeCsv(item.title)
-                val amount = item.parsedMetadata["amount"] ?: item.targetPrice?.toString() ?: ""
-                val currency = item.parsedMetadata["currency"] ?: ""
+                val amount = escapeCsv(item.parsedMetadata["total"] ?: item.parsedMetadata["amount"] ?: item.targetPrice?.toString() ?: "")
+                val currency = escapeCsv(item.parsedMetadata["currency"] ?: "")
                 val lensTags = escapeCsv(item.lensTags.joinToString(";"))
                 val notes = escapeCsv(item.summary ?: "")
 

@@ -34,18 +34,19 @@ class PrivacyEngine @Inject constructor() {
         classification in OPT_IN_CLASSIFICATIONS
 
     fun ruleFor(item: VaultItem): CloudProcessingRule {
+        if (item.isStealth) return CloudProcessingRule.NEVER
         val classification = item.effectiveClassification
         return when {
             classification == null || classification == Classification.UNKNOWN ->
                 CloudProcessingRule.NEVER
             classification in NEVER_CLOUD_CLASSIFICATIONS -> CloudProcessingRule.NEVER
-            LensId.HEALTH in item.lensTags -> CloudProcessingRule.NEVER
+            item.primaryLensId == LensId.HEALTH || LensId.HEALTH in item.lensTags -> CloudProcessingRule.NEVER
             item.userClassificationOverride == null &&
                 classification in DOCUMENT_CLASSIFICATIONS &&
                 (item.aiConfidence < MIN_RESOLVED_CLASSIFICATION_CONFIDENCE || item.needsReview) ->
                 CloudProcessingRule.NEVER
             classification in ASK_CLASSIFICATIONS -> CloudProcessingRule.ASK
-            item.lensTags.any { it in ASK_LENSES } -> CloudProcessingRule.ASK
+            item.primaryLensId in ASK_LENSES || item.lensTags.any { it in ASK_LENSES } -> CloudProcessingRule.ASK
             classification in OPT_IN_CLASSIFICATIONS -> CloudProcessingRule.ALLOWED_IF_OPTED_IN
             else -> CloudProcessingRule.ASK
         }

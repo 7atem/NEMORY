@@ -34,29 +34,55 @@ class VisionAnalyzer @Inject constructor(
         }
 
         val colorsDeferred = async(Dispatchers.Default) {
-            runCatching { extractDominantColors(bitmap) }.getOrDefault(emptyList())
+            try {
+                extractDominantColors(bitmap)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
         val objectsDeferred = async {
-            runCatching { detectObjects(bitmap) }.getOrDefault(emptyList())
+            try {
+                detectObjects(bitmap)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
         val barcodesDeferred = async {
-            runCatching { detectBarcodes(bitmap) }.getOrDefault(emptyList())
+            try {
+                detectBarcodes(bitmap)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
         val classificationDeferred = async {
-            runCatching {
+            try {
                 if (documentClassifier.isAvailable() && !bitmap.isRecycled) {
                     documentClassifier.classify(bitmap) ?: (null to 0f)
                 } else {
                     null to 0f
                 }
-            }.getOrDefault(null to 0f)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null to 0f
+            }
         }
         val semanticLabelsDeferred = async(Dispatchers.Default) {
-            runCatching {
+            try {
                 if (semanticVisualClassifier.isAvailable() && !bitmap.isRecycled) {
                     semanticVisualClassifier.classify(bitmap)
                 } else emptyList()
-            }.getOrDefault(emptyList())
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                emptyList()
+            }
         }
 
         val (docClassification, docConfidence) = classificationDeferred.await()
@@ -72,25 +98,30 @@ class VisionAnalyzer @Inject constructor(
     }
 
     private fun extractDominantColors(bitmap: Bitmap, sampleCount: Int = 64): List<String> {
-        if (bitmap.width == 0 || bitmap.height == 0) return emptyList()
+        val width = bitmap.width
+        val height = bitmap.height
+        if (width == 0 || height == 0) return emptyList()
 
-        val stepX = bitmap.width / sampleCount.coerceAtLeast(1)
-        val stepY = bitmap.height / sampleCount.coerceAtLeast(1)
-        if (stepX <= 0 || stepY <= 0) return emptyList()
-
-        val pixels = mutableListOf<Int>()
-        for (y in 0 until bitmap.height step stepY) {
-            for (x in 0 until bitmap.width step stepX) {
-                pixels += bitmap[x.coerceAtMost(bitmap.width - 1), y.coerceAtMost(bitmap.height - 1)]
-            }
+        val targetW = width.coerceAtMost(sampleCount.coerceAtLeast(1))
+        val targetH = height.coerceAtMost(sampleCount.coerceAtLeast(1))
+        val scaled = if (width > targetW || height > targetH) {
+            Bitmap.createScaledBitmap(bitmap, targetW, targetH, false)
+        } else {
+            bitmap
         }
-        return dominantColorsFromPixels(pixels.toIntArray())
+        val pixels = IntArray(scaled.width * scaled.height)
+        try {
+            scaled.getPixels(pixels, 0, scaled.width, 0, 0, scaled.width, scaled.height)
+        } finally {
+            if (scaled !== bitmap) scaled.recycle()
+        }
+        return dominantColorsFromPixels(pixels)
     }
 
     private suspend fun detectObjects(bitmap: Bitmap): List<ScoredLabel> = suspendCancellableCoroutine { cont ->
         try {
             if (bitmap.isRecycled) {
-                cont.resume(emptyList())
+                if (cont.isActive) cont.resume(emptyList())
                 return@suspendCancellableCoroutine
             }
             val image = InputImage.fromBitmap(bitmap, 0)
@@ -99,33 +130,39 @@ class VisionAnalyzer @Inject constructor(
                     val detected = runCatching {
                         filterLabels(labels.map { ScoredLabel(it.text, it.confidence) })
                     }.getOrDefault(emptyList())
-                    cont.resume(detected)
+                    if (cont.isActive) cont.resume(detected)
                 }
                 .addOnFailureListener {
-                    cont.resume(emptyList())
+                    if (cont.isActive) cont.resume(emptyList())
+                }
+                .addOnCanceledListener {
+                    if (cont.isActive) cont.resume(emptyList())
                 }
         } catch (e: Exception) {
-            cont.resume(emptyList())
+            if (cont.isActive) cont.resume(emptyList())
         }
     }
 
     private suspend fun detectBarcodes(bitmap: Bitmap): List<String> = suspendCancellableCoroutine { cont ->
         try {
             if (bitmap.isRecycled) {
-                cont.resume(emptyList())
+                if (cont.isActive) cont.resume(emptyList())
                 return@suspendCancellableCoroutine
             }
             val image = InputImage.fromBitmap(bitmap, 0)
             barcodeScanner.process(image)
                 .addOnSuccessListener { barcodes ->
                     val detected = barcodes.mapNotNull { it.rawValue }
-                    cont.resume(detected)
+                    if (cont.isActive) cont.resume(detected)
                 }
                 .addOnFailureListener {
-                    cont.resume(emptyList())
+                    if (cont.isActive) cont.resume(emptyList())
+                }
+                .addOnCanceledListener {
+                    if (cont.isActive) cont.resume(emptyList())
                 }
         } catch (e: Exception) {
-            cont.resume(emptyList())
+            if (cont.isActive) cont.resume(emptyList())
         }
     }
 

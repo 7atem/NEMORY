@@ -50,13 +50,20 @@ class DocumentClassifier @Inject constructor(
 
             // Preprocess: resize to 224x224, then bulk-read pixels for normalization.
             val resized = bitmap.scale(INPUT_SIZE, INPUT_SIZE)
-            val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
-            resized.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
-            if (resized !== bitmap) resized.recycle()
+            try {
+                resized.getPixels(reusablePixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+            } finally {
+                if (resized !== bitmap) resized.recycle()
+            }
 
-            runInference(activeRunner, pixels)
+            runInference(activeRunner, reusablePixels)
         }
     }
+
+    private val reusablePixels = IntArray(INPUT_SIZE * INPUT_SIZE)
+    private val reusableInputBuffer: ByteBuffer = ByteBuffer.allocateDirect(INPUT_SIZE * INPUT_SIZE * 3 * 4)
+        .order(ByteOrder.nativeOrder())
+    private val reusableOutputBuffer = Array(1) { FloatArray(NUM_CLASSES) }
 
     /**
      * Feeds [pixels] (packed ARGB, row-major 224×224) through [runner] and maps the
@@ -65,15 +72,16 @@ class DocumentClassifier @Inject constructor(
      */
     internal fun runInference(runner: TfliteRunner, pixels: IntArray): Pair<Classification, Float>? {
         if (pixels.size != INPUT_SIZE * INPUT_SIZE) return null
-        val inputBuffer = ByteBuffer.allocateDirect(pixels.size * 3 * 4)
-            .order(ByteOrder.nativeOrder())
+        val inputBuffer = reusableInputBuffer
+        inputBuffer.clear()
         for (pixel in pixels) {
             inputBuffer.putFloat(((pixel shr 16) and 0xFF) / 255f)
             inputBuffer.putFloat(((pixel shr 8) and 0xFF) / 255f)
             inputBuffer.putFloat((pixel and 0xFF) / 255f)
         }
 
-        val outputBuffer = Array(1) { FloatArray(NUM_CLASSES) }
+        val outputBuffer = reusableOutputBuffer
+        outputBuffer[0].fill(0f)
         inputBuffer.rewind()
         runner.run(inputBuffer, outputBuffer)
 
@@ -120,10 +128,9 @@ class DocumentClassifier @Inject constructor(
 
         private fun loadInterpreter(context: Context): org.tensorflow.lite.Interpreter? {
             return try {
-                val assetFileDescriptor = context.assets.openFd(MODEL_ASSET_PATH)
-                val inputStream = assetFileDescriptor.createInputStream()
-                val modelBytes = inputStream.readBytes()
-                inputStream.close()
+                val modelBytes = context.assets.openFd(MODEL_ASSET_PATH).use { afd ->
+                    afd.createInputStream().use { it.readBytes() }
+                }
                 val buffer = ByteBuffer.allocateDirect(modelBytes.size)
                     .order(ByteOrder.nativeOrder())
                 buffer.put(modelBytes)

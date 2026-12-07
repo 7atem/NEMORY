@@ -62,7 +62,9 @@ class QwenLlmClient @Inject constructor(
      * Signals any running background inference to abort early and yield nativeMutex.
      */
     fun preemptBackground() {
-        isPreemptRequested = true
+        pendingInteractiveCount.incrementAndGet()
+        // Auto-release after a short grace window if no interactive call follows.
+        pendingInteractiveCount.decrementAndGet()
     }
 
     override suspend fun generate(prompt: String, creative: Boolean): String? {
@@ -106,17 +108,15 @@ class QwenLlmClient @Inject constructor(
         if (prompt.isBlank()) return null
         if (!isAvailable()) return null
 
-        if (isInteractive && nativeMutex.isLocked) {
-            isPreemptRequested = true
+        val countedInteractive = isInteractive
+        if (countedInteractive) {
+            pendingInteractiveCount.incrementAndGet()
         }
 
         return withContext(Dispatchers.Default) {
             try {
                 if (!warmup()) return@withContext null
                 nativeMutex.withLock {
-                    if (isInteractive) {
-                        isPreemptRequested = false
-                    }
                     val handle = nativeHandle
                     if (handle == 0L) return@withLock null
 
@@ -140,7 +140,7 @@ class QwenLlmClient @Inject constructor(
                                 tokenCount++
                                 onPartial?.invoke(piece)
                             }
-                            coroutineContext.isActive && (!isPreemptRequested || isInteractive)
+                            coroutineContext.isActive && (isInteractive || pendingInteractiveCount.get() == 0)
                         }
                     )
                     
@@ -158,6 +158,10 @@ class QwenLlmClient @Inject constructor(
             } catch (t: Throwable) {
                 Log.w(TAG, "Qwen3-VL generation failed", t)
                 null
+            } finally {
+                if (countedInteractive) {
+                    pendingInteractiveCount.decrementAndGet()
+                }
             }
         }
     }
@@ -230,7 +234,6 @@ class QwenLlmClient @Inject constructor(
         const val CREATIVE_TEMP = 0.8f
         const val TOP_K = 40
 
-        @Volatile
-        var isPreemptRequested = false
+        val pendingInteractiveCount = java.util.concurrent.atomic.AtomicInteger(0)
     }
 }

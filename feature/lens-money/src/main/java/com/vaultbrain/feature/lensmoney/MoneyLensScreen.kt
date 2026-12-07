@@ -63,9 +63,11 @@ fun MoneyLensScreen(
     var rates by remember { mutableStateOf<List<CurrencyRateItem>>(emptyList()) }
     var cryptoAssets by remember { mutableStateOf<List<CryptoAssetRate>>(emptyList()) }
     var cancelTarget by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
-        rates = LiveCurrencyClient.fetchRates()
-        cryptoAssets = LiveAssetRatesClient.fetchAssetRates()
+    LaunchedEffect(isDemoMode) {
+        if (isDemoMode) {
+            rates = LiveCurrencyClient.fetchRates()
+            cryptoAssets = LiveAssetRatesClient.fetchAssetRates()
+        }
     }
 
     cancelTarget?.let { subName ->
@@ -119,17 +121,25 @@ fun MoneyLensScreen(
         // Tax Deductible Expenses & CSV Export Hero
         if (items.isNotEmpty() || isDemoMode) {
             item {
-                TaxDeductibleCard(onExportClick = onExportClick)
+                val computedTotal = remember(items, isDemoMode) {
+                    if (items.isEmpty() && isDemoMode) {
+                        "$1,085.45"
+                    } else {
+                        val sum = items.sumOf { it.parsedMetadata.parseAmount() ?: it.targetPrice ?: 0.0 }
+                        String.format(java.util.Locale.US, "%.2f", sum)
+                    }
+                }
+                TaxDeductibleCard(totalLabel = computedTotal, onExportClick = onExportClick)
             }
         }
 
-        if (rates.isNotEmpty()) {
+        if (isDemoMode && rates.isNotEmpty()) {
             item {
                 LiveCurrencyRatesCard(rates = rates)
             }
         }
 
-        if (cryptoAssets.isNotEmpty()) {
+        if (isDemoMode && cryptoAssets.isNotEmpty()) {
             item {
                 LiveAssetRatesCard(assets = cryptoAssets)
             }
@@ -437,7 +447,7 @@ private fun WarrantiesSection(warranties: List<WarrantyCardItem>) {
 }
 
 @Composable
-private fun TaxDeductibleCard(onExportClick: () -> Unit) {
+private fun TaxDeductibleCard(totalLabel: String, onExportClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -470,7 +480,7 @@ private fun TaxDeductibleCard(onExportClick: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.money_tax_total_label, "$1,085.45"),
+                    text = stringResource(R.string.money_tax_total_label, totalLabel),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -596,10 +606,14 @@ private fun IbanValidatorCard() {
     )
 }
 
+private val IBAN_REGEX = Regex("^[A-Z]{2}[0-9]{2}[A-Z0-9]+$")
+private val NON_AMOUNT_CHARS = Regex("[^0-9.]")
+private val AMOUNT_KEYS = listOf("total", "amount", "value", "price", "sum")
+
 /** ISO 13616 format and MOD-97 checksum validation. */
 internal fun isValidIban(value: String): Boolean {
     val iban = value.filterNot(Char::isWhitespace).uppercase()
-    if (iban.length !in 15..34 || !iban.matches(Regex("^[A-Z]{2}[0-9]{2}[A-Z0-9]+$"))) return false
+    if (iban.length !in 15..34 || !iban.matches(IBAN_REGEX)) return false
     val rearranged = iban.drop(4) + iban.take(4)
     var remainder = 0
     rearranged.forEach { char ->
@@ -613,12 +627,10 @@ internal fun isValidIban(value: String): Boolean {
  * Parses a numeric amount from receipt metadata keys commonly produced by the
  * heuristic extractor (e.g. "total", "amount", "value").
  */
-internal fun Map<String, String>.parseAmount(): Double? {
-    val amountKeys = listOf("total", "amount", "value", "price", "sum")
-    return amountKeys.firstNotNullOfOrNull { key ->
-        this[key]?.replace(Regex("[^0-9.]"), "")?.toDoubleOrNull()
+internal fun Map<String, String>.parseAmount(): Double? =
+    AMOUNT_KEYS.firstNotNullOfOrNull { key ->
+        this[key]?.replace(NON_AMOUNT_CHARS, "")?.toDoubleOrNull()
     }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

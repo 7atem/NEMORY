@@ -19,6 +19,9 @@ class BackupWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {
+            return Result.success()
+        }
         if (!driveBackupManager.isSignedIn()) {
             return Result.failure()
         }
@@ -30,6 +33,8 @@ class BackupWorker @AssistedInject constructor(
             } else {
                 Result.retry()
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             Result.retry()
         }
