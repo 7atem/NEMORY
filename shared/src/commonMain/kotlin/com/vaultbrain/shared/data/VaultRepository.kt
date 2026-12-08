@@ -437,11 +437,18 @@ class VaultRepository(private val database: SharedVaultDatabase) {
         title: String? = null,
     ) {
         val existing = items.getById(id) ?: return
+        val effectiveLens = primaryLensId?.takeIf { it.isNotBlank() } ?: existing.primaryLensId
+        val updatedLensTags = if (!primaryLensId.isNullOrBlank()) {
+            serializeLensTags(listOf(primaryLensId))
+        } else {
+            existing.lensTags
+        }
         val updated = existing.copy(
             parsedMetadata = parsedMetadataJson.trim().ifEmpty { "{}" },
             rawOcrText = rawOcrText ?: existing.rawOcrText,
             customFields = evidenceCoordinatesJson ?: existing.customFields,
-            primaryLensId = primaryLensId ?: existing.primaryLensId,
+            primaryLensId = effectiveLens,
+            lensTags = updatedLensTags,
             summary = summary ?: existing.summary,
             title = title ?: existing.title,
             updatedAt = currentTimeMillis(),

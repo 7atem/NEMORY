@@ -434,6 +434,12 @@ struct AboutView: View {
                 }
             }
             if let expiry = result.detectedExpiryDate {
+                let expiryMs = Int64(expiry.timeIntervalSince1970 * 1000)
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    bridge.setItemDates(id: itemId, expiryMillis: expiryMs, alertMillis: 0) {
+                        continuation.resume()
+                    }
+                }
                 VaultNotificationScheduler.syncAlerts(itemId: itemId, expiryDate: expiry, alertDate: nil)
             }
             updatedCount += 1
