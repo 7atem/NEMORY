@@ -96,14 +96,40 @@ struct AuthDemoView: View {
 struct AboutView: View {
     var body: some View {
         List {
+            Section("Privacy & Security") {
+                Label("Hardware-Backed On-Device Vault", systemImage: "lock.shield.fill")
+                    .foregroundStyle(.primary, .green)
+                Text("SQLCipher AES-256 + Apple Keychain. Zero cloud sync.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             Section("Nemory iOS") {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—")
             }
-            Section("What this build is") {
-                Text("An iOS preview shell over the shared Kotlin Multiplatform foundation. The full app — vault, capture, brain, briefing — currently ships on Android; the iOS connectors (calendar, health, reminders, speech, widgets, keychain, media) are already implemented in the shared framework.")
+            Section("Diagnostics & Demos") {
+                NavigationLink {
+                    HapticsDemoView()
+                } label: {
+                    Label("Tactile Haptics Engine", systemImage: "waveform.path")
+                }
+                NavigationLink {
+                    NotificationsDemoView()
+                } label: {
+                    Label("Private Notifications", systemImage: "bell.badge")
+                }
+                NavigationLink {
+                    AuthDemoView()
+                } label: {
+                    Label("Biometric & Decoy Auth", systemImage: "faceid")
+                }
+                NavigationLink {
+                    ContentView()
+                } label: {
+                    Label("Bilingual Engine", systemImage: "globe")
+                }
             }
         }
-        .navigationTitle("About")
+        .navigationTitle("Settings")
     }
 }

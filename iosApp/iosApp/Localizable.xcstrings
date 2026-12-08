@@ -5647,6 +5647,166 @@
           }
         }
       }
+    },
+    "Import from Photos & Files": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد من الصور والملفات"
+          }
+        }
+      }
+    },
+    "Scan screenshots, receipts, and PDFs into your vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افحص لقطات الشاشة والإيصالات وملفات PDF إلى خزينتك"
+          }
+        }
+      }
+    },
+    "Life Hubs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مراكز الحياة"
+          }
+        }
+      }
+    },
+    "Import & Photos Scan": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاستيراد وفحص الصور"
+          }
+        }
+      }
+    },
+    "Photos, screenshots, PDFs & starter packs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصور ولقطات الشاشة وملفات PDF وحزم البداية"
+          }
+        }
+      }
+    },
+    "Finance & Spend": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المالية والإنفاق"
+          }
+        }
+      }
+    },
+    "Spending, warranties & CSV export": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المصروفات والضمانات وتصدير CSV"
+          }
+        }
+      }
+    },
+    "Travel & Trips": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السفر والرحلات"
+          }
+        }
+      }
+    },
+    "Trip binders & boarding passes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملفات الرحلات وبطاقات الصعود"
+          }
+        }
+      }
+    },
+    "Vitals, prescriptions & records": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المؤشرات الحيوية والوصفات والسجلات"
+          }
+        }
+      }
+    },
+    "Deliveries": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التوصيلات"
+          }
+        }
+      }
+    },
+    "Order tracking & arrivals": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتبع الطلبات والشحنات"
+          }
+        }
+      }
+    },
+    "Apple Ecosystem": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منظومة Apple"
+          }
+        }
+      }
+    },
+    "Calendar, Reminders, Watch & Notes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التقويم والتذكيرات والساعة والملاحظات"
+          }
+        }
+      }
+    },
+    "Privacy & Security": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخصوصية والأمان"
+          }
+        }
+      }
+    },
+    "Diagnostics & Demos": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التشخيص والعروض التجريبية"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
