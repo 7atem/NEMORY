@@ -290,16 +290,17 @@ final class DocumentIntelligenceService: @unchecked Sendable {
 
     private func extractNamedEntities(from text: String) -> (organization: String?, person: String?, place: String?) {
         #if canImport(NaturalLanguage)
+        let sample = String(text.prefix(2000))
         let tagger = NLTagger(tagSchemes: [.nameType])
-        tagger.string = String(text.prefix(2000))
+        tagger.string = sample
         let options: NLTagger.Options = [.omitPunctuation, .omitWhitespace, .joinNames]
         var org: String?
         var person: String?
         var place: String?
 
-        tagger.enumerateTags(in: tagger.string.startIndex..<tagger.string.endIndex, unit: .word, scheme: .nameType, options: options) { tag, range in
+        tagger.enumerateTags(in: sample.startIndex..<sample.endIndex, unit: .word, scheme: .nameType, options: options) { tag, range in
             guard let tag else { return true }
-            let value = String(tagger.string[range]).trimmingCharacters(in: .whitespacesAndNewlines)
+            let value = String(sample[range]).trimmingCharacters(in: .whitespacesAndNewlines)
             guard value.count >= 3 && value.count <= 36 && !isUiChromeNoise(value) else { return true }
             switch tag {
             case .organizationName where org == nil:
