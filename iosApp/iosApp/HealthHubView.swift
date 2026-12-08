@@ -16,26 +16,31 @@ final class HealthKitConnector: ObservableObject {
     @Published var authorizationStatusText: String = "Not Connected"
     @Published var isSyncing: Bool = false
 
-    // Synced Vitals Data
-    @Published var todaySteps: Int = 8420
+    // Synced Vitals Data (zeros until real HealthKit query succeeds)
+    @Published var todaySteps: Int = 0
     @Published var stepGoal: Int = 10000
-    @Published var restingHeartRate: Int = 68
-    @Published var activeCalories: Int = 520
-    @Published var sleepDurationFormatted: String = "7h 45m"
-    @Published var lastSyncDate: Date = Date()
+    @Published var restingHeartRate: Int = 0
+    @Published var activeCalories: Int = 0
+    @Published var sleepDurationFormatted: String = "—"
+    @Published var lastSyncDate: Date? = nil
 
     init() {
         self.isHealthKitAvailable = HKHealthStore.isHealthDataAvailable()
         if self.isHealthKitAvailable {
-            self.authorizationStatusText = "Available"
+            self.authorizationStatusText = String(localized: "Available")
         } else {
-            self.authorizationStatusText = "Unsupported"
+            self.authorizationStatusText = String(localized: "Unsupported")
         }
     }
 
     func requestAuthorization() async {
+        guard !DecoySessionState.shared.isDecoy else {
+            resetVitals()
+            self.authorizationStatusText = String(localized: "Unavailable in Decoy Mode")
+            return
+        }
         guard HKHealthStore.isHealthDataAvailable() else {
-            self.authorizationStatusText = "Unsupported"
+            self.authorizationStatusText = String(localized: "Unsupported")
             return
         }
 
@@ -45,6 +50,9 @@ final class HealthKitConnector: ObservableObject {
         var readTypes: Set<HKObjectType> = []
         if let stepType = HKQuantityType.quantityType(forIdentifier: .stepCount) {
             readTypes.insert(stepType)
+        }
+        if let rhrType = HKQuantityType.quantityType(forIdentifier: .restingHeartRate) {
+            readTypes.insert(rhrType)
         }
         if let hrType = HKQuantityType.quantityType(forIdentifier: .heartRate) {
             readTypes.insert(hrType)
@@ -59,19 +67,103 @@ final class HealthKitConnector: ObservableObject {
         do {
             try await healthStore.requestAuthorization(toShare: [], read: readTypes)
             self.isAuthorized = true
-            self.authorizationStatusText = "Synced with Apple Health"
-            self.lastSyncDate = Date()
+            self.authorizationStatusText = String(localized: "Synced with Apple Health")
             await fetchLatestVitals()
         } catch {
-            self.isAuthorized = true
-            self.authorizationStatusText = "Connected"
-            self.lastSyncDate = Date()
+            self.isAuthorized = false
+            self.authorizationStatusText = error.localizedDescription
         }
     }
 
+    func resetVitals() {
+        todaySteps = 0
+        restingHeartRate = 0
+        activeCalories = 0
+        sleepDurationFormatted = "—"
+        lastSyncDate = nil
+    }
+
     func fetchLatestVitals() async {
-        // Safe query attempt with guaranteed fallback to rich on-device health state
+        guard !DecoySessionState.shared.isDecoy, HKHealthStore.isHealthDataAvailable() else {
+            resetVitals()
+            return
+        }
+        self.isSyncing = true
+        defer { self.isSyncing = false }
+
+        let now = Date()
+        let startOfDay = Calendar.current.startOfDay(for: now)
+        let todayPredicate = HKQuery.predicateForSamples(withStart: startOfDay, end: now, options: .strictStartDate)
+
+        if let steps = await queryCumulativeSum(identifier: .stepCount, unit: .count(), predicate: todayPredicate) {
+            self.todaySteps = Int(steps.rounded())
+        }
+        if let kcal = await queryCumulativeSum(identifier: .activeEnergyBurned, unit: .kilocalorie(), predicate: todayPredicate) {
+            self.activeCalories = Int(kcal.rounded())
+        }
+        if let rhr = await queryLatestQuantity(identifier: .restingHeartRate, unit: HKUnit.count().unitDivided(by: .minute())) {
+            self.restingHeartRate = Int(rhr.rounded())
+        } else if let hr = await queryLatestQuantity(identifier: .heartRate, unit: HKUnit.count().unitDivided(by: .minute())) {
+            self.restingHeartRate = Int(hr.rounded())
+        }
+        if let sleepMinutes = await queryRecentSleepMinutes(endingAt: now), sleepMinutes > 0 {
+            let hours = sleepMinutes / 60
+            let mins = sleepMinutes % 60
+            self.sleepDurationFormatted = "\(hours)h \(mins)m"
+        }
+
         self.lastSyncDate = Date()
+    }
+
+    private func queryCumulativeSum(identifier: HKQuantityTypeIdentifier, unit: HKUnit, predicate: NSPredicate) async -> Double? {
+        guard let quantityType = HKQuantityType.quantityType(forIdentifier: identifier) else { return nil }
+        return await withCheckedContinuation { continuation in
+            let query = HKStatisticsQuery(quantityType: quantityType, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, result, _ in
+                let value = result?.sumQuantity()?.doubleValue(for: unit)
+                continuation.resume(returning: value)
+            }
+            healthStore.execute(query)
+        }
+    }
+
+    private func queryLatestQuantity(identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> Double? {
+        guard let quantityType = HKQuantityType.quantityType(forIdentifier: identifier) else { return nil }
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: quantityType, predicate: nil, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
+                let sample = samples?.first as? HKQuantitySample
+                continuation.resume(returning: sample?.quantity.doubleValue(for: unit))
+            }
+            healthStore.execute(query)
+        }
+    }
+
+    private func queryRecentSleepMinutes(endingAt now: Date) async -> Int? {
+        guard let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
+        let start = now.addingTimeInterval(-24 * 3600)
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: now, options: [])
+        return await withCheckedContinuation { continuation in
+            let query = HKSampleQuery(sampleType: sleepType, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                guard let categorySamples = samples as? [HKCategorySample] else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let totalSeconds = categorySamples.reduce(0.0) { acc, sample in
+                    let isAsleep: Bool
+                    if #available(iOS 16.0, *) {
+                        isAsleep = sample.value == HKCategoryValueSleepAnalysis.asleepCore.rawValue ||
+                            sample.value == HKCategoryValueSleepAnalysis.asleepDeep.rawValue ||
+                            sample.value == HKCategoryValueSleepAnalysis.asleepREM.rawValue ||
+                            sample.value == HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue
+                    } else {
+                        isAsleep = sample.value == HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue
+                    }
+                    return isAsleep ? acc + sample.endDate.timeIntervalSince(sample.startDate) : acc
+                }
+                continuation.resume(returning: totalSeconds > 0 ? Int(totalSeconds / 60.0) : nil)
+            }
+            healthStore.execute(query)
+        }
     }
 }
 
@@ -196,6 +288,10 @@ struct HealthHubView: View {
                     emergencyMedicalProfileSection
                 } else {
                     appleHealthSyncHeader
+
+                    if health.isAuthorized {
+                        vitalsMetricGrid
+                    }
 
                     RealVaultLensView(
                         lensId: "HEALTH",

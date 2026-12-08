@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import shared
 import EventKit
 import WatchConnectivity
@@ -7,14 +8,17 @@ struct ConnectorsHubView: View {
     @StateObject private var reminders = RemindersConnector.shared
     @StateObject private var calendar = CalendarConnector.shared
     @StateObject private var watch = WatchBridge.shared
+    @StateObject private var health = HealthKitConnector.shared
     private let bridge = IosVaultBridge.shared
 
     @State private var importedReminders: [RemindersConnector.ImportedReminder] = []
     @State private var isLoadingReminders = false
     @State private var showingEmailIngestSheet = false
+    @State private var showingEmailFileImporter = false
     @State private var emailText = ""
     @State private var parsedEmail: EmailIngestionResult?
     @State private var didSyncWatch = false
+    @State private var watchSyncSummary: String? = nil
     @State private var showingNotesPasteSheet = false
     @State private var notesText = ""
     @State private var noteTitle = ""
@@ -286,10 +290,72 @@ struct ConnectorsHubView: View {
                         }
                         .font(.subheadline.weight(.medium))
                     }
+
+                    Button {
+                        showingEmailFileImporter = true
+                    } label: {
+                        HStack {
+                            Label("Import Email File (.eml / .txt / .pdf)", systemImage: "doc.badge.arrow.up")
+                            Spacer()
+                            Image(systemName: "folder")
+                                .foregroundStyle(Color.accentColor)
+                        }
+                        .font(.subheadline.weight(.medium))
+                    }
                 } header: {
                     Text("Email & Invoices")
                 } footer: {
-                    Text("Paste an email confirmation, airline ticket, or invoice text to extract confirmation codes and totals automatically.")
+                    Text("Paste email text or import saved .eml / .pdf invoices to extract confirmation codes, totals, and dates automatically.")
+                }
+
+                // MARK: - Apple Health Vitals
+                Section {
+                    HStack {
+                        Label("Apple Health", systemImage: "heart.text.square.fill")
+                            .font(.headline)
+                            .foregroundStyle(.red)
+                        Spacer()
+                        Text(health.authorizationStatusText)
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(health.isAuthorized ? Color.green.opacity(0.18) : Color.secondary.opacity(0.18), in: Capsule())
+                            .foregroundStyle(health.isAuthorized ? Color.green : Color.secondary)
+                    }
+
+                    if health.isAuthorized {
+                        LabeledContent("Steps", value: "\(health.todaySteps)")
+                        LabeledContent("Heart Rate", value: health.restingHeartRate > 0 ? "\(health.restingHeartRate) bpm" : "—")
+                        LabeledContent("Active Energy", value: health.activeCalories > 0 ? "\(health.activeCalories) kcal" : "—")
+                        LabeledContent("Sleep", value: health.sleepDurationFormatted)
+                    }
+
+                    Button {
+                        Task {
+                            if health.isAuthorized {
+                                await health.fetchLatestVitals()
+                            } else {
+                                await health.requestAuthorization()
+                            }
+                        }
+                    } label: {
+                        HStack {
+                            Label(
+                                health.isAuthorized ? LocalizedStringKey("Refresh Apple Health Vitals") : LocalizedStringKey("Connect Apple Health"),
+                                systemImage: "waveform.path.ecg"
+                            )
+                            Spacer()
+                            if health.isSyncing {
+                                ProgressView().scaleEffect(0.85)
+                            }
+                        }
+                        .font(.subheadline.weight(.medium))
+                    }
+                    .disabled(health.isSyncing || !health.isHealthKitAvailable)
+                } header: {
+                    Text("Apple Health")
+                } footer: {
+                    Text("Reads today's steps, heart rate, active calories, and sleep directly on-device via HealthKit.")
                 }
 
                 // MARK: - Apple Watch Companion
@@ -307,12 +373,7 @@ struct ConnectorsHubView: View {
                     }
 
                     Button {
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                        watch.syncVaultToWatch(urgentCount: 2, expiringSoonTitles: ["Passport Expiry", "Car Insurance Renewal"])
-                        didSyncWatch = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                            didSyncWatch = false
-                        }
+                        syncRealVaultToWatch()
                     } label: {
                         HStack {
                             Label(didSyncWatch ? LocalizedStringKey("Synced with Watch!") : LocalizedStringKey("Sync Vault with Watch"), systemImage: didSyncWatch ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath")
@@ -322,7 +383,11 @@ struct ConnectorsHubView: View {
                         .foregroundStyle(didSyncWatch ? Color.green : Color.accentColor)
                     }
 
-                    if let lastSync = watch.lastSyncTimestamp {
+                    if let summary = watchSyncSummary {
+                        Text(summary)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    } else if let lastSync = watch.lastSyncTimestamp {
                         Text("Last synced: \(lastSync.formatted(date: .omitted, time: .standard))")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
@@ -330,7 +395,7 @@ struct ConnectorsHubView: View {
                 } header: {
                     Text("Apple Watch Glance")
                 } footer: {
-                    Text("Transmits expiring items and urgent life admin cards to your Watch complications and Smart Stack.")
+                    Text("Transmits your real expiring items and urgent alerts to your Apple Watch complications and Smart Stack.")
                 }
 
                 // MARK: - Apple Notes & Clipboard
@@ -360,17 +425,38 @@ struct ConnectorsHubView: View {
                 }
             }
             .navigationTitle("Connectors")
+            .fileImporter(
+                isPresented: $showingEmailFileImporter,
+                allowedContentTypes: [.emailMessage, .plainText, .pdf],
+                allowsMultipleSelection: false
+            ) { result in
+                guard case .success(let urls) = result, let url = urls.first else { return }
+                handleImportedEmailFile(url)
+            }
             .sheet(isPresented: $showingEmailIngestSheet) {
                 NavigationStack {
                     Form {
                         Section("Paste Email Confirmation") {
                             TextEditor(text: $emailText)
                                 .frame(minHeight: 120)
-                            Button("Analyze Email") {
-                                parsedEmail = EmailConnector.parseEmailText(emailText)
-                                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            HStack {
+                                Button("Paste Clipboard") {
+                                    if let clip = UIPasteboard.general.string, !clip.isEmpty {
+                                        emailText = clip
+                                    }
+                                }
+                                .buttonStyle(.bordered)
+
+                                Spacer()
+
+                                Button("Analyze Email") {
+                                    let normalized = DocumentIntelligenceService.normalizeArabicNumerals(emailText)
+                                    parsedEmail = EmailConnector.parseEmailText(normalized)
+                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(emailText.trimmingCharacters(in: .whitespaces).isEmpty)
                             }
-                            .disabled(emailText.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
 
                         if let parsed = parsedEmail {
@@ -390,7 +476,9 @@ struct ConnectorsHubView: View {
                                 if let code = parsed.confirmationNumber {
                                     LabeledContent("Confirmation #", value: code)
                                 }
-                                LabeledContent("Inferred Lens", value: parsed.inferredLens)
+                                LabeledContent("Inferred Lens") {
+                                    Text(nemoryLensDisplayName(parsed.inferredLens))
+                                }
 
                                 Button("Save to Vault") {
                                     saveParsedEmailToVault(parsed)
@@ -435,7 +523,50 @@ struct ConnectorsHubView: View {
             }
     }
 
+    private func syncRealVaultToWatch() {
+        guard !DecoySessionState.shared.isDecoy else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        bridge.loadBriefing { snapshot in
+            let titles = snapshot?.expiringSoon.map { $0.title } ?? []
+            let urgentCount = titles.count
+            watch.syncVaultToWatch(urgentCount: urgentCount, expiringSoonTitles: Array(titles.prefix(5)))
+            didSyncWatch = true
+            watchSyncSummary = urgentCount > 0
+                ? String(localized: "Synced \(urgentCount) expiring items to Apple Watch.")
+                : String(localized: "Synced vault status — no urgent expiring items.")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                didSyncWatch = false
+            }
+        }
+    }
+
+    private func handleImportedEmailFile(_ url: URL) {
+        guard !DecoySessionState.shared.isDecoy else { return }
+        let ext = url.pathExtension.lowercased()
+        if ext == "pdf" {
+            Task {
+                _ = await BatchFilesImporter.shared.importFiles(urls: [url])
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }
+            return
+        }
+        Task {
+            let content: String? = await Task.detached(priority: .userInitiated) {
+                let shouldStop = url.startAccessingSecurityScopedResource()
+                defer { if shouldStop { url.stopAccessingSecurityScopedResource() } }
+                return try? String(contentsOf: url, encoding: .utf8)
+            }.value
+            if let content, !content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let normalized = DocumentIntelligenceService.normalizeArabicNumerals(content)
+                emailText = normalized
+                parsedEmail = EmailConnector.parseEmailText(normalized)
+                showingEmailIngestSheet = true
+            }
+        }
+    }
+
     private func saveParsedEmailToVault(_ email: EmailIngestionResult) {
+        guard !DecoySessionState.shared.isDecoy else { return }
         let title = email.subject ?? (email.sender != nil ? "Invoice from \(email.sender!)" : "Email Confirmation")
         let metadataPairs: [(String, String)] = [
             ("Document Type", "Email Confirmation"),

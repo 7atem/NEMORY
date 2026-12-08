@@ -6757,6 +6757,146 @@
           }
         }
       }
+    },
+    "Import Email File (.eml / .txt / .pdf)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد ملف بريد إلكتروني (.eml / .txt / .pdf)"
+          }
+        }
+      }
+    },
+    "Paste email text or import saved .eml / .pdf invoices to extract confirmation codes, totals, and dates automatically.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصق نص البريد أو استورد فواتير .eml / .pdf المحفوظة لاستخراج رموز التأكيد والمبالغ والتواريخ تلقائيًا."
+          }
+        }
+      }
+    },
+    "Apple Health": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صحة Apple"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخطوات"
+          }
+        }
+      }
+    },
+    "Heart Rate": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معدل ضربات القلب"
+          }
+        }
+      }
+    },
+    "Active Energy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الطاقة النشطة"
+          }
+        }
+      }
+    },
+    "Refresh Apple Health Vitals": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحديث مؤشرات صحة Apple"
+          }
+        }
+      }
+    },
+    "Connect Apple Health": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ربط صحة Apple"
+          }
+        }
+      }
+    },
+    "Reads today's steps, heart rate, active calories, and sleep directly on-device via HealthKit.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يقرأ خطوات اليوم ومعدل ضربات القلب والسعرات النشطة والنوم مباشرة على الجهاز عبر HealthKit."
+          }
+        }
+      }
+    },
+    "Transmits your real expiring items and urgent alerts to your Apple Watch complications and Smart Stack.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ينقل عناصرك الحقيقية القريبة من الانتهاء والتنبيهات العاجلة إلى Apple Watch وSmart Stack."
+          }
+        }
+      }
+    },
+    "Paste Clipboard": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لصق من الحافظة"
+          }
+        }
+      }
+    },
+    "Synced %lld expiring items to Apple Watch.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت مزامنة %lld عناصر قريبة من الانتهاء مع Apple Watch."
+          }
+        }
+      }
+    },
+    "Synced vault status — no urgent expiring items.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت مزامنة حالة الخزنة — لا توجد عناصر عاجلة قريبة من الانتهاء."
+          }
+        }
+      }
+    },
+    "Unavailable in Decoy Mode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير متاح في وضع التمويه"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

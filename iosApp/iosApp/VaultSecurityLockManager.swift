@@ -33,6 +33,7 @@ final class VaultSecurityLockManager: ObservableObject {
             DecoySessionState.shared.enterDecoyMode()
             ClipboardWatcher.shared.dismiss()
             CalendarConnector.shared.upcomingEvents = []
+            HealthKitConnector.shared.resetVitals()
         } else {
             DecoySessionState.shared.exitDecoyMode()
         }
