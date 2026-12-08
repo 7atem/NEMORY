@@ -13,10 +13,12 @@ struct HomeView: View {
     @StateObject private var clipboard = ClipboardWatcher.shared
     @StateObject private var calendar = CalendarConnector.shared
     @StateObject private var reminders = RemindersConnector.shared
+    @StateObject private var health = HealthKitConnector.shared
     @StateObject private var watch = WatchBridge.shared
     @StateObject private var pulse = LifePulseEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
     @StateObject private var lockManager = VaultSecurityLockManager.shared
+    @AppStorage("nemory_hide_smart_setup") private var hideSmartSetup = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -267,7 +269,13 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, 20)
 
-                    // Recent Captures (or Quick Import when vault is empty)
+                    // 1-Tap Smart Vault Setup (helps new users reach the full Life Hubs experience with lowest effort)
+                    if !hideSmartSetup && !lockManager.isDecoyMode && (items.count < 5 || !health.isAuthorized || !calendar.isAuthorized) {
+                        smartVaultSetupCard
+                            .padding(.horizontal, 20)
+                    }
+
+                    // Recent Captures
                     if !items.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
@@ -299,39 +307,6 @@ struct HomeView: View {
                                 .padding(.horizontal, 20)
                             }
                         }
-                    } else {
-                        NavigationLink {
-                            DayOneHubView()
-                        } label: {
-                            HStack(spacing: 14) {
-                                Image(systemName: "photo.stack.fill")
-                                    .font(.title2)
-                                    .foregroundStyle(Color.accentColor)
-                                    .frame(width: 40, height: 40)
-                                    .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Import from Photos & Files")
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                    Text("Scan screenshots, receipts, and PDFs into your vault")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Image(systemName: "chevron.right")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(.tertiary)
-                                    .flipsForRightToLeftLayoutDirection(true)
-                            }
-                            .padding(14)
-                            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 16)
-                                    .stroke(Color.primary.opacity(0.06), lineWidth: 0.5)
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .padding(.horizontal, 20)
                     }
 
                     // Today's Life Pulse (only shown when there is real upcoming activity)
@@ -662,6 +637,144 @@ struct HomeView: View {
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }
         }
+    }
+    private var smartVaultSetupCard: some View {
+        let hasItems = items.count >= 5
+        let completedSteps = (hasItems ? 1 : 0) + (health.isAuthorized ? 1 : 0) + (calendar.isAuthorized ? 1 : 0)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                HStack(spacing: 8) {
+                    Image(systemName: "wand.and.stars")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Color.accentColor)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Quick Vault Setup")
+                            .font(.subheadline.weight(.bold))
+                        Text("\(completedSteps) of 3 connected • Auto-fills Life Hubs")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                Button {
+                    hideSmartSetup = true
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 32, minHeight: 32)
+                }
+                .accessibilityLabel("Dismiss quick setup")
+                .buttonStyle(.plain)
+            }
+
+            // Step 1: Photos & Screenshots Auto-Import
+            NavigationLink {
+                DayOneHubView()
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: hasItems ? "checkmark.circle.fill" : "photo.stack.fill")
+                        .font(.title3)
+                        .foregroundStyle(hasItems ? .green : .blue)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Auto-Scan Photos & Screenshots")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text("Finds receipts, boarding passes, IDs & prescriptions")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .flipsForRightToLeftLayoutDirection(true)
+                }
+                .padding(.vertical, 4)
+            }
+            .buttonStyle(.plain)
+
+            Divider()
+
+            // Step 2: 1-Tap Apple Health
+            Button {
+                Task {
+                    await health.requestAuthorization()
+                    AutoEcosystemSyncManager.shared.syncIfNeeded(force: true)
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: health.isAuthorized ? "checkmark.circle.fill" : "heart.fill")
+                        .font(.title3)
+                        .foregroundStyle(health.isAuthorized ? .green : .red)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Connect Apple Health")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text(health.isAuthorized ? LocalizedStringKey("Live vitals synced to Health Hub") : LocalizedStringKey("1-tap steps, heart rate, sleep & calories"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if !health.isAuthorized {
+                        Text("Connect")
+                            .font(.caption2.weight(.bold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Color.red.opacity(0.14), in: Capsule())
+                            .foregroundStyle(.red)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            .buttonStyle(.plain)
+
+            Divider()
+
+            // Step 3: 1-Tap Calendar & Reminders
+            Button {
+                Task {
+                    _ = await calendar.requestAccess()
+                    _ = await reminders.requestAccess()
+                    AutoEcosystemSyncManager.shared.syncIfNeeded(force: true)
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: calendar.isAuthorized ? "checkmark.circle.fill" : "calendar.badge.clock")
+                        .font(.title3)
+                        .foregroundStyle(calendar.isAuthorized ? .green : .indigo)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Sync Calendar & Reminders")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text(calendar.isAuthorized ? LocalizedStringKey("Upcoming trips & bills auto-synced") : LocalizedStringKey("1-tap flights, renewals & due dates"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if !calendar.isAuthorized {
+                        Text("Sync")
+                            .font(.caption2.weight(.bold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Color.indigo.opacity(0.14), in: Capsule())
+                            .foregroundStyle(.indigo)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18)
+                .stroke(Color.accentColor.opacity(0.18), lineWidth: 0.8)
+        )
     }
 }
 

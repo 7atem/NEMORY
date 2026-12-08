@@ -256,6 +256,33 @@ final class SpendingAnalyticsEngine: ObservableObject {
         self.hasRealData = true
     }
 
+    func loadDemoPreview() {
+        self.hasRealData = true
+        self.totalReceiptCount = 14
+        self.currentMonthTotal = "$1,420.50"
+        self.previousMonthTotal = "$1,185.20"
+        self.monthlyChangePercentage = "+19.8%"
+        self.isChangeNegative = false
+        self.totalTaxDeductible = "$1,085.45"
+        self.categories = [
+            ExpenseCategoryItem(id: "cat-travel", name: "Travel & Flights", totalFormatted: "$520.00", amount: 520.00, percentage: 0.36, icon: "airplane", color: .blue),
+            ExpenseCategoryItem(id: "cat-groceries", name: "Groceries & Markets", totalFormatted: "$412.30", amount: 412.30, percentage: 0.29, icon: "cart.fill", color: .green),
+            ExpenseCategoryItem(id: "cat-utilities", name: "Home & Utilities", totalFormatted: "$245.45", amount: 245.45, percentage: 0.17, icon: "bolt.fill", color: .orange),
+            ExpenseCategoryItem(id: "cat-dining", name: "Dining & Cafes", totalFormatted: "$138.75", amount: 138.75, percentage: 0.10, icon: "cup.and.saucer.fill", color: .purple),
+            ExpenseCategoryItem(id: "cat-health", name: "Health & Pharmacy", totalFormatted: "$104.00", amount: 104.00, percentage: 0.08, icon: "cross.fill", color: .red)
+        ]
+        self.warranties = [
+            WarrantyCardItem(id: "war-1", title: "Apple MacBook Pro 16\"", issuer: "AppleCare+ Coverage", category: "Electronics", daysRemaining: 214, totalDays: 365, progress: 0.58, expirationFormatted: "28 May 2027", policyNumber: "AC-918204-MBP", isUrgent: false),
+            WarrantyCardItem(id: "war-2", title: "Nike Fifth Avenue Shoes", issuer: "Store Return Window", category: "30-Day Return Window", daysRemaining: 4, totalDays: 30, progress: 0.13, expirationFormatted: "27 Oct 2026", policyNumber: "RET-49102-NK", isUrgent: true),
+            WarrantyCardItem(id: "war-3", title: "Sony WH-1000XM5 Headphones", issuer: "Manufacturer Warranty", category: "Hardware Warranty", daysRemaining: 142, totalDays: 365, progress: 0.39, expirationFormatted: "15 Mar 2027", policyNumber: "SNY-849201", isUrgent: false)
+        ]
+        self.taxItems = [
+            TaxDeductibleItem(id: "tax-1", title: "Professional CPA & Tax Consultation", merchant: "Sarah Jenkins, CPA", date: "Oct 2026", amount: "$450.00", category: "Accounting & Legal"),
+            TaxDeductibleItem(id: "tax-2", title: "Emirates Airline Business Travel", merchant: "Emirates Airlines", date: "Nov 2026", amount: "$520.00", category: "Business Travel"),
+            TaxDeductibleItem(id: "tax-3", title: "Medical Clinic Checkup Co-Pay", merchant: "Metropolitan Health", date: "Oct 2026", amount: "$115.45", category: "Healthcare Deduction")
+        ]
+    }
+
     func generateTaxCsvReport() -> String {
         var csv = "Date,Title,Merchant,Category,Amount\n"
         for item in taxItems {
@@ -372,18 +399,20 @@ final class SpendingAnalyticsEngine: ObservableObject {
 // MARK: - Financial Analytics Hub View
 
 struct FinancialAnalyticsHubView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = SpendingAnalyticsEngine.shared
     @StateObject private var currency = LiveCurrencyService.shared
     @StateObject private var assetRates = LiveAssetRatesService.shared
     @State private var selectedTab: Int = 0
     @State private var selectedCancelTarget: String? = nil
     @State private var showingCancelModal: Bool = false
+    @State private var showingCaptureSheet: Bool = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
                 if engine.hasRealData {
-                    // Hero Spend Summary Card (computed from real MONEY vault items)
+                    // Hero Spend Summary Card (real vault receipts or Demo preview)
                     heroSpendCard
 
                     // Tab Switcher
@@ -391,7 +420,8 @@ struct FinancialAnalyticsHubView: View {
                         Text("Breakdown").tag(0)
                         Text("Warranties").tag(1)
                         Text("Tax CSV").tag(2)
-                        Text("Records").tag(3)
+                        Text("Markets").tag(3)
+                        Text("Records").tag(4)
                     }
                     .pickerStyle(.segmented)
 
@@ -421,6 +451,8 @@ struct FinancialAnalyticsHubView: View {
                     case 2:
                         taxExportSection
                     case 3:
+                        liveCurrencySection
+                    case 4:
                         RealVaultLensView(
                             lensId: "MONEY",
                             emptyTitle: "No receipts or invoices yet",
@@ -437,6 +469,8 @@ struct FinancialAnalyticsHubView: View {
                         emptyMessage: "Scan receipts, bills, or warranties to track your spending privately on-device.",
                         emptyIcon: "chart.pie"
                     )
+
+                    liveCurrencySection
                 }
             }
             .padding(.horizontal, 16)
@@ -445,11 +479,44 @@ struct FinancialAnalyticsHubView: View {
         }
         .navigationTitle("Finance & Spend Hub")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            await engine.loadFromVault()
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingCaptureSheet = true
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(Color.green)
+                }
+                .accessibilityLabel("Scan receipt")
+            }
+        }
+        .sheet(isPresented: $showingCaptureSheet, onDismiss: {
+            Task {
+                if !isDemoMode {
+                    await engine.loadFromVault()
+                }
+            }
+        }) {
+            CaptureSheet()
+        }
+        .task(id: isDemoMode) {
+            if isDemoMode {
+                engine.loadDemoPreview()
+            } else {
+                await engine.loadFromVault()
+            }
+            await currency.fetchLatestRates()
+            await assetRates.fetchLatestRates()
         }
         .refreshable {
-            await engine.loadFromVault()
+            if isDemoMode {
+                engine.loadDemoPreview()
+            } else {
+                await engine.loadFromVault()
+            }
+            await currency.fetchLatestRates()
+            await assetRates.fetchLatestRates()
         }
         .sheet(isPresented: $showingCancelModal) {
             cancellationNoticeSheet

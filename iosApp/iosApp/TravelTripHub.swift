@@ -334,6 +334,108 @@ final class TripClusteringEngine: ObservableObject {
         self.activeTrip = binder
     }
 
+    func loadDemoPreview() {
+        let now = Date()
+        let nyDeparture = now.addingTimeInterval(3 * 86400)
+        let nyReturn = now.addingTimeInterval(10 * 86400)
+
+        let nyTrip = TripBinder(
+            id: "trip-ny-preview",
+            destination: "New York, USA",
+            countryCode: "US",
+            title: "New York Business & Travel",
+            dateRangeText: "\(nyDeparture.formatted(date: .abbreviated, time: .omitted)) – \(nyReturn.formatted(date: .abbreviated, time: .omitted))",
+            departureDate: nyDeparture,
+            returnDate: nyReturn,
+            isUpcoming: true,
+            totalSpendFormatted: "$1,280.45",
+            flightItems: [
+                TripDocItem(
+                    id: "flight-1",
+                    title: "Emirates Flight EK 203",
+                    subtitle: "Dubai (DXB) ➔ New York (JFK) • Seat 14A",
+                    category: "Boarding Pass",
+                    date: nyDeparture.formatted(date: .abbreviated, time: .omitted),
+                    amount: "$840.00",
+                    refCode: "EK-203-JFK",
+                    icon: "airplane.departure",
+                    airline: "Emirates Airlines",
+                    flightNumber: "EK 203",
+                    originCode: "DXB",
+                    destinationCode: "JFK",
+                    seat: "14A",
+                    gate: "B22",
+                    barcodePayload: "ETKT-1762849102847"
+                )
+            ],
+            lodgingItems: [
+                TripDocItem(
+                    id: "hotel-1",
+                    title: "The Manhattan Grand Hotel",
+                    subtitle: "140 Park Ave • Check-in 3:00 PM",
+                    category: "Hotel Booking",
+                    date: nyDeparture.formatted(date: .abbreviated, time: .omitted),
+                    amount: "$1,120.00",
+                    refCode: "HTL-94021",
+                    icon: "bed.double.fill"
+                )
+            ],
+            identityItems: [
+                TripDocItem(
+                    id: "doc-pass",
+                    title: "International Passport",
+                    subtitle: "Valid > 6 months",
+                    category: "Identity",
+                    date: "Nov 2030",
+                    amount: nil,
+                    refCode: "PASSPORT",
+                    icon: "person.text.rectangle.fill"
+                ),
+                TripDocItem(
+                    id: "doc-ins",
+                    title: "Allianz Global Travel Insurance",
+                    subtitle: "Worldwide Medical & Evacuation Coverage",
+                    category: "Insurance",
+                    date: "Active",
+                    amount: "$65.00",
+                    refCode: "ALZ-89210-TRV",
+                    icon: "shield.checkerboard"
+                )
+            ],
+            expenseItems: [
+                TripDocItem(
+                    id: "exp-1",
+                    title: "JFK Airport Transfer",
+                    subtitle: "Airport transfer to Manhattan",
+                    category: "Receipt",
+                    date: "Recent",
+                    amount: "$68.50",
+                    refCode: "NYC-TX-492",
+                    icon: "car.fill"
+                )
+            ],
+            places: []
+        )
+        self.trips = [nyTrip]
+        self.activeTrip = nyTrip
+    }
+
+    nonisolated static func coordinates(forAirportCode code: String?) -> (lat: Double, lon: Double)? {
+        guard let code = code?.uppercased() else { return nil }
+        let table: [String: (Double, Double)] = [
+            "DXB": (25.2532, 55.3657), "AUH": (24.4330, 54.6511), "CAI": (30.1219, 31.4056),
+            "JFK": (40.6413, -73.7781), "LAX": (33.9416, -118.4085), "SFO": (37.6213, -122.3790),
+            "MIA": (25.7959, -80.2870), "LHR": (51.4700, -0.4543), "CDG": (49.0097, 2.5479),
+            "RUH": (24.9576, 46.6988), "JED": (21.6796, 39.1565), "IST": (41.2753, 28.7519),
+            "DOH": (25.2731, 51.6081), "AMM": (31.7226, 35.9932), "FRA": (50.0379, 8.5622),
+            "AMS": (52.3105, 4.7683), "BCN": (41.2974, 2.0833), "FCO": (41.8003, 12.2389),
+            "SIN": (1.3644, 103.9915), "HND": (35.5494, 139.7798), "NRT": (35.7720, 140.3929),
+            "KWI": (29.2266, 47.9689), "MUC": (48.3538, 11.7861), "ZRH": (47.4647, 8.5492),
+            "MAD": (40.4983, -3.5676)
+        ]
+        return table[code]
+    }
+
     private nonisolated static func parseMetadata(_ json: String) -> [String: String] {
         guard let data = json.data(using: .utf8),
               let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -385,11 +487,13 @@ final class TripClusteringEngine: ObservableObject {
 // MARK: - Travel Trip Hub View
 
 struct TravelTripHubView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = TripClusteringEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
     @StateObject private var weather = LiveWeatherService.shared
     @StateObject private var holidays = LiveHolidayService.shared
     @State private var showingGatePassModal = false
+    @State private var showingCaptureSheet = false
     @State private var selectedFlightItem: TripDocItem?
     @State private var selectedPlace: TripPlaceItem?
 
@@ -397,8 +501,18 @@ struct TravelTripHubView: View {
         ScrollView {
             VStack(spacing: 20) {
                 if let trip = engine.activeTrip {
-                    // Hero Trip Card (powered by real vault travel documents)
+                    // Hero Trip Card (powered by real vault travel documents or Demo preview)
                     heroTripCard(trip: trip)
+
+                    // Live Destination Weather (auto-resolved from real destination airport or location)
+                    if weather.weather != nil {
+                        liveWeatherCard(trip: trip)
+                    }
+
+                    // Real Public Holidays & Long Weekends for user's region
+                    if !holidays.upcomingHolidays.isEmpty {
+                        upcomingHolidaysCard
+                    }
 
                     // Section 1: Flights & Boarding Passes
                     if !trip.flightItems.isEmpty {
@@ -420,13 +534,18 @@ struct TravelTripHubView: View {
                         expensesSection(trip: trip)
                     }
 
+                    // Section 5: Dynamic Offline Departure Checklist (auto-checked from real vault)
+                    checklistSection(trip: trip)
+
                     // Full tappable vault records list
-                    RealVaultLensView(
-                        lensId: "TRAVEL",
-                        emptyTitle: "No travel documents yet",
-                        emptyMessage: "Save boarding passes, hotel confirmations, or visas to organize your trips offline.",
-                        emptyIcon: "airplane"
-                    )
+                    if !isDemoMode {
+                        RealVaultLensView(
+                            lensId: "TRAVEL",
+                            emptyTitle: "No travel documents yet",
+                            emptyMessage: "Save boarding passes, hotel confirmations, or visas to organize your trips offline.",
+                            emptyIcon: "airplane"
+                        )
+                    }
                 } else {
                     RealVaultLensView(
                         lensId: "TRAVEL",
@@ -434,6 +553,10 @@ struct TravelTripHubView: View {
                         emptyMessage: "Save boarding passes, hotel confirmations, or visas to organize your trips offline.",
                         emptyIcon: "airplane"
                     )
+
+                    if !holidays.upcomingHolidays.isEmpty {
+                        upcomingHolidaysCard
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -442,14 +565,49 @@ struct TravelTripHubView: View {
         }
         .navigationTitle("Trip Binders")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingCaptureSheet = true
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(Color.blue)
+                }
+                .accessibilityLabel("Add travel document")
+            }
+        }
         .sheet(item: $selectedFlightItem) { item in
             GatePassModalView(flightItem: item)
         }
-        .task {
-            await engine.loadFromVault()
+        .sheet(isPresented: $showingCaptureSheet, onDismiss: {
+            Task {
+                if !isDemoMode {
+                    await engine.loadFromVault()
+                }
+            }
+        }) {
+            CaptureSheet()
+        }
+        .task(id: isDemoMode) {
+            if isDemoMode {
+                engine.loadDemoPreview()
+            } else {
+                await engine.loadFromVault()
+            }
+            if let destCode = engine.activeTrip?.flightItems.first?.destinationCode,
+               let coords = TripClusteringEngine.coordinates(forAirportCode: destCode) {
+                await weather.fetchWeather(latitude: coords.lat, longitude: coords.lon)
+            }
+            let region = Locale.current.region?.identifier ?? "US"
+            await holidays.fetchUpcomingHolidays(countryCode: region)
         }
         .refreshable {
-            await engine.loadFromVault()
+            if isDemoMode {
+                engine.loadDemoPreview()
+            } else {
+                await engine.loadFromVault()
+            }
         }
     }
 
@@ -1157,16 +1315,21 @@ struct TravelTripHubView: View {
         }
     }
 
-    private var checklistSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private func checklistSection(trip: TripBinder) -> some View {
+        let hasPassport = trip.identityItems.contains { $0.title.lowercased().contains("passport") || $0.title.contains("جواز") || $0.category.lowercased().contains("identity") }
+        let hasFlight = !trip.flightItems.isEmpty
+        let hasHotel = !trip.lodgingItems.isEmpty
+        let hasInsurance = trip.identityItems.contains { $0.title.lowercased().contains("insurance") || $0.category.lowercased().contains("insurance") }
+
+        return VStack(alignment: .leading, spacing: 12) {
             Label("Offline Departure Checklist", systemImage: "checklist")
                 .font(.headline)
 
             VStack(spacing: 8) {
-                checklistItem(title: "Passport validity > 6 months", isChecked: true)
-                checklistItem(title: "Boarding pass & QR code offline", isChecked: true)
-                checklistItem(title: "Hotel confirmation saved", isChecked: true)
-                checklistItem(title: "Travel medical policy active", isChecked: true)
+                checklistItem(title: "Passport / ID saved offline", isChecked: hasPassport)
+                checklistItem(title: "Boarding pass & flight details saved", isChecked: hasFlight)
+                checklistItem(title: "Hotel confirmation saved", isChecked: hasHotel)
+                checklistItem(title: "Travel medical insurance saved", isChecked: hasInsurance)
             }
             .padding(14)
             .background(Color.green.opacity(0.06), in: RoundedRectangle(cornerRadius: 16))

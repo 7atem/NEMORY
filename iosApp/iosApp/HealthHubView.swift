@@ -189,11 +189,17 @@ struct MedicalSubscriptionItem: Identifiable, Sendable {
 // MARK: - Health Hub View
 
 struct HealthHubView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
+    @AppStorage("nemory_med_blood_type") private var storedBloodType = ""
+    @AppStorage("nemory_med_allergies") private var storedAllergies = ""
+    @AppStorage("nemory_med_insurance_provider") private var storedInsuranceProvider = ""
+    @AppStorage("nemory_med_member_id") private var storedMemberId = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var health = HealthKitConnector.shared
     @StateObject private var airQuality = LiveAirQualityService.shared
     @StateObject private var fdaSafety = LiveDrugSafetyService.shared
     @State private var showingAddMedSheet = false
+    @State private var showingEditMedicalProfile = false
     @State private var showingSyncAlert = false
     @State private var didSyncSuccess = false
     @State private var prescriptions: [MedicalSubscriptionItem] = []
@@ -216,23 +222,38 @@ struct HealthHubView: View {
                 // Apple Health Hero Sync Header
                 appleHealthSyncHeader
 
-                // Real Apple Health Vitals Metric Grid (when authorized)
-                if health.isAuthorized {
+                // Real Apple Health Vitals Metric Grid (when authorized or Demo preview)
+                if health.isAuthorized || isDemoMode {
                     vitalsMetricGrid
                 }
 
-                // Real Prescriptions & Refill Countdowns from Vault
+                // Live Air Quality & UV Radar (zero-effort real live feed)
+                if airQuality.snapshot != nil || isDemoMode {
+                    liveAirQualityCard
+                }
+
+                // Prescriptions & Refill Countdowns (real vault or Demo preview)
                 if !prescriptions.isEmpty {
                     medicalSubscriptionsSection
                 }
 
+                // FDA Drug Safety & Recall Verification (real live OpenFDA check)
+                if !prescriptions.isEmpty || isDemoMode {
+                    fdaSafetyVerificationCard
+                }
+
+                // Editable Emergency Medical ID & Insurance Card
+                emergencyMedicalProfileSection
+
                 // Real Health Vault Records
-                RealVaultLensView(
-                    lensId: "HEALTH",
-                    emptyTitle: "No health records yet",
-                    emptyMessage: "Save prescriptions, lab results, or medical insurance cards privately on-device, or tap + to add a medication.",
-                    emptyIcon: "heart.text.square"
-                )
+                if !isDemoMode {
+                    RealVaultLensView(
+                        lensId: "HEALTH",
+                        emptyTitle: "No health records yet",
+                        emptyMessage: "Save prescriptions, lab results, or medical insurance cards privately on-device, or tap + to add a medication.",
+                        emptyIcon: "heart.text.square"
+                    )
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
@@ -254,24 +275,85 @@ struct HealthHubView: View {
         }
         .sheet(isPresented: $showingAddMedSheet) {
             AddMedicationSheet { newMed in
-                Task {
-                    await saveMedicationToVault(newMed)
-                    await loadPrescriptionsFromVault()
+                if isDemoMode {
+                    prescriptions.append(newMed)
+                } else {
+                    Task {
+                        await saveMedicationToVault(newMed)
+                        await loadPrescriptionsFromVault()
+                    }
                 }
             }
         }
-        .task {
-            await loadPrescriptionsFromVault()
+        .sheet(isPresented: $showingEditMedicalProfile) {
+            EditMedicalProfileSheet(
+                bloodType: $storedBloodType,
+                allergies: $storedAllergies,
+                insuranceProvider: $storedInsuranceProvider,
+                memberId: $storedMemberId
+            )
+        }
+        .task(id: isDemoMode) {
+            if isDemoMode {
+                loadDemoPrescriptions()
+            } else {
+                await loadPrescriptionsFromVault()
+            }
             if health.isAuthorized {
                 await health.fetchLatestVitals()
             }
+            await airQuality.fetchAirQuality()
+            await fdaSafety.checkDrugSafety()
         }
         .refreshable {
-            await loadPrescriptionsFromVault()
+            if isDemoMode {
+                loadDemoPrescriptions()
+            } else {
+                await loadPrescriptionsFromVault()
+            }
             if health.isAuthorized {
                 await health.fetchLatestVitals()
             }
+            await airQuality.fetchAirQuality()
+            await fdaSafety.checkDrugSafety()
         }
+    }
+
+    private func loadDemoPrescriptions() {
+        prescriptions = [
+            MedicalSubscriptionItem(
+                id: "demo-med-1",
+                name: "Atorvastatin 20mg",
+                category: "Prescription",
+                doctorOrPharmacy: "Dr. Sarah Jenkins • Mount Sinai",
+                dosageInstructions: "1 tablet daily at bedtime",
+                nextRefillDate: Date().addingTimeInterval(5 * 86400),
+                daysRemaining: 5,
+                totalCycleDays: 30,
+                pillsLeft: 5,
+                totalPills: 30,
+                rxNumber: "RX-9048210",
+                monthlyCost: "$15.00",
+                autoRefillActive: true,
+                didTakeDoseToday: true
+            ),
+            MedicalSubscriptionItem(
+                id: "demo-med-2",
+                name: "Daily Omega-3 & D3 Pack",
+                category: "Supplement",
+                doctorOrPharmacy: "Pharmacy Auto-Refill",
+                dosageInstructions: "2 softgels with morning breakfast",
+                nextRefillDate: Date().addingTimeInterval(12 * 86400),
+                daysRemaining: 12,
+                totalCycleDays: 60,
+                pillsLeft: 24,
+                totalPills: 120,
+                rxNumber: "SUB-89210",
+                monthlyCost: "$28.50",
+                autoRefillActive: true,
+                didTakeDoseToday: false
+            )
+        ]
     }
 
     private func loadPrescriptionsFromVault() async {
@@ -972,10 +1054,31 @@ struct HealthHubView: View {
     // MARK: - Emergency Medical Profile & Insurance Card
 
     private var emergencyMedicalProfileSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Emergency Medical Profile & Insurance", systemImage: "cross.case.fill")
-                .font(.headline)
-                .foregroundStyle(Color.red)
+        let bloodText = isDemoMode ? "O Positive (O+)" : (storedBloodType.isEmpty ? String(localized: "Tap Edit to set") : storedBloodType)
+        let allergyText = isDemoMode ? "Penicillin • Peanuts" : (storedAllergies.isEmpty ? String(localized: "None recorded") : storedAllergies)
+        let insuranceText = isDemoMode ? "BlueCross BlueShield Premier" : (storedInsuranceProvider.isEmpty ? String(localized: "Tap Edit to add") : storedInsuranceProvider)
+        let memberText = isDemoMode ? "XEA-904810294" : (storedMemberId.isEmpty ? "—" : storedMemberId)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Emergency Medical Profile & Insurance", systemImage: "cross.case.fill")
+                    .font(.headline)
+                    .foregroundStyle(Color.red)
+                Spacer()
+                if !isDemoMode {
+                    Button {
+                        showingEditMedicalProfile = true
+                    } label: {
+                        Text("Edit")
+                            .font(.caption.weight(.bold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 4)
+                            .background(Color.red.opacity(0.14), in: Capsule())
+                            .foregroundStyle(Color.red)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
@@ -983,7 +1086,7 @@ struct HealthHubView: View {
                         Text("BLOOD TYPE")
                             .scaledFont(size: 9, weight: .bold)
                             .foregroundStyle(.secondary)
-                        Text("O Positive (O+)")
+                        Text(bloodText)
                             .font(.subheadline.weight(.heavy))
                             .foregroundStyle(Color.red)
                     }
@@ -994,7 +1097,7 @@ struct HealthHubView: View {
                         Text("KNOWN ALLERGIES")
                             .scaledFont(size: 9, weight: .bold)
                             .foregroundStyle(.secondary)
-                        Text("Penicillin • Peanuts")
+                        Text(allergyText)
                             .font(.subheadline.weight(.semibold))
                     }
                 }
@@ -1006,7 +1109,7 @@ struct HealthHubView: View {
                         Text("INSURANCE PROVIDER")
                             .scaledFont(size: 9, weight: .bold)
                             .foregroundStyle(.secondary)
-                        Text("BlueCross BlueShield Premier")
+                        Text(insuranceText)
                             .font(.subheadline.weight(.bold))
                     }
 
@@ -1016,7 +1119,7 @@ struct HealthHubView: View {
                         Text("MEMBER ID")
                             .scaledFont(size: 9, weight: .bold)
                             .foregroundStyle(.secondary)
-                        Text("XEA-904810294")
+                        Text(memberText)
                             .font(.system(.subheadline, design: .monospaced).weight(.semibold))
                     }
                 }
@@ -1108,6 +1211,36 @@ struct AddMedicationSheet: View {
                         dismiss()
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+        }
+    }
+}
+
+struct EditMedicalProfileSheet: View {
+    @Binding var bloodType: String
+    @Binding var allergies: String
+    @Binding var insuranceProvider: String
+    @Binding var memberId: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Emergency Medical ID") {
+                    TextField("Blood Type (e.g. O+)", text: $bloodType)
+                    TextField("Known Allergies (e.g. Penicillin)", text: $allergies)
+                }
+                Section("Medical Insurance") {
+                    TextField("Insurance Provider", text: $insuranceProvider)
+                    TextField("Member / Policy ID", text: $memberId)
+                }
+            }
+            .navigationTitle("Medical Profile")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
                 }
             }
         }

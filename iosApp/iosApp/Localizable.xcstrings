@@ -7127,6 +7127,266 @@
           }
         }
       }
+    },
+    "Preview the full target Life Hubs experience with sample trips, spending, health records, and deliveries.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "معاينة التجربة الكاملة لمراكز الحياة مع نماذج للرحلات والمصاريف والسجلات الصحية والشحنات."
+          }
+        }
+      }
+    },
+    "Scan receipt": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح إيصال"
+          }
+        }
+      }
+    },
+    "Add travel document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إضافة مستند سفر"
+          }
+        }
+      }
+    },
+    "Passport / ID saved offline": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جواز السفر / الهوية محفوظة بدون إنترنت"
+          }
+        }
+      }
+    },
+    "Boarding pass & flight details saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بطاقة الصعود وتفاصيل الرحلة محفوظة"
+          }
+        }
+      }
+    },
+    "Travel medical insurance saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التأمين الطبي للسفر محفوظ"
+          }
+        }
+      }
+    },
+    "Tap Edit to set": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط تعديل للإدخال"
+          }
+        }
+      }
+    },
+    "None recorded": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد مسجل"
+          }
+        }
+      }
+    },
+    "Tap Edit to add": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط تعديل للإضافة"
+          }
+        }
+      }
+    },
+    "Emergency Medical ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الهوية الطبية للطوارئ"
+          }
+        }
+      }
+    },
+    "Blood Type (e.g. O+)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فصيلة الدم (مثال: O+)"
+          }
+        }
+      }
+    },
+    "Known Allergies (e.g. Penicillin)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحساسية المعروفة (مثال: البنسلين)"
+          }
+        }
+      }
+    },
+    "Medical Insurance": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التأمين الطبي"
+          }
+        }
+      }
+    },
+    "Insurance Provider": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شركة التأمين"
+          }
+        }
+      }
+    },
+    "Member / Policy ID": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رقم العضوية / الوثيقة"
+          }
+        }
+      }
+    },
+    "Medical Profile": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملف الطبي"
+          }
+        }
+      }
+    },
+    "Order detected in clipboard": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم اكتشاف طلب في الحافظة"
+          }
+        }
+      }
+    },
+    "Quick Vault Setup": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعداد الخزنة السريع"
+          }
+        }
+      }
+    },
+    "%lld of 3 connected • Auto-fills Life Hubs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم ربط %lld من 3 • يملأ مراكز الحياة تلقائياً"
+          }
+        }
+      }
+    },
+    "Dismiss quick setup": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إخفاء الإعداد السريع"
+          }
+        }
+      }
+    },
+    "Auto-Scan Photos & Screenshots": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فحص الصور ولقطات الشاشة تلقائياً"
+          }
+        }
+      }
+    },
+    "Finds receipts, boarding passes, IDs & prescriptions": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يكتشف الإيصالات وبطاقات الصعود والهويات والروشتات"
+          }
+        }
+      }
+    },
+    "Live vitals synced to Health Hub": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتم مزامنة العلامات الحيوية مع مركز الصحة"
+          }
+        }
+      }
+    },
+    "1-tap steps, heart rate, sleep & calories": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الخطوات والنبض والنوم والسعرات بضغطة واحدة"
+          }
+        }
+      }
+    },
+    "Upcoming trips & bills auto-synced": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تتم مزامنة الرحلات والفواتير القادمة تلقائياً"
+          }
+        }
+      }
+    },
+    "1-tap flights, renewals & due dates": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرحلات والتجديدات ومواعيد الاستحقاق بضغطة واحدة"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

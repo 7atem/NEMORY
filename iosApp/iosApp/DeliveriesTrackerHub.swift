@@ -186,6 +186,73 @@ final class DeliveriesTrackerEngine: ObservableObject {
         self.deliveredPast = past.sorted { $0.deliveryDate > $1.deliveryDate }
     }
 
+    func loadDemoPreview() {
+        let now = Date()
+        self.activeDeliveries = [
+            DeliveryItem(
+                id: "demo-amz-1",
+                merchant: "Amazon Prime",
+                orderNumber: "114-8920193-4829104",
+                title: "Anker Prime 100W GaN Fast Charger & USB-C Cable",
+                status: .outForDelivery,
+                carrier: "Amazon Logistics",
+                trackingNumber: "TBA309482019482",
+                estimatedDelivery: "Today by 8:00 PM",
+                deliveryDate: now,
+                price: "$64.99",
+                icon: "bolt.fill",
+                merchantColorHex: "orange"
+            ),
+            DeliveryItem(
+                id: "demo-apl-1",
+                merchant: "Apple Store",
+                orderNumber: "W904810294",
+                title: "AirPods Pro (2nd Gen) MagSafe Case",
+                status: .shipped,
+                carrier: "FedEx Express",
+                trackingNumber: "782019482019",
+                estimatedDelivery: "In 2 days",
+                deliveryDate: now.addingTimeInterval(2 * 86400),
+                price: "$249.00",
+                icon: "airpodspro",
+                merchantColorHex: "blue"
+            )
+        ]
+        self.deliveredPast = [
+            DeliveryItem(
+                id: "demo-past-1",
+                merchant: "Amazon Prime",
+                orderNumber: "112-9842103-8472910",
+                title: "Logitech MX Master 3S Wireless Mouse",
+                status: .delivered,
+                carrier: "Amazon Logistics",
+                trackingNumber: "TBA194028104820",
+                estimatedDelivery: "Delivered 2 days ago",
+                deliveryDate: now.addingTimeInterval(-2 * 86400),
+                price: "$99.99",
+                icon: "computermouse.fill",
+                merchantColorHex: "orange"
+            )
+        ]
+    }
+
+    func markDelivered(itemId: String) async {
+        guard !DecoySessionState.shared.isDecoy else { return }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            bridge.setMetadataField(id: itemId, key: "Delivery Status", value: "Delivered") {
+                continuation.resume()
+            }
+        }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        await loadFromVault()
+    }
+
+    nonisolated static func looksLikeOrderClipboard(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        let signals = ["tba", "1z", "order #", "order number", "tracking", "amazon", "noon", "aramex", "dhl", "fedex", "ups", "شحنة", "تتبع", "طلب"]
+        return text.count >= 8 && text.count <= 4000 && signals.contains(where: { lower.contains($0) })
+    }
+
     func parseAndSaveEmail(text: String) async -> DeliveryItem? {
         guard !DecoySessionState.shared.isDecoy else { return nil }
         let normalized = Self.normalizeDigits(text)
@@ -334,13 +401,46 @@ final class DeliveriesTrackerEngine: ObservableObject {
 // MARK: - Deliveries Tracker Hub View
 
 struct DeliveriesTrackerHubView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = DeliveriesTrackerEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
     @State private var showingScanEmailSheet = false
+    @State private var detectedClipboardOrder: String? = nil
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
+                // 1-Tap Clipboard Order Detection Banner (lowest-effort import)
+                if !isDemoMode, let clipOrder = detectedClipboardOrder {
+                    HStack(spacing: 12) {
+                        Image(systemName: "doc.on.clipboard.fill")
+                            .font(.title3)
+                            .foregroundStyle(.orange)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Order detected in clipboard")
+                                .font(.subheadline.weight(.bold))
+                            Text(clipOrder.prefix(64).replacingOccurrences(of: "\n", with: " "))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        Spacer()
+                        Button("Track") {
+                            let textToParse = clipOrder
+                            detectedClipboardOrder = nil
+                            Task {
+                                _ = await engine.parseAndSaveEmail(text: textToParse)
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+                        .controlSize(.small)
+                    }
+                    .padding(12)
+                    .background(Color.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.orange.opacity(0.3), lineWidth: 0.8))
+                }
+
                 if !engine.activeDeliveries.isEmpty || !engine.deliveredPast.isEmpty {
                     // Next Arrival Highlight Hero
                     if let nextArrival = engine.activeDeliveries.first {
@@ -402,11 +502,24 @@ struct DeliveriesTrackerHubView: View {
                 }
             }
         }
-        .task {
-            await engine.loadFromVault()
+        .task(id: isDemoMode) {
+            if isDemoMode {
+                engine.loadDemoPreview()
+            } else {
+                await engine.loadFromVault()
+                if UIPasteboard.general.hasStrings,
+                   let clip = UIPasteboard.general.string,
+                   DeliveriesTrackerEngine.looksLikeOrderClipboard(clip) {
+                    detectedClipboardOrder = clip
+                }
+            }
         }
         .refreshable {
-            await engine.loadFromVault()
+            if isDemoMode {
+                engine.loadDemoPreview()
+            } else {
+                await engine.loadFromVault()
+            }
         }
     }
 

@@ -250,15 +250,13 @@ struct AboutView: View {
                 Text("Re-runs Vision OCR, Apple NaturalLanguage entity extraction, barcode detection, and bilingual lens classification on your saved items.")
             }
 
-            #if DEBUG
             Section {
                 Toggle("Demo Mode", isOn: $isDemoMode)
             } header: {
                 Text("Preview")
             } footer: {
-                Text("Show sample trips, spending, health records, and deliveries inside Life Hubs for previewing.")
+                Text("Preview the full target Life Hubs experience with sample trips, spending, health records, and deliveries.")
             }
-            #endif
             Section("Privacy & Security") {
                 Label("Hardware-Backed On-Device Vault", systemImage: "lock.shield.fill")
                     .foregroundStyle(.primary, .green)
