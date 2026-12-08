@@ -47,89 +47,97 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             return fallbackResult(for: "Document")
         }
 
-        // Perform text recognition
-        let recognizedBlocks = await recognizeTextBlocks(cgImage: cgImage, orientation: image.imageOrientation)
-        if recognizedBlocks.isEmpty {
+        // Perform text + barcode recognition in one Vision pass
+        let (recognizedBlocks, barcodeInfo) = await recognizeTextAndBarcodes(cgImage: cgImage, orientation: image.imageOrientation)
+        if recognizedBlocks.isEmpty && barcodeInfo == nil {
             return fallbackResult(for: "Photo")
         }
 
-        return processRecognizedBlocks(recognizedBlocks, imageSize: CGSize(width: cgImage.width, height: cgImage.height))
+        return processRecognizedBlocks(
+            recognizedBlocks,
+            barcode: barcodeInfo,
+            imageSize: CGSize(width: cgImage.width, height: cgImage.height)
+        )
         #else
         return fallbackResult(for: "Document")
         #endif
     }
 
     #if canImport(Vision)
-    private struct TextBlock {
+    private struct TextBlock: Sendable {
         let text: String
         let normalizedRect: CGRect // UIKit coordinate system (0,0 is top-left)
         let confidence: Float
     }
 
-    private func recognizeTextBlocks(cgImage: CGImage, orientation: UIImage.Orientation) async -> [TextBlock] {
+    private struct BarcodeInfo: Sendable {
+        let payload: String
+        let symbology: String
+        let normalizedRect: CGRect
+    }
+
+    private func recognizeTextAndBarcodes(cgImage: CGImage, orientation: UIImage.Orientation) async -> ([TextBlock], BarcodeInfo?) {
         await withCheckedContinuation { continuation in
-            final class ResumeGuard: @unchecked Sendable {
-                private let lock = NSLock()
-                private var resumed = false
-                func tryResume() -> Bool {
-                    lock.lock()
-                    defer { lock.unlock() }
-                    if resumed { return false }
-                    resumed = true
-                    return true
-                }
-            }
-            let guardObj = ResumeGuard()
-
-            let request = VNRecognizeTextRequest { request, error in
-                guard guardObj.tryResume() else { return }
-                guard error == nil, let observations = request.results as? [VNRecognizedTextObservation] else {
-                    continuation.resume(returning: [])
-                    return
-                }
-
-                var blocks: [TextBlock] = []
-                for obs in observations {
-                    guard let candidate = obs.topCandidates(1).first else { continue }
-                    let visionRect = obs.boundingBox
-                    // Convert Vision coordinate system (origin bottom-left) to UIKit (origin top-left)
-                    let uikitRect = CGRect(
-                        x: visionRect.origin.x,
-                        y: 1.0 - visionRect.origin.y - visionRect.size.height,
-                        width: visionRect.size.width,
-                        height: visionRect.size.height
-                    )
-                    blocks.append(TextBlock(
-                        text: candidate.string.trimmingCharacters(in: .whitespacesAndNewlines),
-                        normalizedRect: uikitRect,
-                        confidence: candidate.confidence
-                    ))
-                }
-                continuation.resume(returning: blocks)
-            }
-
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = true
-            if #available(iOS 16.0, *) {
-                request.automaticallyDetectsLanguage = true
-            }
-            request.recognitionLanguages = ["en-US", "ar-SA"]
-
             let cgOrientation = cgImageOrientation(from: orientation)
-            let handler = VNImageRequestHandler(cgImage: cgImage, orientation: cgOrientation, options: [:])
             DispatchQueue.global(qos: .userInitiated).async {
-                do {
-                    try handler.perform([request])
-                } catch {
-                    if guardObj.tryResume() {
-                        continuation.resume(returning: [])
+                autoreleasepool {
+                    let textRequest = VNRecognizeTextRequest()
+                    textRequest.recognitionLevel = .accurate
+                    textRequest.usesLanguageCorrection = true
+                    textRequest.recognitionLanguages = ["en-US", "ar-SA"]
+
+                    let barcodeRequest = VNDetectBarcodesRequest()
+
+                    let handler = VNImageRequestHandler(cgImage: cgImage, orientation: cgOrientation, options: [:])
+                    do {
+                        try handler.perform([textRequest, barcodeRequest])
+                    } catch {
+                        continuation.resume(returning: ([], nil))
+                        return
                     }
+
+                    var blocks: [TextBlock] = []
+                    if let observations = textRequest.results {
+                        for obs in observations {
+                            guard let candidate = obs.topCandidates(1).first else { continue }
+                            let visionRect = obs.boundingBox
+                            let uikitRect = CGRect(
+                                x: visionRect.origin.x,
+                                y: 1.0 - visionRect.origin.y - visionRect.size.height,
+                                width: visionRect.size.width,
+                                height: visionRect.size.height
+                            )
+                            let text = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !text.isEmpty {
+                                blocks.append(TextBlock(text: text, normalizedRect: uikitRect, confidence: candidate.confidence))
+                            }
+                        }
+                    }
+
+                    var barcode: BarcodeInfo? = nil
+                    if let firstBarcode = barcodeRequest.results?.first(where: { !($0.payloadStringValue ?? "").isEmpty }),
+                       let payload = firstBarcode.payloadStringValue {
+                        let vr = firstBarcode.boundingBox
+                        let uikitRect = CGRect(
+                            x: vr.origin.x,
+                            y: 1.0 - vr.origin.y - vr.size.height,
+                            width: vr.size.width,
+                            height: vr.size.height
+                        )
+                        barcode = BarcodeInfo(
+                            payload: String(payload.prefix(120)),
+                            symbology: firstBarcode.symbology.rawValue.replacingOccurrences(of: "VNBarcodeSymbology", with: ""),
+                            normalizedRect: uikitRect
+                        )
+                    }
+
+                    continuation.resume(returning: (blocks, barcode))
                 }
             }
         }
     }
 
-    private func processRecognizedBlocks(_ blocks: [TextBlock], imageSize: CGSize) -> DocumentAnalysisResult {
+    private func processRecognizedBlocks(_ blocks: [TextBlock], barcode: BarcodeInfo?, imageSize: CGSize) -> DocumentAnalysisResult {
         let sortedBlocks = blocks.sorted { $0.normalizedRect.origin.y < $1.normalizedRect.origin.y }
         let fullText = sortedBlocks.map(\.text).joined(separator: "\n")
         let lower = fullText.lowercased()
@@ -137,18 +145,19 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         // 1. Detect Lens and Document Type
         let (lens, docType, lensConfidence) = classifyDocument(text: lower)
 
-        // 2. Extract Merchant / Issuer
+        // 2. Extract Merchant / Issuer (noise-filtered for iPhone screenshots)
         let (merchant, merchantRect) = extractMerchant(from: sortedBlocks)
 
         // 3. Extract Amounts (Total, Subtotal, Tax)
         let (amountString, totalRect) = extractTotalAmount(from: sortedBlocks)
         let (subtotalString, taxString, subtotalRect, taxRect) = extractTaxAndSubtotal(from: sortedBlocks)
 
-        // 4. Extract Dates (Document date & Expiry date)
+        // 4. Extract Dates (Document date & Expiry date — numeric, month-name, and next-line labels)
         let (dateString, expiryDate, dateRect, expiryRect) = extractDates(from: sortedBlocks)
 
-        // 5. Extract Reference / ID Numbers
+        // 5. Extract Reference / ID / Policy / Tracking / IBAN Numbers
         let refInfo = extractReferenceNumber(from: sortedBlocks)
+        let ibanInfo = extractIban(from: sortedBlocks)
 
         // 6. Extract Payment Method
         let paymentMethod = extractPaymentMethod(from: sortedBlocks)
@@ -156,10 +165,11 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         // 7. Extract Contact Info (Phone, Email, Website)
         let (phone, email, website) = extractContactInfo(from: sortedBlocks)
 
-        // 8. Extract Domain-Specific Details (Travel, Health)
-        let (flight, seat, gate) = extractTravelDetails(from: sortedBlocks)
+        // 8. Extract Domain-Specific Details (Travel & Health)
+        let (flight, seat, gate, route, flightRect) = extractTravelDetails(from: sortedBlocks)
+        let (doctor, medication, doctorRect, medRect) = extractHealthDetails(from: sortedBlocks)
 
-        // 9. Build structured metadata
+        // 9. Build structured metadata (maximum useful evidence for Home, Brain, Briefing & Lenses)
         var metadata: [String: String] = [:]
         metadata["Document Type"] = docType
         if let merchant { metadata["Merchant / Issuer"] = merchant }
@@ -173,53 +183,88 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             metadata["Expiry Date"] = df.string(from: expiryDate)
         }
         if let ref = refInfo { metadata[ref.label] = ref.value }
+        if let iban = ibanInfo { metadata["IBAN"] = iban.value }
         if let paymentMethod { metadata["Payment Method"] = paymentMethod }
         if let phone { metadata["Phone"] = phone }
         if let email { metadata["Email"] = email }
         if let website { metadata["Website"] = website }
         if let flight { metadata["Flight Number"] = flight }
+        if let route { metadata["Route"] = route }
         if let seat { metadata["Seat"] = seat }
         if let gate { metadata["Gate"] = gate }
+        if let doctor { metadata["Doctor"] = doctor }
+        if let medication { metadata["Medication"] = medication }
+        if let barcode { metadata["Barcode / QR"] = barcode.payload }
 
-        // 10. Build evidence coordinate map
+        // 10. Build verified evidence coordinate map (powers tap-to-highlight in Item Detail)
         var evidenceCoordinates: [String: [CGFloat]] = [:]
-        if let merchantRect { evidenceCoordinates["Merchant"] = [merchantRect.origin.x, merchantRect.origin.y, merchantRect.size.width, merchantRect.size.height] }
-        if let totalRect { evidenceCoordinates["Total"] = [totalRect.origin.x, totalRect.origin.y, totalRect.size.width, totalRect.size.height] }
-        if let taxRect { evidenceCoordinates["Tax"] = [taxRect.origin.x, taxRect.origin.y, taxRect.size.width, taxRect.size.height] }
-        if let dateRect { evidenceCoordinates["Date"] = [dateRect.origin.x, dateRect.origin.y, dateRect.size.width, dateRect.size.height] }
-        if let expiryRect { evidenceCoordinates["Expiry"] = [expiryRect.origin.x, expiryRect.origin.y, expiryRect.size.width, expiryRect.size.height] }
-        if let ref = refInfo { evidenceCoordinates["Ref #"] = [ref.rect.origin.x, ref.rect.origin.y, ref.rect.size.width, ref.rect.size.height] }
-        if let first = sortedBlocks.first {
-            evidenceCoordinates["Title"] = [first.normalizedRect.origin.x, first.normalizedRect.origin.y, first.normalizedRect.size.width, first.normalizedRect.size.height]
+        func putRect(_ key: String, _ rect: CGRect?) {
+            guard let r = rect else { return }
+            evidenceCoordinates[key] = [r.origin.x, r.origin.y, r.size.width, r.size.height]
+        }
+        putRect("Merchant", merchantRect)
+        putRect("Total", totalRect)
+        putRect("Subtotal", subtotalRect)
+        putRect("Tax", taxRect)
+        putRect("Date", dateRect)
+        putRect("Expiry", expiryRect)
+        putRect("Ref #", refInfo?.rect)
+        putRect("IBAN", ibanInfo?.rect)
+        putRect("Flight", flightRect)
+        putRect("Doctor", doctorRect)
+        putRect("Medication", medRect)
+        putRect("Barcode", barcode?.normalizedRect)
+        if evidenceCoordinates["Merchant"] == nil, let first = sortedBlocks.first(where: { !isUiChromeNoise($0.text) }) {
+            putRect("Title", first.normalizedRect)
         }
 
-        // 11. Generate Intelligent Title
+        // 11. Generate Clean, Intelligent Title
         let title: String
         if let merchant {
-            title = "\(merchant) \(docType)"
+            title = merchant.lowercased().contains(docType.lowercased()) ? merchant : "\(merchant) — \(docType)"
+        } else if let flight, let route {
+            title = "\(docType) \(flight) (\(route))"
         } else if let flight {
             title = "\(docType) \(flight)"
-        } else if let firstLine = sortedBlocks.first?.text, firstLine.count <= 35, !firstLine.lowercased().contains("welcome") {
-            title = "\(firstLine) \(docType)"
+        } else if let doctor {
+            title = "\(doctor) — \(docType)"
+        } else if let cleanHeader = sortedBlocks.first(where: { !isUiChromeNoise($0.text) && $0.text.count >= 4 && $0.text.count <= 36 })?.text {
+            title = "\(cleanHeader) — \(docType)"
         } else {
-            title = "\(docType) (\(lens.capitalized))"
+            title = docType
         }
 
-        // 12. Generate Summary
+        // 12. Generate Crisp, Human-Readable Summary (bullet-separated facts, zero robotic boilerplate)
         var summaryParts: [String] = []
-        summaryParts.append("\(docType) classified under \(lens).")
-        if let merchant { summaryParts.append("Issued by \(merchant).") }
-        if let amountString { summaryParts.append("Total: \(amountString).") }
-        if let dateString { summaryParts.append("Dated \(dateString).") }
-        if let ref = refInfo { summaryParts.append("\(ref.label): \(ref.value).") }
-        let summary = summaryParts.joined(separator: " ")
+        if let merchant {
+            summaryParts.append("\(merchant) \(docType)")
+        } else {
+            summaryParts.append(docType)
+        }
+        if let amountString { summaryParts.append(amountString) }
+        if let flight { summaryParts.append("Flight \(flight)") }
+        if let route { summaryParts.append(route) }
+        if let seat { summaryParts.append("Seat \(seat)") }
+        if let gate { summaryParts.append("Gate \(gate)") }
+        if let doctor { summaryParts.append(doctor) }
+        if let medication { summaryParts.append(medication) }
+        if let ref = refInfo { summaryParts.append("\(ref.label): \(ref.value)") }
+        if let expiryDate {
+            let df = DateFormatter()
+            df.dateStyle = .medium
+            summaryParts.append("Expires \(df.string(from: expiryDate))")
+        } else if let dateString {
+            summaryParts.append(dateString)
+        }
+        if let paymentMethod { summaryParts.append(paymentMethod) }
+        let summary = summaryParts.prefix(5).joined(separator: " • ")
 
         return DocumentAnalysisResult(
             rawText: fullText,
             inferredTitle: title,
             inferredSummary: summary,
             inferredLens: lens,
-            confidence: max(0.55, lensConfidence),
+            confidence: max(0.60, lensConfidence),
             metadata: metadata,
             evidenceCoordinates: evidenceCoordinates,
             detectedExpiryDate: expiryDate
@@ -265,19 +310,32 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         return (lens, docType, confidence)
     }
 
+    private func isUiChromeNoise(_ text: String) -> Bool {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = t.lowercased()
+        let noise: Set<String> = [
+            "5g", "4g", "lte", "wi-fi", "wifi", "back", "done", "close", "cancel", "edit",
+            "share", "search", "messages", "whatsapp", "safari", "chrome", "settings",
+            "home", "today", "yesterday", "all photos", "camera", "screenshots", "icloud",
+            "receipt", "invoice", "welcome", "tax invoice", "customer copy", "bill", "menu", "store", "cashier",
+            "رجوع", "تم", "إلغاء", "بحث", "مشاركة", "تعديل", "إغلاق", "حفظ", "فاتورة", "إيصال"
+        ]
+        if noise.contains(lower) { return true }
+        if lower.hasPrefix("http://") || lower.hasPrefix("https://") || lower.hasPrefix("www.") { return true }
+        if t.range(of: #"^\d{1,2}:\d{2}(?:\s*[APap][Mm])?$"#, options: .regularExpression) != nil { return true }
+        let letters = t.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
+        return letters < 3
+    }
+
     private func extractMerchant(from blocks: [TextBlock]) -> (String?, CGRect?) {
-        // Look in top 35% of the document for store/merchant headers
+        // Look in top 35% of the document for store/merchant/issuer headers, skipping iPhone status bar chrome.
         let topBlocks = blocks.filter { $0.normalizedRect.origin.y < 0.35 }
-        let genericStopWords = ["receipt", "invoice", "welcome", "tax invoice", "customer copy", "bill", "menu", "store", "cashier"]
 
         for b in topBlocks {
             let t = b.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            let lower = t.lowercased()
-            if t.count >= 3 && t.count <= 32 && !genericStopWords.contains(lower) && !lower.contains("www.") && !lower.contains(".com") {
-                // If it doesn't contain pure numbers
-                if t.rangeOfCharacter(from: .letters) != nil && !t.contains("TEL") && !t.contains("PHONE") {
-                    return (t, b.normalizedRect)
-                }
+            let upper = t.uppercased()
+            if t.count >= 3 && t.count <= 34 && !isUiChromeNoise(t) && !upper.contains("TEL") && !upper.contains("PHONE") {
+                return (t, b.normalizedRect)
             }
         }
         return (nil, nil)
@@ -323,9 +381,9 @@ final class DocumentIntelligenceService: @unchecked Sendable {
     }
 
     private func extractDates(from blocks: [TextBlock]) -> (dateString: String?, expiryDate: Date?, dateRect: CGRect?, expiryRect: CGRect?) {
-        // Date regex: YYYY-MM-DD, DD/MM/YYYY, MM/DD/YYYY, DD.MM.YYYY
-        let datePattern = #"\b(\d{1,2}[-\/\.]\d{1,2}[-\/\.]\d{2,4}|\d{4}[-\/\.]\d{1,2}[-\/\.]\d{1,2})\b"#
-        guard let regex = try? NSRegularExpression(pattern: datePattern) else {
+        // Matches numeric dates (YYYY-MM-DD, DD/MM/YYYY) AND month-name dates (15 Oct 2026, Oct 15, 2026)
+        let datePattern = #"\b(\d{1,2}[-\/\.]\d{1,2}[-\/\.]\d{2,4}|\d{4}[-\/\.]\d{1,2}[-\/\.]\d{1,2}|\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{2,4}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{1,2},?\s+\d{2,4})\b"#
+        guard let regex = try? NSRegularExpression(pattern: datePattern, options: [.caseInsensitive]) else {
             return (nil, nil, nil, nil)
         }
 
@@ -333,16 +391,23 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         var foundDateRect: CGRect?
         var expiryDate: Date?
         var expiryRect: CGRect?
+        var expectExpiryOnNextBlock = false
 
         for b in blocks {
+            let lower = b.text.lowercased()
+            let hasExpiryKeyword = lower.contains("exp") || lower.contains("expiry") || lower.contains("valid until") ||
+                lower.contains("valid thru") || lower.contains("due") || lower.contains("انتهاء") || lower.contains("صالح حتى")
             let nsString = b.text as NSString
             let matches = regex.matches(in: b.text, range: NSRange(location: 0, length: nsString.length))
+
+            if matches.isEmpty {
+                expectExpiryOnNextBlock = hasExpiryKeyword
+                continue
+            }
+
             for m in matches {
                 let dStr = nsString.substring(with: m.range)
-                let lower = b.text.lowercased()
-                let isExpiry = lower.contains("exp") || lower.contains("expiry") || lower.contains("valid until") || lower.contains("due") || lower.contains("انتهاء")
-
-                if isExpiry && expiryDate == nil {
+                if (hasExpiryKeyword || expectExpiryOnNextBlock) && expiryDate == nil {
                     expiryDate = parseDateString(dStr)
                     expiryRect = b.normalizedRect
                 } else if foundDate == nil {
@@ -350,6 +415,7 @@ final class DocumentIntelligenceService: @unchecked Sendable {
                     foundDateRect = b.normalizedRect
                 }
             }
+            expectExpiryOnNextBlock = false
         }
 
         return (foundDate, expiryDate, foundDateRect, expiryRect)
@@ -400,10 +466,25 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         return nil
     }
 
+    private func extractIban(from blocks: [TextBlock]) -> (value: String, rect: CGRect)? {
+        let pattern = #"\b([A-Z]{2}\d{2}[A-Z0-9]{11,30})\b"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
+        for b in blocks {
+            let compact = b.text.replacingOccurrences(of: " ", with: "")
+            let ns = compact as NSString
+            if let m = regex.firstMatch(in: compact, range: NSRange(location: 0, length: ns.length)) {
+                return (ns.substring(with: m.range), b.normalizedRect)
+            }
+        }
+        return nil
+    }
+
     private func extractPaymentMethod(from blocks: [TextBlock]) -> String? {
         for b in blocks {
             let lower = b.text.lowercased()
             if lower.contains("apple pay") { return "Apple Pay" }
+            if lower.contains("instapay") { return "InstaPay" }
+            if lower.contains("mada") { return "Mada" }
             if lower.contains("visa") {
                 if let range = b.text.range(of: #"(?i)visa\s*(?:[*\.xX]{2,4}\s*)?(\d{4})?"#, options: .regularExpression) {
                     return String(b.text[range])
@@ -449,24 +530,29 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         return (phone, email, website)
     }
 
-    private func extractTravelDetails(from blocks: [TextBlock]) -> (flight: String?, seat: String?, gate: String?) {
+    private func extractTravelDetails(from blocks: [TextBlock]) -> (flight: String?, seat: String?, gate: String?, route: String?, flightRect: CGRect?) {
         var flight: String?
         var seat: String?
         var gate: String?
+        var route: String?
+        var flightRect: CGRect?
 
         let flightPattern = #"(?i)\b(?:flight|flt)[\s#:]*([A-Z0-9]{2,3}\s*\d{2,4})\b"#
         let seatPattern = #"(?i)\b(?:seat)[\s#:]*([0-9]{1,2}[A-K])\b"#
         let gatePattern = #"(?i)\b(?:gate)[\s#:]*([A-Z0-9]{1,4})\b"#
+        let routePattern = #"\b([A-Z]{3})\s*(?:->|→|-|to|TO)\s*([A-Z]{3})\b"#
 
         let flightRegex = try? NSRegularExpression(pattern: flightPattern)
         let seatRegex = try? NSRegularExpression(pattern: seatPattern)
         let gateRegex = try? NSRegularExpression(pattern: gatePattern)
+        let routeRegex = try? NSRegularExpression(pattern: routePattern)
 
         for b in blocks {
             let ns = b.text as NSString
             let len = ns.length
             if flight == nil, let m = flightRegex?.firstMatch(in: b.text, range: NSRange(location: 0, length: len)), m.numberOfRanges >= 2 {
                 flight = ns.substring(with: m.range(at: 1))
+                flightRect = b.normalizedRect
             }
             if seat == nil, let m = seatRegex?.firstMatch(in: b.text, range: NSRange(location: 0, length: len)), m.numberOfRanges >= 2 {
                 seat = ns.substring(with: m.range(at: 1))
@@ -474,17 +560,51 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             if gate == nil, let m = gateRegex?.firstMatch(in: b.text, range: NSRange(location: 0, length: len)), m.numberOfRanges >= 2 {
                 gate = ns.substring(with: m.range(at: 1))
             }
+            if route == nil, let m = routeRegex?.firstMatch(in: b.text, range: NSRange(location: 0, length: len)), m.numberOfRanges >= 3 {
+                route = "\(ns.substring(with: m.range(at: 1))) → \(ns.substring(with: m.range(at: 2)))"
+            }
         }
-        return (flight, seat, gate)
+        return (flight, seat, gate, route, flightRect)
+    }
+
+    private func extractHealthDetails(from blocks: [TextBlock]) -> (doctor: String?, medication: String?, doctorRect: CGRect?, medRect: CGRect?) {
+        var doctor: String?
+        var medication: String?
+        var doctorRect: CGRect?
+        var medRect: CGRect?
+
+        let doctorPattern = #"(?i)\b((?:Dr\.?|د\.)\s*[A-Za-z\u0600-\u06FF]+(?:\s+[A-Za-z\u0600-\u06FF]+){0,2})"#
+        let medPattern = #"(?i)\b([A-Za-z]{4,24}\s+\d{1,4}\s*(?:mg|mcg|ml|g))\b"#
+        let doctorRegex = try? NSRegularExpression(pattern: doctorPattern)
+        let medRegex = try? NSRegularExpression(pattern: medPattern)
+
+        for b in blocks {
+            let ns = b.text as NSString
+            let len = ns.length
+            if doctor == nil, let m = doctorRegex?.firstMatch(in: b.text, range: NSRange(location: 0, length: len)), m.numberOfRanges >= 2 {
+                doctor = ns.substring(with: m.range(at: 1)).trimmingCharacters(in: .whitespaces)
+                doctorRect = b.normalizedRect
+            }
+            if medication == nil, let m = medRegex?.firstMatch(in: b.text, range: NSRange(location: 0, length: len)), m.numberOfRanges >= 2 {
+                medication = ns.substring(with: m.range(at: 1)).trimmingCharacters(in: .whitespaces)
+                medRect = b.normalizedRect
+            }
+        }
+        return (doctor, medication, doctorRect, medRect)
     }
 
     private func parseDateString(_ s: String) -> Date? {
-        let clean = s.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ".", with: "-")
-        let formats = ["dd-MM-yyyy", "yyyy-MM-dd", "MM-dd-yyyy", "d-M-yy", "dd-MM-yy"]
+        let trimmed = s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: "")
+        let numeric = trimmed.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ".", with: "-")
+        let formats = [
+            "dd-MM-yyyy", "yyyy-MM-dd", "MM-dd-yyyy", "d-M-yy", "dd-MM-yy",
+            "d MMM yyyy", "dd MMM yyyy", "MMM d yyyy", "MMMM d yyyy", "d MMMM yyyy"
+        ]
         let df = DateFormatter()
+        df.locale = Locale(identifier: "en_US_POSIX")
         for f in formats {
             df.dateFormat = f
-            if let date = df.date(from: clean) {
+            if let date = df.date(from: f.contains("MMM") ? trimmed : numeric) {
                 return date
             }
         }
