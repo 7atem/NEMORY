@@ -48,8 +48,12 @@ class DailyIntelligence @Inject constructor(
         })
         store?.cached(revision)?.let { return it }
         val result = selectFresh(items, events, reminders)
-        if (model.isAvailable() && !DecoySessionState.isDecoy.value) store?.save(revision, result)
-        return if (DecoySessionState.isDecoy.value) emptyList() else store?.cached(revision) ?: result
+        if (DecoySessionState.isDecoy.value) return emptyList()
+        if (model.isAvailable()) {
+            store.save(revision, result)
+            return if (DecoySessionState.isDecoy.value) emptyList() else store.cached(revision) ?: store.filterDismissed(result)
+        }
+        return store.filterDismissed(result)
     }
 
     suspend fun dismiss(insight: DailyInsight) { store?.dismiss(insight) }

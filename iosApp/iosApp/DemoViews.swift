@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 import shared
 
 // MARK: - Haptics
@@ -146,7 +148,7 @@ struct RealVaultLensView: View {
         .onAppear {
             guard !didStart else { return }
             didStart = true
-            bridge.startObservingActiveItems { loaded in
+            bridge.startObservingItems { loaded in
                 items = loaded
             }
         }
@@ -155,9 +157,45 @@ struct RealVaultLensView: View {
 
 struct AboutView: View {
     @AppStorage("nemory_demo_mode") private var isDemoMode = false
+    @StateObject private var backupManager = VaultBackupManager.shared
+    @State private var showingExportPassphrase = false
+    @State private var showingImportPassphrase = false
+    @State private var showingFileExporter = false
+    @State private var showingFileImporter = false
+    @State private var passphrase = ""
+    @State private var pendingExportDoc = EncryptedVaultBackupDocument()
+    @State private var pendingImportURL: URL?
+    @State private var backupAlertMessage: String?
 
     var body: some View {
         List {
+            Section {
+                Button {
+                    passphrase = ""
+                    showingExportPassphrase = true
+                } label: {
+                    Label("Export Encrypted Backup", systemImage: "square.and.arrow.up")
+                }
+                .disabled(backupManager.isBusy)
+
+                Button {
+                    showingFileImporter = true
+                } label: {
+                    Label("Restore Encrypted Backup", systemImage: "square.and.arrow.down")
+                }
+                .disabled(backupManager.isBusy)
+
+                if let status = backupManager.statusMessage {
+                    Text(status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Encrypted Backup")
+            } footer: {
+                Text("Creates a passphrase-protected AES-256-GCM archive (.nemorybackup) stored wherever you choose.")
+            }
+
             Section {
                 Toggle("Demo Mode", isOn: $isDemoMode)
             } header: {
@@ -200,5 +238,82 @@ struct AboutView: View {
             }
         }
         .navigationTitle("Settings")
+        .alert("Export Encrypted Backup", isPresented: $showingExportPassphrase) {
+            SecureField("Passphrase (min 8 chars)", text: $passphrase)
+            Button("Export") {
+                let phrase = passphrase
+                passphrase = ""
+                Task {
+                    do {
+                        let data = try await backupManager.exportEncryptedBackup(passphrase: phrase)
+                        pendingExportDoc = EncryptedVaultBackupDocument(data: data)
+                        showingFileExporter = true
+                    } catch {
+                        backupAlertMessage = error.localizedDescription
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) { passphrase = "" }
+        } message: {
+            Text("Choose a strong passphrase to encrypt your vault archive. You will need it to restore.")
+        }
+        .alert("Restore Encrypted Backup", isPresented: $showingImportPassphrase) {
+            SecureField("Passphrase", text: $passphrase)
+            Button("Restore") {
+                let phrase = passphrase
+                let url = pendingImportURL
+                passphrase = ""
+                pendingImportURL = nil
+                guard let url else { return }
+                Task {
+                    do {
+                        _ = try await backupManager.importEncryptedBackup(from: url, passphrase: phrase)
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    } catch {
+                        backupAlertMessage = error.localizedDescription
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {
+                passphrase = ""
+                pendingImportURL = nil
+            }
+        } message: {
+            Text("Enter the passphrase used when creating this backup.")
+        }
+        .alert("Backup", isPresented: Binding(
+            get: { backupAlertMessage != nil },
+            set: { if !$0 { backupAlertMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { backupAlertMessage = nil }
+        } message: {
+            if let msg = backupAlertMessage { Text(msg) }
+        }
+        .fileExporter(
+            isPresented: $showingFileExporter,
+            document: pendingExportDoc,
+            contentType: .data,
+            defaultFilename: "nemory-vault.nemorybackup"
+        ) { result in
+            if case .failure(let error) = result {
+                backupAlertMessage = error.localizedDescription
+            }
+        }
+        .fileImporter(
+            isPresented: $showingFileImporter,
+            allowedContentTypes: [.data],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                if let first = urls.first {
+                    pendingImportURL = first
+                    passphrase = ""
+                    showingImportPassphrase = true
+                }
+            case .failure(let error):
+                backupAlertMessage = error.localizedDescription
+            }
+        }
     }
 }

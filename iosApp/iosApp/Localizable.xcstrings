@@ -5907,6 +5907,226 @@
           }
         }
       }
+    },
+    "Encrypted Backup": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النسخ الاحتياطي المشفر"
+          }
+        }
+      }
+    },
+    "Export Encrypted Backup": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصدير نسخة احتياطية مشفرة"
+          }
+        }
+      }
+    },
+    "Restore Encrypted Backup": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة نسخة احتياطية مشفرة"
+          }
+        }
+      }
+    },
+    "Creates a passphrase-protected AES-256-GCM archive (.nemorybackup) stored wherever you choose.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ينشئ أرشيفًا مشفرًا بـ AES-256-GCM ومحميًا بعبارة مرور (.nemorybackup) يُحفظ في المكان الذي تختاره."
+          }
+        }
+      }
+    },
+    "Passphrase (min 8 chars)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عبارة المرور (8 أحرف على الأقل)"
+          }
+        }
+      }
+    },
+    "Passphrase": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عبارة المرور"
+          }
+        }
+      }
+    },
+    "Export": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصدير"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة"
+          }
+        }
+      }
+    },
+    "Choose a strong passphrase to encrypt your vault archive. You will need it to restore.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر عبارة مرور قوية لتشفير أرشيف خزنتك. ستحتاج إليها عند الاستعادة."
+          }
+        }
+      }
+    },
+    "Enter the passphrase used when creating this backup.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل عبارة المرور المستخدمة عند إنشاء هذه النسخة الاحتياطية."
+          }
+        }
+      }
+    },
+    "Backup": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النسخ الاحتياطي"
+          }
+        }
+      }
+    },
+    "Preparing encrypted backup…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ تحضير النسخة الاحتياطية المشفرة…"
+          }
+        }
+      }
+    },
+    "Decrypting backup…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ فك تشفير النسخة الاحتياطية…"
+          }
+        }
+      }
+    },
+    "Backup and restore are unavailable in Decoy Mode.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النسخ الاحتياطي والاستعادة غير متاحين في وضع التمويه."
+          }
+        }
+      }
+    },
+    "Passphrase must be at least 8 characters.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجب أن تتكون عبارة المرور من 8 أحرف على الأقل."
+          }
+        }
+      }
+    },
+    "Invalid or corrupted Nemory backup file.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملف النسخة الاحتياطية لـ Nemory غير صالح أو تالف."
+          }
+        }
+      }
+    },
+    "Incorrect passphrase or corrupted backup.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عبارة المرور غير صحيحة أو النسخة الاحتياطية تالفة."
+          }
+        }
+      }
+    },
+    "Encrypted %lld items successfully.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم تشفير %lld عناصر بنجاح."
+          }
+        }
+      }
+    },
+    "Restored %lld items from encrypted backup.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت استعادة %lld عناصر من النسخة الاحتياطية المشفرة."
+          }
+        }
+      }
+    },
+    "Imported into your encrypted vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الاستيراد إلى خزنتك المشفرة"
+          }
+        }
+      }
+    },
+    "Saved shared item to vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم حفظ العنصر المشترك في الخزنة"
+          }
+        }
+      }
+    },
+    "Show sample demo data in hubs for previewing the app.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إظهار بيانات تجريبية في المراكز لمعاينة التطبيق."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

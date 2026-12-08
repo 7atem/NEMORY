@@ -26,6 +26,7 @@ struct HomeView: View {
     @State private var showingCaptureSheet = false
     @State private var quickQuery = ""
     @State private var navigateToBrain = false
+    @State private var incomingBanner: String? = nil
 
     private var greetingText: String {
         let hour = Calendar.current.component(.hour, from: Date())
@@ -512,6 +513,20 @@ struct HomeView: View {
             .sheet(isPresented: $showingCaptureSheet) {
                 CaptureSheet()
             }
+            .onOpenURL { url in
+                handleIncomingURL(url)
+            }
+            .overlay(alignment: .top) {
+                if let banner = incomingBanner {
+                    Text(banner)
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .shadow(radius: 6)
+                        .padding(.top, 10)
+                }
+            }
             .onAppear {
                 clipboard.checkClipboard()
                 bridge.startObservingItems { loaded in
@@ -529,6 +544,51 @@ struct HomeView: View {
                     )
                 }
             }
+        }
+    }
+
+    private func handleIncomingURL(_ url: URL) {
+        guard !DecoySessionState.shared.isDecoy else { return }
+        if url.isFileURL {
+            Task {
+                let count = await BatchFilesImporter.shared.importFiles(urls: [url])
+                if count > 0 {
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    showIncomingBanner(String(localized: "Imported into your encrypted vault"))
+                }
+            }
+            return
+        }
+        guard url.scheme?.lowercased() == "nemory" else { return }
+        switch url.host?.lowercased() {
+        case "capture":
+            showingCaptureSheet = true
+        case "brain":
+            navigateToBrain = true
+        case "share":
+            if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+               let text = components.queryItems?.first(where: { $0.name == "text" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !text.isEmpty {
+                let snippet = ClipboardWatcher.ClipboardSnippet(
+                    id: UUID().uuidString,
+                    rawText: text,
+                    category: "Shared",
+                    displayTitle: String(text.prefix(40)),
+                    actionHint: "",
+                    lens: "GENERAL"
+                )
+                saveClipboardSnippet(snippet)
+                showIncomingBanner(String(localized: "Saved shared item to vault"))
+            }
+        default:
+            break
+        }
+    }
+
+    private func showIncomingBanner(_ message: String) {
+        incomingBanner = message
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            incomingBanner = nil
         }
     }
 

@@ -46,6 +46,19 @@ targets:
         NSHealthShareUsageDescription: "Nemory syncs your health vitals and medical metrics into your secure life vault."
         NSHealthUpdateUsageDescription: "Nemory can log health data and medication schedules with your permission."
         NSSupportsLiveActivities: true
+        LSSupportsOpeningDocumentsInPlace: false
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nemory.ios.url
+            CFBundleURLSchemes:
+              - nemory
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Nemory Supported Documents
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.adobe.pdf
+              - public.image
+              - public.plain-text
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nemory.ios.sample

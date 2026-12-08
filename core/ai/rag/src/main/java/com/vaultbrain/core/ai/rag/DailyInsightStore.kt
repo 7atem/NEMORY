@@ -65,8 +65,18 @@ class DailyInsightStore @Inject constructor(@ApplicationContext context: Context
         }
     }
 
+    suspend fun filterDismissed(insights: List<DailyInsight>): List<DailyInsight> = withContext(Dispatchers.IO) {
+        synchronized(lock) {
+            if (DecoySessionState.isDecoy.value) return@synchronized emptyList()
+            val dismissed = read()["dismissed"]?.jsonArray.orEmpty().map { it.jsonPrimitive.content }.toSet()
+            val filtered = insights.filter { insightId(it) !in dismissed }
+            if (DecoySessionState.isDecoy.value) emptyList() else filtered
+        }
+    }
+
     suspend fun save(revision: String, insights: List<DailyInsight>) = withContext(Dispatchers.IO) {
         synchronized(lock) {
+            if (DecoySessionState.isDecoy.value) return@synchronized
             val dismissed = read()["dismissed"] ?: JsonArray(emptyList())
             write(buildJsonObject {
                 put("revision", revision); put("savedAt", System.currentTimeMillis()); put("dismissed", dismissed)
