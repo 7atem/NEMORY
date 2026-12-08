@@ -93,9 +93,78 @@ struct AuthDemoView: View {
 
 // MARK: - About
 
+struct RealVaultLensView: View {
+    let lensId: String
+    let emptyTitle: LocalizedStringKey
+    let emptyMessage: LocalizedStringKey
+    let emptyIcon: String
+
+    private let bridge = IosVaultBridge.shared
+    @State private var items: [VaultItemSummary] = []
+    @State private var didStart = false
+    @State private var showingCapture = false
+
+    private var filtered: [VaultItemSummary] {
+        items.filter { item in
+            item.primaryLensId?.uppercased() == lensId ||
+            item.lensTags.contains { $0.uppercased() == lensId }
+        }
+    }
+
+    var body: some View {
+        Group {
+            if filtered.isEmpty {
+                ContentUnavailableView {
+                    Label(emptyTitle, systemImage: emptyIcon)
+                } description: {
+                    Text(emptyMessage)
+                } actions: {
+                    Button {
+                        showingCapture = true
+                    } label: {
+                        Label("Scan Document", systemImage: "doc.viewfinder")
+                    }
+                    .buttonStyle(.borderedProminent)
+                }
+                .padding(.top, 48)
+            } else {
+                LazyVStack(spacing: 12) {
+                    ForEach(filtered, id: \.id) { item in
+                        NavigationLink {
+                            VaultItemDetailView(itemId: item.id)
+                        } label: {
+                            VaultCardRow(item: item)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showingCapture) {
+            CaptureSheet()
+        }
+        .onAppear {
+            guard !didStart else { return }
+            didStart = true
+            bridge.startObservingActiveItems { loaded in
+                items = loaded
+            }
+        }
+    }
+}
+
 struct AboutView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
+
     var body: some View {
         List {
+            Section {
+                Toggle("Demo Mode", isOn: $isDemoMode)
+            } header: {
+                Text("Preview")
+            } footer: {
+                Text("Show sample trips, spending, health records, and deliveries inside Life Hubs for previewing.")
+            }
             Section("Privacy & Security") {
                 Label("Hardware-Backed On-Device Vault", systemImage: "lock.shield.fill")
                     .foregroundStyle(.primary, .green)

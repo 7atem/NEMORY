@@ -224,6 +224,7 @@ final class TripClusteringEngine: ObservableObject {
 // MARK: - Travel Trip Hub View
 
 struct TravelTripHubView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = TripClusteringEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
     @StateObject private var weather = LiveWeatherService.shared
@@ -235,7 +236,7 @@ struct TravelTripHubView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                if let trip = engine.activeTrip {
+                if isDemoMode, let trip = engine.activeTrip {
                     // Hero Trip Card
                     heroTripCard(trip: trip)
 
@@ -265,6 +266,13 @@ struct TravelTripHubView: View {
 
                     // Section 6: Offline Travel Checklist
                     checklistSection
+                } else if !isDemoMode {
+                    RealVaultLensView(
+                        lensId: "TRAVEL",
+                        emptyTitle: "No travel documents yet",
+                        emptyMessage: "Save boarding passes, hotel confirmations, or visas to organize your trips offline.",
+                        emptyIcon: "airplane"
+                    )
                 }
             }
             .padding(.horizontal, 16)
@@ -277,11 +285,12 @@ struct TravelTripHubView: View {
             GatePassModalView(flightItem: item)
         }
         .onAppear {
-            if selectedPlace == nil, let first = engine.activeTrip?.places.first {
+            if isDemoMode, selectedPlace == nil, let first = engine.activeTrip?.places.first {
                 selectedPlace = first
             }
         }
-        .task {
+        .task(id: isDemoMode) {
+            guard isDemoMode else { return }
             await weather.fetchWeather(latitude: 40.7128, longitude: -74.0060)
             await holidays.fetchUpcomingHolidays()
         }

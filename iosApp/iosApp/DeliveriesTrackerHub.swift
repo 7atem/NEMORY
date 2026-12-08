@@ -163,6 +163,7 @@ final class DeliveriesTrackerEngine: ObservableObject {
 // MARK: - Deliveries Tracker Hub View
 
 struct DeliveriesTrackerHubView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = DeliveriesTrackerEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
     @State private var showingScanEmailSheet = false
@@ -170,16 +171,32 @@ struct DeliveriesTrackerHubView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                // Next Arrival Highlight Hero
-                if let nextArrival = engine.activeDeliveries.first {
-                    nextArrivalHero(item: nextArrival)
+                if isDemoMode {
+                    // Next Arrival Highlight Hero
+                    if let nextArrival = engine.activeDeliveries.first {
+                        nextArrivalHero(item: nextArrival)
+                    }
+
+                    // Active Deliveries List
+                    activeDeliveriesSection
+
+                    // Delivered Past Orders
+                    pastDeliveredSection
+                } else {
+                    ContentUnavailableView {
+                        Label("No tracked deliveries yet", systemImage: "box.truck")
+                    } description: {
+                        Text("Tap Scan Email above to paste an order confirmation or tracking number.")
+                    } actions: {
+                        Button {
+                            showingScanEmailSheet = true
+                        } label: {
+                            Label("Scan Order Email", systemImage: "envelope.badge.shield.half.filled")
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    .padding(.top, 48)
                 }
-
-                // Active Deliveries List
-                activeDeliveriesSection
-
-                // Delivered Past Orders
-                pastDeliveredSection
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)

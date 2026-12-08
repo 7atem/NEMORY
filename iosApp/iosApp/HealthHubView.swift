@@ -97,6 +97,7 @@ struct MedicalSubscriptionItem: Identifiable, Sendable {
 // MARK: - Health Hub View
 
 struct HealthHubView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var health = HealthKitConnector.shared
     @StateObject private var airQuality = LiveAirQualityService.shared
@@ -175,23 +176,34 @@ struct HealthHubView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                // Apple Health Hero Sync Header
-                appleHealthSyncHeader
+                if isDemoMode {
+                    // Apple Health Hero Sync Header
+                    appleHealthSyncHeader
 
-                // Apple Health Vitals Metric Grid
-                vitalsMetricGrid
+                    // Apple Health Vitals Metric Grid
+                    vitalsMetricGrid
 
-                // Live Air Quality & Environmental Radar
-                liveAirQualityCard
+                    // Live Air Quality & Environmental Radar
+                    liveAirQualityCard
 
-                // Medical Subscriptions & Refill Countdowns
-                medicalSubscriptionsSection
+                    // Medical Subscriptions & Refill Countdowns
+                    medicalSubscriptionsSection
 
-                // FDA Drug Safety & Recall Verification
-                fdaSafetyVerificationCard
+                    // FDA Drug Safety & Recall Verification
+                    fdaSafetyVerificationCard
 
-                // Emergency Medical ID & Insurance Card
-                emergencyMedicalProfileSection
+                    // Emergency Medical ID & Insurance Card
+                    emergencyMedicalProfileSection
+                } else {
+                    appleHealthSyncHeader
+
+                    RealVaultLensView(
+                        lensId: "HEALTH",
+                        emptyTitle: "No health records yet",
+                        emptyMessage: "Save prescriptions, lab results, or medical insurance cards privately on-device.",
+                        emptyIcon: "heart.text.square"
+                    )
+                }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
@@ -216,7 +228,8 @@ struct HealthHubView: View {
                 prescriptions.append(newMed)
             }
         }
-        .task {
+        .task(id: isDemoMode) {
+            guard isDemoMode else { return }
             await airQuality.fetchAirQuality()
             await fdaSafety.checkDrugSafety()
         }

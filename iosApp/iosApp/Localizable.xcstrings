@@ -5807,6 +5807,106 @@
           }
         }
       }
+    },
+    "Demo Mode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوضع التجريبي"
+          }
+        }
+      }
+    },
+    "Show sample trips, spending, health records, and deliveries inside Life Hubs for previewing.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض رحلات ومصروفات وسجلات صحية وتوصيلات تجريبية داخل مراكز الحياة للمعاينة."
+          }
+        }
+      }
+    },
+    "No receipts or invoices yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد إيصالات أو فواتير بعد"
+          }
+        }
+      }
+    },
+    "Scan receipts, bills, or warranties to track your spending privately on-device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امسح الإيصالات أو الفواتير أو الضمانات لتتبع مصروفاتك بخصوصية على جهازك."
+          }
+        }
+      }
+    },
+    "No travel documents yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مستندات سفر بعد"
+          }
+        }
+      }
+    },
+    "Save boarding passes, hotel confirmations, or visas to organize your trips offline.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظ بطاقات الصعود أو حجوزات الفنادق أو التأشيرات لتنظيم رحلاتك بدون إنترنت."
+          }
+        }
+      }
+    },
+    "No health records yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد سجلات صحية بعد"
+          }
+        }
+      }
+    },
+    "Save prescriptions, lab results, or medical insurance cards privately on-device.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظ الوصفات الطبية أو نتائج التحاليل أو بطاقات التأمين الصحي بخصوصية على جهازك."
+          }
+        }
+      }
+    },
+    "No tracked deliveries yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد توصيلات متابعة بعد"
+          }
+        }
+      }
+    },
+    "Tap Scan Email above to paste an order confirmation or tracking number.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط على فحص البريد أعلاه للصق تأكيد طلب أو رقم تتبع."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

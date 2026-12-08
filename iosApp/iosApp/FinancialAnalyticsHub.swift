@@ -182,6 +182,7 @@ final class SpendingAnalyticsEngine: ObservableObject {
 // MARK: - Financial Analytics Hub View
 
 struct FinancialAnalyticsHubView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = SpendingAnalyticsEngine.shared
     @StateObject private var currency = LiveCurrencyService.shared
     @StateObject private var assetRates = LiveAssetRatesService.shared
@@ -192,32 +193,41 @@ struct FinancialAnalyticsHubView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                // Hero Spend Summary Card
-                heroSpendCard
+                if isDemoMode {
+                    // Hero Spend Summary Card
+                    heroSpendCard
 
-                // Tab Switcher
-                Picker("View", selection: $selectedTab) {
-                    Text("Breakdown").tag(0)
-                    Text("Warranties").tag(1)
-                    Text("Tax").tag(2)
-                    Text("Markets").tag(3)
-                    Text("Cancel").tag(4)
-                }
-                .pickerStyle(.segmented)
+                    // Tab Switcher
+                    Picker("View", selection: $selectedTab) {
+                        Text("Breakdown").tag(0)
+                        Text("Warranties").tag(1)
+                        Text("Tax").tag(2)
+                        Text("Markets").tag(3)
+                        Text("Cancel").tag(4)
+                    }
+                    .pickerStyle(.segmented)
 
-                switch selectedTab {
-                case 0:
-                    categoryBreakdownSection
-                case 1:
-                    warrantiesSection
-                case 2:
-                    taxExportSection
-                case 3:
-                    liveCurrencySection
-                case 4:
-                    cancellationSection
-                default:
-                    EmptyView()
+                    switch selectedTab {
+                    case 0:
+                        categoryBreakdownSection
+                    case 1:
+                        warrantiesSection
+                    case 2:
+                        taxExportSection
+                    case 3:
+                        liveCurrencySection
+                    case 4:
+                        cancellationSection
+                    default:
+                        EmptyView()
+                    }
+                } else {
+                    RealVaultLensView(
+                        lensId: "MONEY",
+                        emptyTitle: "No receipts or invoices yet",
+                        emptyMessage: "Scan receipts, bills, or warranties to track your spending privately on-device.",
+                        emptyIcon: "chart.pie"
+                    )
                 }
             }
             .padding(.horizontal, 16)
@@ -226,7 +236,8 @@ struct FinancialAnalyticsHubView: View {
         }
         .navigationTitle("Finance & Spend Hub")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
+        .task(id: isDemoMode) {
+            guard isDemoMode else { return }
             await currency.fetchLatestRates()
             await assetRates.fetchLatestRates()
         }
