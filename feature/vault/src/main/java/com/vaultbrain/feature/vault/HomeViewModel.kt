@@ -210,7 +210,10 @@ class HomeViewModel @Inject constructor(
     ) { recent, active, collections, temporal, isDemoEnabled ->
         val now = System.currentTimeMillis()
         val expiryThreshold = now + 7L * 24 * 60 * 60 * 1000
-        val demoMode = isDemoEnabled && active.isEmpty() && collections.isEmpty()
+        val demoMode = isDemoEnabled &&
+            !com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value &&
+            active.isEmpty() &&
+            collections.isEmpty()
         val effectiveRecent = if (recent.isEmpty() && demoMode) demoItems else recent
         val effectiveActive = if (active.isEmpty() && demoMode) demoItems else active
         val effectiveCollections = if (collections.isEmpty() && demoMode) demoCollections else collections

@@ -264,11 +264,25 @@ class SettingsViewModel @Inject constructor(
         com.vaultbrain.core.common.preferences.AppearancePreferences.setDynamicColor(enabled)
     }
 
+    private var pendingBackupPassphrase: String = ""
+
+    fun setPendingBackupPassphrase(passphrase: String) {
+        pendingBackupPassphrase = passphrase
+    }
+
+    fun consumePendingBackupPassphrase(fallback: String): String {
+        val resolved = pendingBackupPassphrase.ifEmpty { fallback }
+        pendingBackupPassphrase = ""
+        return resolved
+    }
+
     fun exportPortableBackup(uri: Uri, passphrase: String) {
         if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
+        val effectivePassphrase = consumePendingBackupPassphrase(passphrase)
+        if (effectivePassphrase.isBlank()) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(backupInProgress = true)
-            val result = driveBackupManager.exportToUri(uri, passphrase.toCharArray())
+            val result = driveBackupManager.exportToUri(uri, effectivePassphrase.toCharArray())
             _uiState.value = _uiState.value.copy(
                 backupInProgress = false,
                 toastMessage = result.fold(
@@ -281,9 +295,11 @@ class SettingsViewModel @Inject constructor(
 
     fun exportCrossPlatformBackup(uri: Uri, passphrase: String) {
         if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
+        val effectivePassphrase = consumePendingBackupPassphrase(passphrase)
+        if (effectivePassphrase.isBlank()) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(backupInProgress = true)
-            val result = portableNemoryBackupManager.exportToUri(uri, passphrase.toCharArray())
+            val result = portableNemoryBackupManager.exportToUri(uri, effectivePassphrase.toCharArray())
             _uiState.value = _uiState.value.copy(
                 backupInProgress = false,
                 toastMessage = result.fold(
@@ -296,10 +312,12 @@ class SettingsViewModel @Inject constructor(
 
     fun importPortableBackup(uri: Uri, passphrase: String) {
         if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
+        val effectivePassphrase = consumePendingBackupPassphrase(passphrase)
+        if (effectivePassphrase.isBlank()) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(backupInProgress = true)
             if (portableNemoryBackupManager.isCrossPlatformArchive(uri)) {
-                val result = portableNemoryBackupManager.importFromUri(uri, passphrase.toCharArray())
+                val result = portableNemoryBackupManager.importFromUri(uri, effectivePassphrase.toCharArray())
                 _uiState.value = _uiState.value.copy(
                     backupInProgress = false,
                     toastMessage = result.fold(
@@ -308,7 +326,7 @@ class SettingsViewModel @Inject constructor(
                     )
                 )
             } else {
-                val result = driveBackupManager.importFromUri(uri, passphrase.toCharArray())
+                val result = driveBackupManager.importFromUri(uri, effectivePassphrase.toCharArray())
                 _uiState.value = _uiState.value.copy(
                     backupInProgress = false,
                     toastMessage = result.fold(

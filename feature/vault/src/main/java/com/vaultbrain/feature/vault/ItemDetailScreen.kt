@@ -787,18 +787,20 @@ internal fun ItemDetailContent(
     }
 
     if (showEditDialog && state.item != null) {
-        var editTitle by remember { mutableStateOf(state.item.title) }
-        var editSummary by remember { mutableStateOf(state.item.summary ?: "") }
-        var editNotes by remember { mutableStateOf(state.item.userNotes ?: "") }
-        var editLensTags by remember { mutableStateOf(state.item.lensTags.mapNotNull(LensId::canonicalOrNull).toSet()) }
-        var editExpiry by remember { mutableStateOf(formatEditableDate(state.item.expiryDate)) }
-        var editReminder by remember { mutableStateOf(formatEditableDate(state.item.secondaryAlertDate)) }
-        var editRecurring by remember { mutableStateOf(state.item.recurringRule.orEmpty()) }
-        var editTargetPrice by remember { mutableStateOf(state.item.targetPrice?.toString().orEmpty()) }
-        var editStealth by remember { mutableStateOf(state.item.isStealth) }
-        var editMetadata by remember { mutableStateOf(formatKeyValueLines(state.item.parsedMetadata)) }
-        var editCustomFields by remember { mutableStateOf(state.item.customFields) }
-        var editClassification by remember { mutableStateOf(state.item.userClassificationOverride) }
+        var editTitle by remember(state.item.id) { mutableStateOf(state.item.title) }
+        var editSummary by remember(state.item.id) { mutableStateOf(state.item.summary ?: "") }
+        var editNotes by remember(state.item.id) { mutableStateOf(state.item.userNotes ?: "") }
+        var editLensTags by remember(state.item.id) { mutableStateOf(state.item.lensTags.mapNotNull(LensId::canonicalOrNull).toSet()) }
+        var editExpiry by remember(state.item.id) { mutableStateOf(formatEditableDate(state.item.expiryDate)) }
+        var editReminder by remember(state.item.id) { mutableStateOf(formatEditableDate(state.item.secondaryAlertDate)) }
+        var editRecurring by remember(state.item.id) { mutableStateOf(state.item.recurringRule.orEmpty()) }
+        var editTargetPrice by remember(state.item.id) { mutableStateOf(state.item.targetPrice?.toString().orEmpty()) }
+        var editStealth by remember(state.item.id) { mutableStateOf(state.item.isStealth) }
+        var editMetadata by remember(state.item.id) {
+            mutableStateOf(formatKeyValueLines(state.item.parsedMetadata.filterNot { MetadataFields.isInternalKey(it.key) }))
+        }
+        var editCustomFields by remember(state.item.id) { mutableStateOf(state.item.customFields) }
+        var editClassification by remember(state.item.id) { mutableStateOf(state.item.userClassificationOverride) }
         val lensFields = remember(editLensTags) { lensFieldDefinitions(editLensTags) }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
@@ -901,7 +903,7 @@ internal fun ItemDetailContent(
                             recurringRule = editRecurring.trim().takeIf(String::isNotEmpty),
                             targetPrice = editTargetPrice.toDoubleOrNull(),
                             isStealth = editStealth && LensId.MONEY in editLensTags,
-                            parsedMetadata = parseKeyValueLines(editMetadata),
+                            parsedMetadata = state.item.parsedMetadata.filterKeys(MetadataFields::isInternalKey) + parseKeyValueLines(editMetadata),
                             customFields = editCustomFields.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() },
                             userClassificationOverride = editClassification
                         )

@@ -1810,8 +1810,14 @@ struct DayOneHubView: View {
                             .foregroundStyle(.white.opacity(0.8))
                     }
                     Spacer()
-                    Image(systemName: "chevron.right")
-                        .flipsForRightToLeftLayoutDirection(true)
+                    if filesImporter.isImporting {
+                        ProgressView()
+                            .tint(.white)
+                            .scaleEffect(0.85)
+                    } else {
+                        Image(systemName: "chevron.right")
+                            .flipsForRightToLeftLayoutDirection(true)
+                    }
                 }
                 .padding(14)
                 .background(
@@ -1821,6 +1827,7 @@ struct DayOneHubView: View {
                 .foregroundStyle(.white)
             }
             .buttonStyle(.plain)
+            .disabled(filesImporter.isImporting)
 
             if !filesImporter.importMessage.isEmpty {
                 Text(filesImporter.importMessage)

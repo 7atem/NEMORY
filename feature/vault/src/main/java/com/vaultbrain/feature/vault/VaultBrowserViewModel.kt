@@ -103,6 +103,7 @@ class VaultBrowserViewModel @Inject constructor(
             val now = System.currentTimeMillis()
             val expiryThreshold = now + 7L * 24 * 60 * 60 * 1000 // 7 days
             val showDemo = isDemoEnabled &&
+                !com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value &&
                 allItems.isEmpty() &&
                 searchQuery.value.isBlank() &&
                 activeCollectionId.value == null

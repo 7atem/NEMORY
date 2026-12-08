@@ -31,6 +31,8 @@ final class VaultSecurityLockManager: ObservableObject {
     func setDecoyMode(_ enabled: Bool) {
         if enabled {
             DecoySessionState.shared.enterDecoyMode()
+            ClipboardWatcher.shared.dismiss()
+            CalendarConnector.shared.upcomingEvents = []
         } else {
             DecoySessionState.shared.exitDecoyMode()
         }

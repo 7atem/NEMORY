@@ -16,6 +16,7 @@ struct HomeView: View {
     @StateObject private var watch = WatchBridge.shared
     @StateObject private var pulse = LifePulseEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
+    @StateObject private var lockManager = VaultSecurityLockManager.shared
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -23,6 +24,7 @@ struct HomeView: View {
     @State private var items: [VaultItemSummary] = []
     @State private var collections: [CollectionSummary] = []
     @State private var briefing: BriefingSnapshot?
+    @State private var didStartObserving = false
     @State private var showingCaptureSheet = false
     @State private var quickQuery = ""
     @State private var navigateToBrain = false
@@ -513,8 +515,21 @@ struct HomeView: View {
             .sheet(isPresented: $showingCaptureSheet) {
                 CaptureSheet()
             }
+            .navigationDestination(isPresented: $navigateToBrain) {
+                BrainView()
+            }
             .onOpenURL { url in
                 handleIncomingURL(url)
+            }
+            .onChange(of: lockManager.isDecoyMode) { _, isDecoy in
+                if isDecoy {
+                    items = []
+                    collections = []
+                    briefing = nil
+                } else {
+                    didStartObserving = false
+                    startObserversIfNeeded()
+                }
             }
             .overlay(alignment: .top) {
                 if let banner = incomingBanner {
@@ -529,21 +544,34 @@ struct HomeView: View {
             }
             .onAppear {
                 clipboard.checkClipboard()
-                bridge.startObservingItems { loaded in
-                    items = loaded
-                }
-                bridge.startObservingCollections { loaded in
-                    collections = loaded
-                }
-                bridge.loadBriefing { snapshot in
-                    briefing = snapshot
-                    pulse.refresh(
-                        calendarEvents: calendar.upcomingEvents,
-                        reminders: [],
-                        expiringCount: snapshot?.expiringSoon.count ?? 0
-                    )
-                }
+                startObserversIfNeeded()
             }
+        }
+    }
+
+    private func startObserversIfNeeded() {
+        guard !DecoySessionState.shared.isDecoy else {
+            items = []
+            collections = []
+            briefing = nil
+            return
+        }
+        if !didStartObserving {
+            didStartObserving = true
+            bridge.startObservingItems { loaded in
+                items = loaded
+            }
+            bridge.startObservingCollections { loaded in
+                collections = loaded
+            }
+        }
+        bridge.loadBriefing { snapshot in
+            briefing = snapshot
+            pulse.refresh(
+                calendarEvents: calendar.upcomingEvents,
+                reminders: [],
+                expiringCount: snapshot?.expiringSoon.count ?? 0
+            )
         }
     }
 
@@ -691,8 +719,8 @@ private struct RecentItemCard: View {
                 .lineLimit(1)
                 .frame(width: 140, alignment: .leading)
 
-            if !item.lensTags.isEmpty {
-                Text(item.lensTags.first ?? "")
+            if let firstLens = item.lensTags.first {
+                Text(nemoryLensDisplayName(firstLens))
                     .scaledFont(size: 10, weight: .semibold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)

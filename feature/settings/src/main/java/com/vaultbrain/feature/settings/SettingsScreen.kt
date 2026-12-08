@@ -183,6 +183,7 @@ fun SettingsScreen(
                         keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                             onDone = {
                                 if (backupPassphrase.length >= minLength) {
+                                    viewModel.setPendingBackupPassphrase(backupPassphrase)
                                     backupAction = null
                                     showBackupPassphrase = false
                                     when (action) {
@@ -219,6 +220,7 @@ fun SettingsScreen(
                 Button(
                     enabled = backupPassphrase.length >= minLength,
                     onClick = {
+                        viewModel.setPendingBackupPassphrase(backupPassphrase)
                         backupAction = null
                         showBackupPassphrase = false
                         when (action) {

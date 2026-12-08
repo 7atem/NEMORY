@@ -676,8 +676,10 @@ internal fun HomeContent(
                     briefingCard()
                 }
 
-                item {
-                    DeliveriesTrackerCard(showSampleDeliveries = state.demoItemIds.isNotEmpty())
+                if (state.demoItemIds.isNotEmpty()) {
+                    item {
+                        DeliveriesTrackerCard(showSampleDeliveries = true)
+                    }
                 }
 
                 item {

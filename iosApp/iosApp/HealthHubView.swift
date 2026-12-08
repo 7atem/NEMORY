@@ -212,15 +212,17 @@ struct HealthHubView: View {
         .navigationTitle("Health & Medical Hub")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingAddMedSheet = true
-                } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(Color.red)
+            if isDemoMode {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingAddMedSheet = true
+                    } label: {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.title3)
+                            .foregroundStyle(Color.red)
+                    }
+                    .accessibilityLabel("Add medication")
                 }
-                .accessibilityLabel("Add medication")
             }
         }
         .sheet(isPresented: $showingAddMedSheet) {

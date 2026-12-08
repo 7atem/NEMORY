@@ -6607,6 +6607,16 @@
           }
         }
       }
+    },
+    "Swipe right on any document in your vault to pin it for quick access.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسحب لليمين على أي مستند في خزنتك لتثبيته للوصول السريع."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

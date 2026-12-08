@@ -205,19 +205,21 @@ struct DeliveriesTrackerHubView: View {
         .navigationTitle("Package Deliveries")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showingScanEmailSheet = true
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "envelope.badge.shield.half.filled")
-                        Text("Scan Email")
-                            .font(.caption.weight(.bold))
+            if isDemoMode {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showingScanEmailSheet = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "envelope.badge.shield.half.filled")
+                            Text("Scan Email")
+                                .font(.caption.weight(.bold))
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Color.orange.opacity(0.18), in: Capsule())
+                        .foregroundStyle(Color.orange)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color.orange.opacity(0.18), in: Capsule())
-                    .foregroundStyle(Color.orange)
                 }
             }
         }

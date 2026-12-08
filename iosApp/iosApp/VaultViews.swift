@@ -167,6 +167,8 @@ struct VaultListView: View {
                 } description: {
                     if !searchText.isEmpty {
                         Text("Nothing in the vault matches \"\(searchText)\".")
+                    } else if pinnedOnly && selectedLens == nil {
+                        Text("Swipe right on any document in your vault to pin it for quick access.")
                     } else if selectedLens != nil {
                         Text("Scan a document or import a receipt to secure it in your encrypted vault.")
                     } else {

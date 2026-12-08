@@ -342,7 +342,13 @@ fun VaultBrainNavGraph(
                     )
                     else -> com.vaultbrain.feature.capture.CaptureInput(preferredLensTags = preferredLenses)
                 },
-                onComplete = { navController.popBackStack() }
+                onComplete = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(Screen.Home.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                }
             )
         
 }

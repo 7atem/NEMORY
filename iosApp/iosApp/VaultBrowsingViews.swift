@@ -9,9 +9,11 @@ struct VaultItemDetailView: View {
     private let bridge = IosVaultBridge.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
 
     @State private var detail: VaultItemDetail?
     @State private var didLoad = false
+    @State private var isLoading = true
     @State private var showingCollectionsSheet = false
     @State private var capturedImage: UIImage?
     @State private var notesDraft = ""
@@ -215,7 +217,7 @@ struct VaultItemDetailView: View {
                                     }
                                 }
 
-                                if isTravelDoc {
+                                if isTravelDoc && isDemoMode {
                                     Button {
                                         showingGatePassSheet = true
                                     } label: {
@@ -626,6 +628,9 @@ struct VaultItemDetailView: View {
                         }
                     }
                 }
+            } else if isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ContentUnavailableView("Item not found", systemImage: "questionmark.folder")
             }
@@ -763,6 +768,7 @@ struct VaultItemDetailView: View {
     private func reload() {
         bridge.loadItemDetail(id: itemId) { loaded in
             detail = loaded
+            isLoading = false
             if !notesLoaded {
                 notesDraft = loaded?.userNotes ?? ""
                 notesLoaded = true
@@ -779,7 +785,14 @@ struct VaultItemDetailView: View {
                 datesLoaded = true
             }
             if let path = loaded?.capturedImageUri {
-                capturedImage = UIImage(contentsOfFile: path)
+                Task.detached(priority: .userInitiated) {
+                    let decoded = UIImage(contentsOfFile: path)
+                    await MainActor.run {
+                        capturedImage = decoded
+                    }
+                }
+            } else {
+                capturedImage = nil
             }
         }
     }
