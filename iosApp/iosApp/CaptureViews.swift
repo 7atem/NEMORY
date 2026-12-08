@@ -275,38 +275,40 @@ struct CaptureSheet: View {
     private func importImages(_ images: [UIImage], source: String) {
         guard !images.isEmpty else { return }
         importFailed = false
-        let group = DispatchGroup()
-        var failures = 0
-        let idsLock = NSLock()
-        var importedIds: [String] = []
+        Task {
+            var failures = 0
+            var importedIds: [String] = []
 
-        for image in images {
-            guard let jpeg = image.jpegData(compressionQuality: 0.9) else {
-                failures += 1
-                continue
-            }
-            let tempPath = NSTemporaryDirectory() + "nemory-import-\(UUID().uuidString).jpg"
-            guard FileManager.default.createFile(
-            atPath: tempPath,
-            contents: jpeg,
-            attributes: [.protectionKey: FileProtectionType.complete]
-        ) else {
-                failures += 1
-                continue
-            }
-            group.enter()
-            bridge.importCapturedImage(tempPath: tempPath, sourceName: source) { itemId in
-                try? FileManager.default.removeItem(atPath: tempPath)
-                if let itemId {
-                    idsLock.lock()
-                    importedIds.append(itemId)
-                    idsLock.unlock()
+            for image in images {
+                let tempPath: String? = await Task.detached(priority: .userInitiated) {
+                    guard let jpeg = image.jpegData(compressionQuality: 0.9) else { return nil }
+                    let path = NSTemporaryDirectory() + "nemory-import-\(UUID().uuidString).jpg"
+                    guard FileManager.default.createFile(
+                        atPath: path,
+                        contents: jpeg,
+                        attributes: [.protectionKey: FileProtectionType.complete]
+                    ) else { return nil }
+                    return path
+                }.value
+
+                guard let tempPath else {
+                    failures += 1
+                    continue
                 }
-                group.leave()
-            }
-        }
 
-        group.notify(queue: .main) {
+                let itemId: String? = await withCheckedContinuation { continuation in
+                    bridge.importCapturedImage(tempPath: tempPath, sourceName: source) { id in
+                        try? FileManager.default.removeItem(atPath: tempPath)
+                        continuation.resume(returning: id)
+                    }
+                }
+                if let itemId {
+                    importedIds.append(itemId)
+                } else {
+                    failures += 1
+                }
+            }
+
             importFailed = failures > 0
             if failures == 0 {
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()

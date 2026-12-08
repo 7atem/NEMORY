@@ -98,6 +98,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -173,90 +175,101 @@ fun ItemDetailScreen(
     )
 }
 
-private fun exportJson(context: Context, item: VaultItem) {
-    try {
-        val jsonString = Json.encodeToString(item)
-        val resolver = context.contentResolver
-        val contentValues = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "vault_item_${item.id}.json")
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-        }
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-        if (uri != null) {
-            resolver.openOutputStream(uri)?.use {
-                it.write(jsonString.toByteArray())
+private suspend fun exportJson(context: Context, item: VaultItem) {
+    val resultResId = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val jsonString = Json.encodeToString(item)
+            val resolver = context.contentResolver
+            val contentValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, "vault_item_${item.id}.json")
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
             }
-            Toast.makeText(context, context.getString(R.string.detail_exported_json), Toast.LENGTH_SHORT).show()
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+            if (uri != null) {
+                resolver.openOutputStream(uri)?.use {
+                    it.write(jsonString.toByteArray())
+                }
+                R.string.detail_exported_json
+            } else {
+                R.string.detail_export_failed
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            R.string.detail_export_failed
         }
-    } catch (e: Exception) {
-        e.printStackTrace()
-        Toast.makeText(context, context.getString(R.string.detail_export_failed), Toast.LENGTH_SHORT).show()
     }
+    Toast.makeText(context, context.getString(resultResId), Toast.LENGTH_SHORT).show()
 }
 
-private fun exportPdf(context: Context, item: VaultItem) {
-    try {
+private suspend fun exportPdf(context: Context, item: VaultItem) {
+    val resultResId = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val document = PdfDocument()
-        val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
-        val page = document.startPage(pageInfo)
-        val canvas = page.canvas
-        val contentWidth = 495
+        try {
+            val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
+            val page = document.startPage(pageInfo)
+            val canvas = page.canvas
+            val contentWidth = 495
 
-        val titlePaint = TextPaint().apply {
-            color = Color.BLACK
-            textSize = 20f
-            isFakeBoldText = true
-        }
-        val bodyPaint = TextPaint().apply {
-            color = Color.BLACK
-            textSize = 12f
-        }
-
-        var currentY = 50f
-        fun drawSection(title: String, body: String?, isTitle: Boolean = false) {
-            if (currentY >= 790f || (body.isNullOrBlank() && !isTitle)) return
-            canvas.save()
-            canvas.translate(50f, currentY)
-            val text = if (isTitle) title else "$title\n$body"
-            val paint = if (isTitle) titlePaint else bodyPaint
-            val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, contentWidth)
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setLineSpacing(0f, 1.15f)
-                .build()
-            layout.draw(canvas)
-            canvas.restore()
-            currentY += layout.height + 16f
-        }
-
-        drawSection(context.getString(R.string.detail_pdf_title, item.title), null, isTitle = true)
-        item.summary?.takeIf { it.isNotBlank() }?.let {
-            drawSection(context.getString(R.string.detail_pdf_summary), it)
-        }
-        item.rawOcrText?.takeIf { it.isNotBlank() }?.let {
-            drawSection(context.getString(R.string.detail_pdf_ocr), it)
-        }
-
-        document.finishPage(page)
-
-        val resolver = context.contentResolver
-        val contentValues = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "vault_item_${item.id}.pdf")
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-        }
-        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-        if (uri != null) {
-            resolver.openOutputStream(uri)?.use {
-                document.writeTo(it)
+            val titlePaint = TextPaint().apply {
+                color = Color.BLACK
+                textSize = 20f
+                isFakeBoldText = true
             }
-            Toast.makeText(context, context.getString(R.string.detail_exported_pdf), Toast.LENGTH_SHORT).show()
+            val bodyPaint = TextPaint().apply {
+                color = Color.BLACK
+                textSize = 12f
+            }
+
+            var currentY = 50f
+            fun drawSection(title: String, body: String?, isTitle: Boolean = false) {
+                if (currentY >= 790f || (body.isNullOrBlank() && !isTitle)) return
+                canvas.save()
+                canvas.translate(50f, currentY)
+                val text = if (isTitle) title else "$title\n$body"
+                val paint = if (isTitle) titlePaint else bodyPaint
+                val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, contentWidth)
+                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+                    .setLineSpacing(0f, 1.15f)
+                    .build()
+                layout.draw(canvas)
+                canvas.restore()
+                currentY += layout.height + 16f
+            }
+
+            drawSection(context.getString(R.string.detail_pdf_title, item.title), null, isTitle = true)
+            item.summary?.takeIf { it.isNotBlank() }?.let {
+                drawSection(context.getString(R.string.detail_pdf_summary), it)
+            }
+            item.rawOcrText?.takeIf { it.isNotBlank() }?.let {
+                drawSection(context.getString(R.string.detail_pdf_ocr), it)
+            }
+
+            document.finishPage(page)
+
+            val resolver = context.contentResolver
+            val contentValues = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, "vault_item_${item.id}.pdf")
+                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            }
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
+            if (uri != null) {
+                resolver.openOutputStream(uri)?.use {
+                    document.writeTo(it)
+                }
+                R.string.detail_exported_pdf
+            } else {
+                R.string.detail_export_failed
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            R.string.detail_export_failed
+        } finally {
+            document.close()
         }
-        document.close()
-    } catch (e: Exception) {
-        e.printStackTrace()
-        Toast.makeText(context, context.getString(R.string.detail_export_failed), Toast.LENGTH_SHORT).show()
     }
+    Toast.makeText(context, context.getString(resultResId), Toast.LENGTH_SHORT).show()
 }
 
 
@@ -363,6 +376,7 @@ internal fun ItemDetailContent(
                         IconButton(onClick = { showExportMenu = true }, enabled = state.item != null) {
                             Icon(imageVector = Icons.Default.MoreVert, contentDescription = stringResource(R.string.detail_more_options))
                         }
+                        val exportScope = rememberCoroutineScope()
                         DropdownMenu(
                             expanded = showExportMenu,
                             onDismissRequest = { showExportMenu = false }
@@ -371,14 +385,18 @@ internal fun ItemDetailContent(
                                 text = { Text(stringResource(R.string.detail_export_json)) },
                                 onClick = {
                                     showExportMenu = false
-                                    state.item?.let { exportJson(context, it) }
+                                    state.item?.let { item ->
+                                        exportScope.launch { exportJson(context, item) }
+                                    }
                                 }
                             )
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.detail_export_pdf)) },
                                 onClick = {
                                     showExportMenu = false
-                                    state.item?.let { exportPdf(context, it) }
+                                    state.item?.let { item ->
+                                        exportScope.launch { exportPdf(context, item) }
+                                    }
                                 }
                             )
                         }

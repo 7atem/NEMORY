@@ -218,8 +218,11 @@ struct BrainView: View {
         inputFocused = false
         draft = ""
         isThinking = true
-        bridge.askBrain(query: trimmed) { _ in
+        bridge.askBrain(query: trimmed) { reply in
             isThinking = false
+            if reply == nil {
+                draft = trimmed
+            }
         }
     }
 }

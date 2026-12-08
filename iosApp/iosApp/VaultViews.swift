@@ -10,6 +10,7 @@ struct VaultListView: View {
     private let bridge = IosVaultBridge.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var items: [VaultItemSummary] = []
+    @State private var allItems: [VaultItemSummary] = []
     @State private var didStartObserving = false
     @State private var showingCaptureSheet = false
     @State private var searchText = ""
@@ -262,9 +263,15 @@ struct VaultListView: View {
             CaptureSheet()
         }
         .onAppear {
+            guard !DecoySessionState.shared.isDecoy else {
+                items = []
+                allItems = []
+                return
+            }
             guard !didStartObserving else { return }
             didStartObserving = true
             bridge.startObservingItems { summaries in
+                allItems = summaries
                 applyResults(summaries, for: "")
             }
         }
@@ -272,9 +279,7 @@ struct VaultListView: View {
             let query = newValue.trimmingCharacters(in: .whitespaces)
             appliedQuery = query
             if query.isEmpty {
-                bridge.startObservingItems { summaries in
-                    applyResults(summaries, for: "")
-                }
+                items = allItems
             } else {
                 bridge.startObservingSearch(query: query) { summaries in
                     applyResults(summaries, for: query)
@@ -372,6 +377,7 @@ struct VaultCardRow: View {
 struct ArchivedItemsView: View {
     private let bridge = IosVaultBridge.shared
     @State private var items: [VaultItemSummary] = []
+    @State private var allItems: [VaultItemSummary] = []
     @State private var didStartObserving = false
     @State private var itemPendingDelete: VaultItemSummary?
 

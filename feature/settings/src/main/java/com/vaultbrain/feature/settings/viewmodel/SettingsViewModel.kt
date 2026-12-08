@@ -216,13 +216,17 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setDecoyPin(pin: String) {
-        authManager.setDecoyPin(pin)
-        _uiState.value = _uiState.value.copy(decoyPinSet = true)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            authManager.setDecoyPin(pin)
+            _uiState.value = _uiState.value.copy(decoyPinSet = true)
+        }
     }
 
     fun setPin(pin: String) {
-        authManager.setPin(pin)
-        _uiState.value = _uiState.value.copy(pinSet = true)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            authManager.setPin(pin)
+            _uiState.value = _uiState.value.copy(pinSet = true)
+        }
     }
 
     fun toggleAuditLog() {

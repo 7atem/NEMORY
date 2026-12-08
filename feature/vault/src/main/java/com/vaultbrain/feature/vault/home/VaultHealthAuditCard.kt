@@ -120,7 +120,7 @@ fun VaultHealthAuditCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    else -> {
+                    !hasInsurance -> {
                         Icon(
                             imageVector = Icons.Default.Warning,
                             contentDescription = null,
@@ -129,6 +129,19 @@ fun VaultHealthAuditCard(
                         )
                         Text(
                             text = stringResource(R.string.vault_health_warning_car_insurance),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    else -> {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.vault_health_all_covered),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
