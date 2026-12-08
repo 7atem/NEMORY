@@ -6897,6 +6897,26 @@
           }
         }
       }
+    },
+    "Auto-Sync Connected Services": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المزامنة التلقائية للخدمات المتصلة"
+          }
+        }
+      }
+    },
+    "Last auto-synced: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر مزامنة تلقائية: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -24,7 +24,12 @@ struct iosAppApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .background {
                     lockManager.lockIfEnabled()
+                } else if newPhase == .active {
+                    AutoEcosystemSyncManager.shared.syncIfNeeded()
                 }
+            }
+            .onAppear {
+                AutoEcosystemSyncManager.shared.syncIfNeeded()
             }
         }
     }

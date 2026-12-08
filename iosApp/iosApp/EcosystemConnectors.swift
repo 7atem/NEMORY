@@ -770,3 +770,91 @@ final class LifePulseEngine: ObservableObject {
     }
 }
 
+// MARK: - Automatic Foreground Ecosystem Sync
+
+/// Automatically refreshes already-authorized Apple Calendar, Reminders, Apple Health,
+/// Life Pulse, and Apple Watch data when the app becomes active (throttled to 15 min).
+/// Never triggers unsolicited permission dialogs and fails closed in Decoy Mode.
+@MainActor
+final class AutoEcosystemSyncManager: ObservableObject {
+    static let shared = AutoEcosystemSyncManager()
+
+    @AppStorage("nemory_auto_sync_enabled") var isAutoSyncEnabled: Bool = true
+    @Published var isSyncing: Bool = false
+    @Published var lastAutoSyncDate: Date? = nil
+
+    private let minIntervalSeconds: TimeInterval = 15 * 60
+
+    private init() {}
+
+    func syncIfNeeded(force: Bool = false) {
+        guard isAutoSyncEnabled || force else { return }
+        guard !DecoySessionState.shared.isDecoy else { return }
+        guard !isSyncing else { return }
+        if !force, let last = lastAutoSyncDate, Date().timeIntervalSince(last) < minIntervalSeconds {
+            return
+        }
+
+        Task {
+            await performSync()
+        }
+    }
+
+    func performSync() async {
+        guard !DecoySessionState.shared.isDecoy else { return }
+        guard !isSyncing else { return }
+        isSyncing = true
+        defer { isSyncing = false }
+
+        // 1. Calendar (only if already authorized)
+        let calendar = CalendarConnector.shared
+        calendar.checkAuthorization()
+        let events: [CalendarConnector.UpcomingLifeEvent] = calendar.isAuthorized
+            ? await calendar.fetchUpcomingEvents()
+            : []
+
+        // 2. Reminders (only if already authorized)
+        let remindersConnector = RemindersConnector.shared
+        remindersConnector.checkAuthorization()
+        let reminders: [RemindersConnector.ImportedReminder] = remindersConnector.isAuthorized
+            ? await remindersConnector.fetchLifeAdminReminders()
+            : []
+
+        // 3. Apple Health (only if already authorized)
+        let health = HealthKitConnector.shared
+        if health.isAuthorized && health.isHealthKitAvailable {
+            await health.fetchLatestVitals()
+        }
+
+        guard !DecoySessionState.shared.isDecoy else { return }
+
+        // 4. Refresh Today Life Pulse + sync real expiring items to Apple Watch
+        let bridge = IosVaultBridge.shared
+        let expiringTitles: [String] = await withCheckedContinuation { continuation in
+            bridge.loadBriefing { snapshot in
+                let titles = snapshot?.expiringSoon.map { $0.title } ?? []
+                continuation.resume(returning: titles)
+            }
+        }
+
+        guard !DecoySessionState.shared.isDecoy else { return }
+
+        LifePulseEngine.shared.refresh(
+            calendarEvents: events,
+            reminders: reminders,
+            expiringCount: expiringTitles.count
+        )
+
+        let watch = WatchBridge.shared
+        if watch.isPaired {
+            watch.syncVaultToWatch(
+                urgentCount: expiringTitles.count,
+                expiringSoonTitles: Array(expiringTitles.prefix(5))
+            )
+        }
+
+        lastAutoSyncDate = Date()
+    }
+}
+
+

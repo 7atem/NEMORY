@@ -158,6 +158,7 @@ struct AboutView: View {
     @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var lockManager = VaultSecurityLockManager.shared
     @StateObject private var backupManager = VaultBackupManager.shared
+    @StateObject private var autoSync = AutoEcosystemSyncManager.shared
     @State private var showingExportPassphrase = false
     @State private var showingImportPassphrase = false
     @State private var showingFileExporter = false
@@ -232,6 +233,14 @@ struct AboutView: View {
 
                 if let status = reenrichStatus {
                     Text(status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Toggle("Auto-Sync Connected Services", isOn: $autoSync.isAutoSyncEnabled)
+
+                if let lastSync = autoSync.lastAutoSyncDate {
+                    Text("Last auto-synced: \(lastSync.formatted(date: .omitted, time: .shortened))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
