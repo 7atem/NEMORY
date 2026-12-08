@@ -157,6 +157,7 @@ struct RealVaultLensView: View {
 
 struct AboutView: View {
     @AppStorage("nemory_demo_mode") private var isDemoMode = false
+    @StateObject private var lockManager = VaultSecurityLockManager.shared
     @StateObject private var backupManager = VaultBackupManager.shared
     @State private var showingExportPassphrase = false
     @State private var showingImportPassphrase = false
@@ -169,6 +170,22 @@ struct AboutView: View {
 
     var body: some View {
         List {
+            Section {
+                Toggle("App Lock (Face ID / Passcode)", isOn: $lockManager.isAppLockEnabled)
+                Toggle("App Switcher Privacy Blur", isOn: $lockManager.isPrivacyBlurEnabled)
+                Toggle(
+                    "Decoy Mode",
+                    isOn: Binding(
+                        get: { lockManager.isDecoyMode },
+                        set: { lockManager.setDecoyMode($0) }
+                    )
+                )
+            } header: {
+                Text("Security & Privacy")
+            } footer: {
+                Text("Lock Nemory with Face ID or device passcode when returning from background, blur previews in the app switcher, or hide all vault contents in Decoy Mode.")
+            }
+
             Section {
                 Button {
                     passphrase = ""

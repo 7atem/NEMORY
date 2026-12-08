@@ -6177,6 +6177,116 @@
           }
         }
       }
+    },
+    "Security & Privacy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الأمان والخصوصية"
+          }
+        }
+      }
+    },
+    "App Lock (Face ID / Passcode)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قفل التطبيق (Face ID / رمز الدخول)"
+          }
+        }
+      }
+    },
+    "App Switcher Privacy Blur": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمويه الخصوصية في مبدّل التطبيقات"
+          }
+        }
+      }
+    },
+    "Decoy Mode": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وضع التمويه"
+          }
+        }
+      }
+    },
+    "Lock Nemory with Face ID or device passcode when returning from background, blur previews in the app switcher, or hide all vault contents in Decoy Mode.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقفل Nemory باستخدام Face ID أو رمز دخول الجهاز عند العودة من الخلفية، وموّه المعاينات في مبدّل التطبيقات، أو أخفِ محتويات الخزنة في وضع التمويه."
+          }
+        }
+      }
+    },
+    "Unlock Nemory to access your encrypted vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح قفل Nemory للوصول إلى خزنتك المشفرة."
+          }
+        }
+      }
+    },
+    "Device authentication is unavailable.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصادقة الجهاز غير متاحة."
+          }
+        }
+      }
+    },
+    "Nemory is Locked": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تطبيق Nemory مقفل"
+          }
+        }
+      }
+    },
+    "Authenticate to access your private vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قم بالمصادقة للوصول إلى خزنتك الخاصة."
+          }
+        }
+      }
+    },
+    "Unlock Vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح الخزنة"
+          }
+        }
+      }
+    },
+    "Open Decoy Session": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح جلسة التمويه"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

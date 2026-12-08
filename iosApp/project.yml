@@ -33,7 +33,7 @@ targets:
           - en
           - ar
         CFBundleVersion: "11"
-        NSFaceIDUsageDescription: "Nemory uses Face ID to demo the shared authentication layer."
+        NSFaceIDUsageDescription: "Nemory uses Face ID to lock and protect your private encrypted vault."
         NSCameraUsageDescription: "Nemory uses the camera to capture documents and photos into your vault."
         NSPhotoLibraryUsageDescription: "Nemory lets you pick photos from your library to store in your vault."
         NSLocationWhenInUseUsageDescription: "Nemory can attach your current location to captures so you remember where they happened."

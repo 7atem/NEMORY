@@ -43,10 +43,16 @@
     },
     "NSFaceIDUsageDescription": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nemory uses Face ID to lock and protect your private encrypted vault."
+          }
+        },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يستخدم نيموري Face ID لعرض طبقة المصادقة المشتركة."
+            "value": "يستخدم Nemory ميزة Face ID لقفل وحماية خزنتك المشفرة الخاصة."
           }
         }
       }

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
 }
@@ -40,6 +41,7 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.sqlcipher)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
 
     // Cloud upload is intentionally disabled until production OAuth credentials exist.
     // Keep the disabled build free of dormant Google networking/auth runtimes.
