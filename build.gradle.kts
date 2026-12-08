@@ -13,11 +13,13 @@ plugins {
 
 buildscript {
     repositories {
-        maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
-        maven { url = uri("https://maven.aliyun.com/repository/google") }
-        maven { url = uri("https://maven.aliyun.com/repository/public") }
-        mavenCentral()
         google()
+        mavenCentral()
+        if (System.getenv("CI") == null) {
+            maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
+            maven { url = uri("https://maven.aliyun.com/repository/google") }
+            maven { url = uri("https://maven.aliyun.com/repository/public") }
+        }
     }
     dependencies {
         classpath(libs.objectbox.gradle.plugin)
