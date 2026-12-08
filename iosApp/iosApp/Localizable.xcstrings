@@ -6677,6 +6677,86 @@
           }
         }
       }
+    },
+    "Re-classify & Enrich Existing Items": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تصنيف وإثراء العناصر الحالية"
+          }
+        }
+      }
+    },
+    "On-Device Intelligence": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الذكاء على الجهاز"
+          }
+        }
+      }
+    },
+    "Re-runs Vision OCR, Apple NaturalLanguage entity extraction, barcode detection, and bilingual lens classification on your saved items.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعيد تشغيل Vision OCR واستخراج الكيانات عبر Apple NaturalLanguage واكتشاف الباركود والتصنيف ثنائي اللغة على عناصرك المحفوظة."
+          }
+        }
+      }
+    },
+    "Unavailable in Decoy Mode.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير متاح في وضع التمويه."
+          }
+        }
+      }
+    },
+    "Loading vault items…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ تحميل عناصر الخزنة…"
+          }
+        }
+      }
+    },
+    "No items in vault to enrich.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد عناصر في الخزنة لإثرائها."
+          }
+        }
+      }
+    },
+    "Enriching %lld of %lld…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ إثراء %1 من %2…"
+          }
+        }
+      }
+    },
+    "Enriched %lld items with updated lenses, titles, and evidence.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم إثراء %lld عناصر بعدسات وعناوين وأدلة محدثة."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -1,7 +1,11 @@
 import Foundation
 import UIKit
+import shared
 #if canImport(Vision)
 import Vision
+#endif
+#if canImport(NaturalLanguage)
+import NaturalLanguage
 #endif
 
 /// Structured analysis result extracted from a captured document image.
@@ -142,11 +146,12 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         let fullText = sortedBlocks.map(\.text).joined(separator: "\n")
         let lower = fullText.lowercased()
 
-        // 1. Detect Lens and Document Type
-        let (lens, docType, lensConfidence) = classifyDocument(text: lower)
+        // 1. Extract Named Entities via Apple NaturalLanguage neural NER (Organizations, People, Places)
+        let (nlOrg, nlPerson, nlPlace) = extractNamedEntities(from: fullText)
 
-        // 2. Extract Merchant / Issuer (noise-filtered for iPhone screenshots)
-        let (merchant, merchantRect) = extractMerchant(from: sortedBlocks)
+        // 2. Extract Merchant / Issuer (noise-filtered for iPhone screenshots, enhanced with Apple NER)
+        let (rawMerchant, merchantRect) = extractMerchant(from: sortedBlocks)
+        let merchant = rawMerchant ?? nlOrg
 
         // 3. Extract Amounts (Total, Subtotal, Tax)
         let (amountString, totalRect) = extractTotalAmount(from: sortedBlocks)
@@ -169,7 +174,17 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         let (flight, seat, gate, route, flightRect) = extractTravelDetails(from: sortedBlocks)
         let (doctor, medication, doctorRect, medRect) = extractHealthDetails(from: sortedBlocks)
 
-        // 9. Build structured metadata (maximum useful evidence for Home, Brain, Briefing & Lenses)
+        // 9. Detect Lens and Document Type using KMP KeywordDictionary + Bilingual Signals + Structural Evidence
+        let (lens, docType, lensConfidence) = classifyDocument(
+            fullText: fullText,
+            lower: lower,
+            hasAmount: amountString != nil || ibanInfo != nil || paymentMethod != nil,
+            hasTravel: flight != nil || route != nil || seat != nil || gate != nil,
+            hasHealth: doctor != nil || medication != nil,
+            hasExpiry: expiryDate != nil
+        )
+
+        // 10. Build structured metadata (maximum useful evidence for Home, Brain, Briefing & Lenses)
         var metadata: [String: String] = [:]
         metadata["Document Type"] = docType
         if let merchant { metadata["Merchant / Issuer"] = merchant }
@@ -194,6 +209,8 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         if let gate { metadata["Gate"] = gate }
         if let doctor { metadata["Doctor"] = doctor }
         if let medication { metadata["Medication"] = medication }
+        if let nlPerson, nlPerson != doctor, nlPerson != merchant { metadata["Person"] = nlPerson }
+        if let nlPlace { metadata["Location"] = nlPlace }
         if let barcode { metadata["Barcode / QR"] = barcode.payload }
 
         // 10. Build verified evidence coordinate map (powers tap-to-highlight in Item Detail)
@@ -271,42 +288,181 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         )
     }
 
-    private func classifyDocument(text: String) -> (lens: String, docType: String, confidence: Float) {
-        // High-confidence domain keywords
-        let moneyKeywords = ["total", "subtotal", "tax", "vat", "invoice", "receipt", "payment", "amount", "cash", "credit", "card", "usd", "eur", "sar", "aed", "egp", "balance", "فاتورة", "إيصال", "ضريبة", "دفع", "مجموع"]
-        let healthKeywords = ["prescription", "rx", "doctor", "clinic", "hospital", "patient", "dose", "mg", "tablet", "pharmacy", "medical", "lab", "diagnosis", "blood", "دواء", "وصفة", "صيدلية", "مستشفى", "عيادة", "طبيب"]
-        let travelKeywords = ["flight", "airline", "boarding", "gate", "seat", "terminal", "airport", "passport", "visa", "ticket", "hotel", "check-in", "booking", "departure", "arrival", "passenger", "طيران", "تذكرة", "جواز", "سفر", "فندق", "حجز"]
-        let bureaucracyKeywords = ["contract", "agreement", "license", "national id", "civil", "identity", "ministry", "official", "certificate", "terms", "article", "registration", "tax id", "عقد", "اتفاقية", "هوية", "رخصة", "حكومة", "وزارة", "شهادة"]
+    private func extractNamedEntities(from text: String) -> (organization: String?, person: String?, place: String?) {
+        #if canImport(NaturalLanguage)
+        let tagger = NLTagger(tagSchemes: [.nameType])
+        tagger.string = String(text.prefix(2000))
+        let options: NLTagger.Options = [.omitPunctuation, .omitWhitespace, .joinNames]
+        var org: String?
+        var person: String?
+        var place: String?
 
-        var scores: [String: Int] = ["MONEY": 0, "HEALTH": 0, "TRAVEL": 0, "BUREAUCRACY": 0]
-        for w in moneyKeywords where text.contains(w) { scores["MONEY", default: 0] += 2 }
-        for w in healthKeywords where text.contains(w) { scores["HEALTH", default: 0] += 3 }
-        for w in travelKeywords where text.contains(w) { scores["TRAVEL", default: 0] += 3 }
-        for w in bureaucracyKeywords where text.contains(w) { scores["BUREAUCRACY", default: 0] += 3 }
+        tagger.enumerateTags(in: tagger.string.startIndex..<tagger.string.endIndex, unit: .word, scheme: .nameType, options: options) { tag, range in
+            guard let tag else { return true }
+            let value = String(tagger.string[range]).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard value.count >= 3 && value.count <= 36 && !isUiChromeNoise(value) else { return true }
+            switch tag {
+            case .organizationName where org == nil:
+                org = value
+            case .personalName where person == nil:
+                person = value
+            case .placeName where place == nil:
+                place = value
+            default:
+                break
+            }
+            return (org == nil || person == nil || place == nil)
+        }
+        return (org, person, place)
+        #else
+        return (nil, nil, nil)
+        #endif
+    }
+
+    private func classifyDocument(
+        fullText: String,
+        lower: String,
+        hasAmount: Bool,
+        hasTravel: Bool,
+        hasHealth: Bool,
+        hasExpiry: Bool
+    ) -> (lens: String, docType: String, confidence: Float) {
+        var scores: [String: Int] = ["MONEY": 0, "HEALTH": 0, "TRAVEL": 0, "BUREAUCRACY": 0, "MEDIA": 0]
+        var kmpSubmodule: String? = nil
+
+        // 1. Shared KMP bilingual KeywordDictionary hierarchy
+        let kmpMatches = KeywordDictionary.shared.detectHierarchy(text: fullText)
+        for (lensKey, submodule) in kmpMatches {
+            let normalized = lensKey.uppercased()
+            if scores[normalized] != nil {
+                scores[normalized, default: 0] += 4
+                if kmpSubmodule == nil { kmpSubmodule = submodule }
+            }
+        }
+
+        // 2. Expanded real-world EN + AR screenshot & document keywords
+        let moneyKeywords = [
+            "total", "subtotal", "tax", "vat", "invoice", "receipt", "payment", "amount", "cash",
+            "credit", "debit", "card", "usd", "eur", "sar", "aed", "egp", "balance", "transfer",
+            "instapay", "stc pay", "fawry", "vodafone cash", "iban", "bank", "salary", "statement",
+            "amazon", "noon", "talabat", "uber", "careem", "order", "shipped", "delivery", "tracking",
+            "subscription", "netflix", "spotify", "electricity", "water", "telecom", "internet", "bill",
+            "installment", "warranty", "refund", "paid", "price", "checkout",
+            "فاتورة", "إيصال", "ضريبة", "دفع", "مجموع", "المبلغ", "تحويل", "بنك", "رصيد",
+            "كهرباء", "مياه", "انترنت", "اشتراك", "طلب", "شحن", "قسط", "ضمان", "ريال", "جنيه", "درهم"
+        ]
+        let healthKeywords = [
+            "prescription", "rx", "doctor", "dr.", "clinic", "hospital", "patient", "dose", "dosage",
+            "mg", "mcg", "tablet", "capsule", "pharmacy", "medical", "lab", "laboratory", "diagnosis",
+            "blood", "x-ray", "mri", "ultrasound", "dental", "dentist", "vaccine", "health", "allergy",
+            "دواء", "وصفة", "صيدلية", "مستشفى", "عيادة", "طبيب", "دكتور", "تحليل", "مختبر", "أشعة", "تقرير طبي"
+        ]
+        let travelKeywords = [
+            "flight", "airline", "boarding", "gate", "seat", "terminal", "airport", "passport",
+            "visa", "ticket", "hotel", "check-in", "check-out", "booking", "reservation", "itinerary",
+            "departure", "arrival", "passenger", "pnr", "airbnb", "expedia", "luggage", "baggage",
+            "طيران", "رحلة", "تذكرة", "جواز", "سفر", "فندق", "حجز", "تأشيرة", "مطار", "بوابة", "مسافر"
+        ]
+        let bureaucracyKeywords = [
+            "contract", "agreement", "lease", "rent", "license", "national id", "iqama", "civil",
+            "identity", "ministry", "official", "certificate", "terms", "article", "registration",
+            "tax id", "insurance", "policy", "vehicle", "vin", "plate", "permit", "notary", "legal",
+            "degree", "diploma", "transcript", "university", "government", "passport",
+            "عقد", "اتفاقية", "إيجار", "هوية", "إقامة", "رخصة", "تأمين", "وثيقة", "شهادة", "حكومة", "وزارة", "سيارة"
+        ]
+        let mediaKeywords = [
+            "article", "book", "author", "chapter", "movie", "film", "series", "episode", "podcast",
+            "recipe", "ingredients", "youtube", "blog", "quote", "watchlist", "reading", "album",
+            "مقال", "كتاب", "فيلم", "مسلسل", "وصفة", "ملاحظة", "بودكاست"
+        ]
+
+        for w in moneyKeywords where lower.contains(w) { scores["MONEY", default: 0] += 2 }
+        for w in healthKeywords where lower.contains(w) { scores["HEALTH", default: 0] += 3 }
+        for w in travelKeywords where lower.contains(w) { scores["TRAVEL", default: 0] += 3 }
+        for w in bureaucracyKeywords where lower.contains(w) { scores["BUREAUCRACY", default: 0] += 3 }
+        for w in mediaKeywords where lower.contains(w) { scores["MEDIA", default: 0] += 2 }
+
+        // 3. Structural evidence boosts
+        if hasAmount { scores["MONEY", default: 0] += 3 }
+        if hasTravel { scores["TRAVEL", default: 0] += 5 }
+        if hasHealth { scores["HEALTH", default: 0] += 5 }
+        if hasExpiry && scores["BUREAUCRACY", default: 0] > 0 { scores["BUREAUCRACY", default: 0] += 3 }
 
         let sorted = scores.sorted { $0.value > $1.value }
         let top = sorted.first!
 
         if top.value == 0 {
-            return ("MEDIA", "Document", 0.5)
+            return ("MEDIA", "Saved Note", 0.55)
         }
 
         let lens = top.key
         let docType: String
         switch lens {
         case "MONEY":
-            docType = text.contains("invoice") || text.contains("فاتورة") ? "Invoice" : "Receipt"
+            if lower.contains("transfer") || lower.contains("instapay") || lower.contains("iban") || lower.contains("تحويل") {
+                docType = "Bank Transfer"
+            } else if lower.contains("statement") || lower.contains("رصيد") {
+                docType = "Bank Statement"
+            } else if lower.contains("order") || lower.contains("tracking") || lower.contains("delivery") || lower.contains("شحن") || lower.contains("طلب") {
+                docType = "Order Confirmation"
+            } else if lower.contains("electricity") || lower.contains("water") || lower.contains("telecom") || lower.contains("internet") || lower.contains("كهرباء") || lower.contains("مياه") {
+                docType = "Utility Bill"
+            } else if lower.contains("subscription") || lower.contains("اشتراك") {
+                docType = "Subscription"
+            } else if lower.contains("invoice") || lower.contains("فاتورة") {
+                docType = "Invoice"
+            } else {
+                docType = "Receipt"
+            }
         case "HEALTH":
-            docType = text.contains("prescription") || text.contains("rx") ? "Prescription" : "Medical Record"
+            if lower.contains("prescription") || lower.contains("rx") || lower.contains("وصفة") {
+                docType = "Prescription"
+            } else if lower.contains("lab") || lower.contains("blood") || lower.contains("تحليل") || lower.contains("مختبر") {
+                docType = "Lab Result"
+            } else {
+                docType = "Medical Record"
+            }
         case "TRAVEL":
-            docType = text.contains("boarding") ? "Boarding Pass" : (text.contains("passport") ? "Passport" : "Ticket")
+            if lower.contains("boarding") || lower.contains("بوابة") {
+                docType = "Boarding Pass"
+            } else if lower.contains("hotel") || lower.contains("check-in") || lower.contains("فندق") {
+                docType = "Hotel Booking"
+            } else if lower.contains("visa") || lower.contains("تأشيرة") {
+                docType = "Visa"
+            } else if lower.contains("passport") || lower.contains("جواز") {
+                docType = "Passport"
+            } else {
+                docType = "Flight Ticket"
+            }
         case "BUREAUCRACY":
-            docType = text.contains("contract") ? "Contract" : (text.contains("license") ? "License" : "Official Document")
+            if lower.contains("insurance") || lower.contains("policy") || lower.contains("تأمين") {
+                docType = "Insurance Policy"
+            } else if lower.contains("contract") || lower.contains("lease") || lower.contains("عقد") || lower.contains("إيجار") {
+                docType = "Contract"
+            } else if lower.contains("license") || lower.contains("رخصة") {
+                docType = "License"
+            } else if lower.contains("passport") || lower.contains("جواز") {
+                docType = "Passport"
+            } else if lower.contains("national id") || lower.contains("iqama") || lower.contains("هوية") || lower.contains("إقامة") {
+                docType = "ID Card"
+            } else {
+                docType = "Official Document"
+            }
+        case "MEDIA":
+            if lower.contains("recipe") || lower.contains("ingredients") || lower.contains("وصفة") {
+                docType = "Recipe"
+            } else if lower.contains("book") || lower.contains("author") || lower.contains("كتاب") {
+                docType = "Book Note"
+            } else if lower.contains("movie") || lower.contains("series") || lower.contains("فيلم") {
+                docType = "Watchlist Item"
+            } else {
+                docType = kmpSubmodule?.capitalized ?? "Saved Article"
+            }
         default:
             docType = "Document"
         }
 
-        let confidence = min(0.96, Float(top.value) / 10.0 + 0.5)
+        let confidence = min(0.97, Float(top.value) / 12.0 + 0.55)
         return (lens, docType, confidence)
     }
 

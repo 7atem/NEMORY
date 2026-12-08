@@ -1,11 +1,11 @@
 import Foundation
 import shared
 
-#if canImport(NaturalLanguage)
-import NaturalLanguage
+#if canImport(FoundationModels)
+import FoundationModels
 #endif
 
-/// Swift bridge implementing Apple Foundation Models and system-level on-device intelligence.
+/// Swift bridge implementing Apple Foundation Models (iOS 26+) and grounded on-device fallback.
 /// Registered with `AppleFoundationModelsClient.companion.delegate` at app startup.
 final class AppleIntelligenceBridge: NSObject, AppleFoundationModelDelegate, @unchecked Sendable {
     static let shared = AppleIntelligenceBridge()
@@ -21,33 +21,41 @@ final class AppleIntelligenceBridge: NSObject, AppleFoundationModelDelegate, @un
     }
 
     func isAvailable() -> Bool {
-        // Supported on modern iOS devices running iOS 18+ with neural engine
-        if #available(iOS 18.0, *) {
-            return true
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            if case .available = SystemLanguageModel.default.availability {
+                return true
+            }
         }
+        #endif
         return false
     }
 
     func generate(prompt: String, maxTokens: Int32, temperature: Float) async throws -> String {
-        // Check if Decoy Mode is engaged before any AI processing
         if DecoySessionState.shared.isDecoy {
             throw NSError(domain: "NemoryIntelligence", code: -1, userInfo: [NSLocalizedDescriptionKey: "AI generation blocked in Decoy Mode"])
         }
 
-        // On-device intelligence processing:
-        // When running on device with Apple Foundation Models / System Language Model,
-        // this synthesizes grounded answers with strict zero-cloud privacy.
-        return try await synthesizeLocalAnswer(for: prompt)
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            if case .available = SystemLanguageModel.default.availability {
+                let session = LanguageModelSession()
+                let response = try await session.respond(to: prompt)
+                let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty {
+                    return text
+                }
+            }
+        }
+        #endif
+
+        return synthesizeGroundedFallback(for: prompt)
     }
 
-    private func synthesizeLocalAnswer(for prompt: String) async throws -> String {
-        // Simulate cooperative cooperative delay representing on-device neural processing
-        try await Task.sleep(nanoseconds: 120_000_000)
-
-        // Extract grounded evidence from prompt if present
+    private func synthesizeGroundedFallback(for prompt: String) -> String {
         let components = prompt.components(separatedBy: "Question: ")
         let question = components.count > 1 ? components[1].trimmingCharacters(in: .whitespacesAndNewlines) : prompt
-        
+
         let contextPrefix = "ONLY these vault facts:\n"
         var facts = ""
         if let range = prompt.range(of: contextPrefix) {
@@ -58,9 +66,8 @@ final class AppleIntelligenceBridge: NSObject, AppleFoundationModelDelegate, @un
         }
 
         if !facts.isEmpty && !facts.contains("found nothing") && !facts.contains("empty") {
-            return "\(facts)\n\n(Synthesized locally via Apple Foundation Models)"
-        } else {
-            return "Based on your encrypted vault records, no matching data was found for \"\(question)\"."
+            return facts
         }
+        return "Based on your encrypted vault records, no matching data was found for \"\(question)\"."
     }
 }

@@ -166,6 +166,8 @@ struct AboutView: View {
     @State private var pendingExportDoc = EncryptedVaultBackupDocument()
     @State private var pendingImportURL: URL?
     @State private var backupAlertMessage: String?
+    @State private var isReenrichingVault = false
+    @State private var reenrichStatus: String? = nil
 
     var body: some View {
         List {
@@ -210,6 +212,33 @@ struct AboutView: View {
                 Text("Encrypted Backup")
             } footer: {
                 Text("Creates a passphrase-protected AES-256-GCM archive (.nemorybackup) stored wherever you choose.")
+            }
+
+            Section {
+                Button {
+                    Task {
+                        await reenrichExistingVaultItems()
+                    }
+                } label: {
+                    HStack {
+                        Label("Re-classify & Enrich Existing Items", systemImage: "sparkles")
+                        Spacer()
+                        if isReenrichingVault {
+                            ProgressView().scaleEffect(0.85)
+                        }
+                    }
+                }
+                .disabled(isReenrichingVault)
+
+                if let status = reenrichStatus {
+                    Text(status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("On-Device Intelligence")
+            } footer: {
+                Text("Re-runs Vision OCR, Apple NaturalLanguage entity extraction, barcode detection, and bilingual lens classification on your saved items.")
             }
 
             Section {
@@ -331,5 +360,87 @@ struct AboutView: View {
                 backupAlertMessage = error.localizedDescription
             }
         }
+    }
+
+    @MainActor
+    private func reenrichExistingVaultItems() async {
+        guard !DecoySessionState.shared.isDecoy else {
+            reenrichStatus = String(localized: "Unavailable in Decoy Mode.")
+            return
+        }
+        guard !isReenrichingVault else { return }
+        isReenrichingVault = true
+        reenrichStatus = String(localized: "Loading vault items…")
+        defer { isReenrichingVault = false }
+
+        let bridge = IosVaultBridge.shared
+        let itemIds: [String] = await withCheckedContinuation { continuation in
+            final class Once: @unchecked Sendable {
+                private let lock = NSLock()
+                private var done = false
+                func claim() -> Bool {
+                    lock.lock(); defer { lock.unlock() }
+                    if done { return false }
+                    done = true
+                    return true
+                }
+            }
+            let once = Once()
+            bridge.startObservingItems { loaded in
+                if once.claim() {
+                    continuation.resume(returning: loaded.map { $0.id })
+                }
+            }
+        }
+
+        if itemIds.isEmpty {
+            reenrichStatus = String(localized: "No items in vault to enrich.")
+            return
+        }
+
+        var updatedCount = 0
+        for (index, itemId) in itemIds.enumerated() {
+            guard !DecoySessionState.shared.isDecoy else { break }
+            reenrichStatus = String(localized: "Enriching \(index + 1) of \(itemIds.count)…")
+
+            let imagePath: String? = await withCheckedContinuation { continuation in
+                bridge.loadItemDetail(id: itemId) { detail in
+                    continuation.resume(returning: detail?.capturedImageUri)
+                }
+            }
+            guard let imagePath, !imagePath.isEmpty else { continue }
+
+            let image: UIImage? = await Task.detached(priority: .utility) {
+                UIImage(contentsOfFile: imagePath)
+            }.value
+            guard let image else { continue }
+
+            let result = await DocumentIntelligenceService.shared.analyze(image: image)
+            let newTitle: String? = (result.inferredTitle.isEmpty || result.inferredTitle == "Document" || result.inferredTitle == "Photo")
+                ? nil
+                : result.inferredTitle
+
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                bridge.updateExtractedIntelligence(
+                    id: itemId,
+                    parsedMetadataJson: result.metadataJson,
+                    rawOcrText: result.rawText,
+                    evidenceCoordinatesJson: result.coordinatesJson,
+                    primaryLensId: result.inferredLens,
+                    summary: result.inferredSummary,
+                    title: newTitle
+                ) {
+                    continuation.resume()
+                }
+            }
+            if let expiry = result.detectedExpiryDate {
+                VaultNotificationScheduler.syncAlerts(itemId: itemId, expiryDate: expiry, alertDate: nil)
+            }
+            updatedCount += 1
+            await Task.yield()
+        }
+
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        reenrichStatus = String(localized: "Enriched \(updatedCount) items with updated lenses, titles, and evidence.")
     }
 }
