@@ -321,6 +321,24 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         #endif
     }
 
+    private func matchesWord(_ text: String, _ word: String) -> Bool {
+        let escaped = NSRegularExpression.escapedPattern(for: word)
+        // Use ASCII word boundaries for Latin words; whitespace/punctuation boundaries for Arabic.
+        let isLatin = word.unicodeScalars.allSatisfy { $0.isASCII }
+        let pattern = isLatin
+            ? "(?i)(?:^|[^a-z0-9])\(escaped)(?:$|[^a-z0-9])"
+            : "(?:^|[\\s\\p{P}])\(escaped)(?:$|[\\s\\p{P}])"
+        return text.range(of: pattern, options: .regularExpression) != nil
+    }
+
+    private func matchesAnyWord(_ text: String, _ words: [String]) -> Bool {
+        words.contains { matchesWord(text, $0) }
+    }
+
+    private func countWordMatches(_ text: String, _ words: [String]) -> Int {
+        words.reduce(0) { $0 + (matchesWord(text, $1) ? 1 : 0) }
+    }
+
     private func classifyDocument(
         fullText: String,
         lower: String,
@@ -329,136 +347,154 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         hasHealth: Bool,
         hasExpiry: Bool
     ) -> (lens: String, docType: String, confidence: Float) {
+        // Tier 1: High-precision disambiguation rules (prevents cross-lens traps like
+        // flight invoices, insurance premiums, and visa fees being misclassified as MONEY).
+        let isBoardingPass = matchesAnyWord(lower, ["boarding pass", "بطاقة صعود"]) ||
+            (hasTravel && matchesAnyWord(lower, ["boarding", "gate", "seat", "terminal", "airline", "flight", "pnr", "طيران", "بوابة"]))
+        if isBoardingPass {
+            return ("TRAVEL", "Boarding Pass", 0.94)
+        }
+
+        let isHotelBooking = matchesAnyWord(lower, ["hotel", "resort", "airbnb", "booking.com", "فندق"]) &&
+            matchesAnyWord(lower, ["check-in", "check in", "check-out", "check out", "reservation", "booking", "nights", "room", "حجز"])
+        if isHotelBooking {
+            return ("TRAVEL", "Hotel Booking", 0.92)
+        }
+
+        let isFlightTicket = matchesAnyWord(lower, ["e-ticket", "etkt", "flight", "airline", "itinerary", "departure", "arrival", "airport", "طيران", "تذكرة طيران", "رحلة طيران"]) &&
+            (hasTravel || matchesAnyWord(lower, ["passenger", "pnr", "booking", "airport", "terminal", "مطار", "مسافر", "حجز"]))
+        if isFlightTicket {
+            return ("TRAVEL", "Flight Ticket", 0.91)
+        }
+
+        if matchesAnyWord(lower, ["passport", "جواز سفر"]) {
+            return ("BUREAUCRACY", "Passport", 0.95)
+        }
+        if matchesAnyWord(lower, ["visa", "تأشيرة"]) && matchesAnyWord(lower, ["entry", "passport", "embassy", "valid", "expiry", "سفر", "دخول", "إقامة"]) {
+            return ("TRAVEL", "Visa", 0.92)
+        }
+        if matchesAnyWord(lower, ["national id", "iqama", "identity card", "driving license", "driver's license", "driver license", "بطاقة رقم قومي", "هوية وطنية", "رخصة قيادة", "إقامة"]) {
+            let docType = matchesAnyWord(lower, ["license", "رخصة"]) ? "Driver's License" : "ID Card"
+            return ("BUREAUCRACY", docType, 0.93)
+        }
+        if matchesAnyWord(lower, ["insurance policy", "policy number", "policy #", "بوليصة تأمين", "وثيقة تأمين"]) ||
+            (matchesAnyWord(lower, ["insurance", "تأمين"]) && matchesAnyWord(lower, ["policy", "coverage", "premium", "claim", "vehicle", "car", "medical", "وثيقة", "تغطية"])) {
+            return ("BUREAUCRACY", "Insurance Policy", 0.92)
+        }
+
+        let isPrescription = matchesAnyWord(lower, ["prescription", "rx", "وصفة طبية", "روشتة"]) ||
+            (hasHealth && matchesAnyWord(lower, ["tablet", "capsule", "dosage", "pharmacy", "refill", "daily", "صيدلية", "دواء", "قرص"]))
+        if isPrescription {
+            return ("HEALTH", "Prescription", 0.93)
+        }
+
+        let isLabResult = matchesAnyWord(lower, ["lab result", "laboratory", "blood test", "pathology", "radiology", "x-ray", "mri", "ultrasound", "hemoglobin", "cholesterol", "glucose", "تحليل", "مختبر", "معمل", "أشعة", "تقرير طبي"])
+        if isLabResult {
+            return ("HEALTH", "Lab Result", 0.91)
+        }
+
+        // Tier 2: Whole-word weighted scoring across all 5 lenses + shared KMP KeywordDictionary
         var scores: [String: Int] = ["MONEY": 0, "HEALTH": 0, "TRAVEL": 0, "BUREAUCRACY": 0, "MEDIA": 0]
         var kmpSubmodule: String? = nil
 
-        // 1. Shared KMP bilingual KeywordDictionary hierarchy
         let kmpMatches = KeywordDictionary.shared.detectHierarchy(text: fullText)
         for (lensKey, submodule) in kmpMatches {
             let normalized = lensKey.uppercased()
             if scores[normalized] != nil {
-                scores[normalized, default: 0] += 4
+                scores[normalized, default: 0] += 3
                 if kmpSubmodule == nil { kmpSubmodule = submodule }
             }
         }
 
-        // 2. Expanded real-world EN + AR screenshot & document keywords
-        let moneyKeywords = [
-            "total", "subtotal", "tax", "vat", "invoice", "receipt", "payment", "amount", "cash",
-            "credit", "debit", "card", "usd", "eur", "sar", "aed", "egp", "balance", "transfer",
-            "instapay", "stc pay", "fawry", "vodafone cash", "iban", "bank", "salary", "statement",
-            "amazon", "noon", "talabat", "uber", "careem", "order", "shipped", "delivery", "tracking",
-            "subscription", "netflix", "spotify", "electricity", "water", "telecom", "internet", "bill",
-            "installment", "warranty", "refund", "paid", "price", "checkout",
-            "فاتورة", "إيصال", "ضريبة", "دفع", "مجموع", "المبلغ", "تحويل", "بنك", "رصيد",
-            "كهرباء", "مياه", "انترنت", "اشتراك", "طلب", "شحن", "قسط", "ضمان", "ريال", "جنيه", "درهم"
+        let moneyWords = [
+            "invoice", "tax invoice", "receipt", "subtotal", "grand total", "total", "vat", "sales tax",
+            "payment", "paid", "amount due", "balance", "bank transfer", "transfer", "instapay", "stc pay",
+            "fawry", "vodafone cash", "iban", "bank statement", "salary", "payroll", "installment",
+            "order summary", "order confirmed", "tracking number", "shipped", "delivery", "amazon", "noon",
+            "talabat", "uber", "careem", "subscription", "electricity", "water bill", "utility", "warranty", "refund",
+            "فاتورة", "إيصال", "ضريبة", "المجموع", "الإجمالي", "المبلغ", "تحويل", "رصيد", "حساب بنكي",
+            "كهرباء", "مياه", "اشتراك", "قسط", "ضمان", "شحن", "طلب"
         ]
-        let healthKeywords = [
-            "prescription", "rx", "doctor", "dr.", "clinic", "hospital", "patient", "dose", "dosage",
-            "mg", "mcg", "tablet", "capsule", "pharmacy", "medical", "lab", "laboratory", "diagnosis",
-            "blood", "x-ray", "mri", "ultrasound", "dental", "dentist", "vaccine", "health", "allergy",
-            "دواء", "وصفة", "صيدلية", "مستشفى", "عيادة", "طبيب", "دكتور", "تحليل", "مختبر", "أشعة", "تقرير طبي"
+        let healthWords = [
+            "doctor", "clinic", "hospital", "patient", "pharmacy", "medical", "diagnosis", "dosage",
+            "tablet", "capsule", "dental", "dentist", "vaccine", "allergy", "blood", "symptom", "surgery",
+            "دواء", "وصفة", "صيدلية", "مستشفى", "عيادة", "طبيب", "دكتور", "تحليل", "مختبر", "أشعة"
         ]
-        let travelKeywords = [
-            "flight", "airline", "boarding", "gate", "seat", "terminal", "airport", "passport",
-            "visa", "ticket", "hotel", "check-in", "check-out", "booking", "reservation", "itinerary",
-            "departure", "arrival", "passenger", "pnr", "airbnb", "expedia", "luggage", "baggage",
-            "طيران", "رحلة", "تذكرة", "جواز", "سفر", "فندق", "حجز", "تأشيرة", "مطار", "بوابة", "مسافر"
+        let travelWords = [
+            "flight", "airline", "boarding", "terminal", "airport", "hotel", "resort", "check-in",
+            "check-out", "booking", "reservation", "itinerary", "departure", "arrival", "passenger",
+            "pnr", "airbnb", "expedia", "luggage", "baggage",
+            "طيران", "رحلة", "تذكرة", "سفر", "فندق", "حجز", "تأشيرة", "مطار", "مسافر"
         ]
-        let bureaucracyKeywords = [
-            "contract", "agreement", "lease", "rent", "license", "national id", "iqama", "civil",
-            "identity", "ministry", "official", "certificate", "terms", "article", "registration",
-            "tax id", "insurance", "policy", "vehicle", "vin", "plate", "permit", "notary", "legal",
-            "degree", "diploma", "transcript", "university", "government", "passport",
-            "عقد", "اتفاقية", "إيجار", "هوية", "إقامة", "رخصة", "تأمين", "وثيقة", "شهادة", "حكومة", "وزارة", "سيارة"
+        let bureaucracyWords = [
+            "contract", "lease", "agreement", "tenancy", "license", "permit", "ministry", "government",
+            "certificate", "registration", "notary", "legal", "tax id", "insurance", "policy", "vehicle",
+            "vin", "diploma", "degree", "transcript", "embassy", "municipality",
+            "عقد", "إيجار", "اتفاقية", "هوية", "إقامة", "رخصة", "تأمين", "وثيقة", "شهادة", "حكومة", "وزارة"
         ]
-        let mediaKeywords = [
-            "article", "book", "author", "chapter", "movie", "film", "series", "episode", "podcast",
-            "recipe", "ingredients", "youtube", "blog", "quote", "watchlist", "reading", "album",
-            "مقال", "كتاب", "فيلم", "مسلسل", "وصفة", "ملاحظة", "بودكاست"
+        let mediaWords = [
+            "recipe", "ingredients", "tablespoon", "teaspoon", "preheat", "book review", "chapter",
+            "author", "movie", "episode", "season", "podcast", "watchlist", "album", "playlist",
+            "مقال", "كتاب", "فيلم", "مسلسل", "بودكاست"
         ]
 
-        for w in moneyKeywords where lower.contains(w) { scores["MONEY", default: 0] += 2 }
-        for w in healthKeywords where lower.contains(w) { scores["HEALTH", default: 0] += 3 }
-        for w in travelKeywords where lower.contains(w) { scores["TRAVEL", default: 0] += 3 }
-        for w in bureaucracyKeywords where lower.contains(w) { scores["BUREAUCRACY", default: 0] += 3 }
-        for w in mediaKeywords where lower.contains(w) { scores["MEDIA", default: 0] += 2 }
+        scores["MONEY", default: 0] += countWordMatches(lower, moneyWords) * 2
+        scores["HEALTH", default: 0] += countWordMatches(lower, healthWords) * 3
+        scores["TRAVEL", default: 0] += countWordMatches(lower, travelWords) * 3
+        scores["BUREAUCRACY", default: 0] += countWordMatches(lower, bureaucracyWords) * 3
+        scores["MEDIA", default: 0] += countWordMatches(lower, mediaWords) * 2
 
-        // 3. Structural evidence boosts
         if hasAmount { scores["MONEY", default: 0] += 3 }
-        if hasTravel { scores["TRAVEL", default: 0] += 5 }
-        if hasHealth { scores["HEALTH", default: 0] += 5 }
-        if hasExpiry && scores["BUREAUCRACY", default: 0] > 0 { scores["BUREAUCRACY", default: 0] += 3 }
+        if hasTravel { scores["TRAVEL", default: 0] += 4 }
+        if hasHealth { scores["HEALTH", default: 0] += 4 }
+        if hasExpiry && scores["BUREAUCRACY", default: 0] > 0 { scores["BUREAUCRACY", default: 0] += 2 }
 
         let sorted = scores.sorted { $0.value > $1.value }
         let top = sorted.first!
 
-        if top.value == 0 {
-            return ("MEDIA", "Saved Note", 0.55)
+        // Require a real minimum score (>= 3) before assigning a lens; otherwise stay honestly GENERAL.
+        if top.value < 3 {
+            return ("GENERAL", "Document", 0.50)
         }
 
         let lens = top.key
         let docType: String
         switch lens {
         case "MONEY":
-            if lower.contains("transfer") || lower.contains("instapay") || lower.contains("iban") || lower.contains("تحويل") {
+            if matchesAnyWord(lower, ["transfer", "instapay", "stc pay", "iban", "تحويل"]) {
                 docType = "Bank Transfer"
-            } else if lower.contains("statement") || lower.contains("رصيد") {
+            } else if matchesAnyWord(lower, ["bank statement", "statement", "رصيد"]) {
                 docType = "Bank Statement"
-            } else if lower.contains("order") || lower.contains("tracking") || lower.contains("delivery") || lower.contains("شحن") || lower.contains("طلب") {
+            } else if matchesAnyWord(lower, ["order summary", "order confirmed", "tracking number", "shipped", "delivery", "شحن"]) {
                 docType = "Order Confirmation"
-            } else if lower.contains("electricity") || lower.contains("water") || lower.contains("telecom") || lower.contains("internet") || lower.contains("كهرباء") || lower.contains("مياه") {
+            } else if matchesAnyWord(lower, ["electricity", "water bill", "utility", "كهرباء", "مياه"]) {
                 docType = "Utility Bill"
-            } else if lower.contains("subscription") || lower.contains("اشتراك") {
+            } else if matchesAnyWord(lower, ["subscription", "اشتراك"]) {
                 docType = "Subscription"
-            } else if lower.contains("invoice") || lower.contains("فاتورة") {
+            } else if matchesAnyWord(lower, ["invoice", "tax invoice", "فاتورة"]) {
                 docType = "Invoice"
             } else {
                 docType = "Receipt"
             }
         case "HEALTH":
-            if lower.contains("prescription") || lower.contains("rx") || lower.contains("وصفة") {
-                docType = "Prescription"
-            } else if lower.contains("lab") || lower.contains("blood") || lower.contains("تحليل") || lower.contains("مختبر") {
-                docType = "Lab Result"
-            } else {
-                docType = "Medical Record"
-            }
+            docType = matchesAnyWord(lower, ["prescription", "rx", "وصفة"]) ? "Prescription" : "Medical Record"
         case "TRAVEL":
-            if lower.contains("boarding") || lower.contains("بوابة") {
-                docType = "Boarding Pass"
-            } else if lower.contains("hotel") || lower.contains("check-in") || lower.contains("فندق") {
-                docType = "Hotel Booking"
-            } else if lower.contains("visa") || lower.contains("تأشيرة") {
-                docType = "Visa"
-            } else if lower.contains("passport") || lower.contains("جواز") {
-                docType = "Passport"
-            } else {
-                docType = "Flight Ticket"
-            }
+            docType = matchesAnyWord(lower, ["hotel", "resort", "فندق"]) ? "Hotel Booking" : "Travel Document"
         case "BUREAUCRACY":
-            if lower.contains("insurance") || lower.contains("policy") || lower.contains("تأمين") {
-                docType = "Insurance Policy"
-            } else if lower.contains("contract") || lower.contains("lease") || lower.contains("عقد") || lower.contains("إيجار") {
+            if matchesAnyWord(lower, ["contract", "lease", "عقد", "إيجار"]) {
                 docType = "Contract"
-            } else if lower.contains("license") || lower.contains("رخصة") {
-                docType = "License"
-            } else if lower.contains("passport") || lower.contains("جواز") {
-                docType = "Passport"
-            } else if lower.contains("national id") || lower.contains("iqama") || lower.contains("هوية") || lower.contains("إقامة") {
-                docType = "ID Card"
+            } else if matchesAnyWord(lower, ["certificate", "diploma", "شهادة"]) {
+                docType = "Certificate"
             } else {
                 docType = "Official Document"
             }
         case "MEDIA":
-            if lower.contains("recipe") || lower.contains("ingredients") || lower.contains("وصفة") {
+            if matchesAnyWord(lower, ["recipe", "ingredients"]) {
                 docType = "Recipe"
-            } else if lower.contains("book") || lower.contains("author") || lower.contains("كتاب") {
-                docType = "Book Note"
-            } else if lower.contains("movie") || lower.contains("series") || lower.contains("فيلم") {
+            } else if matchesAnyWord(lower, ["movie", "episode", "فيلم", "مسلسل"]) {
                 docType = "Watchlist Item"
             } else {
-                docType = kmpSubmodule?.capitalized ?? "Saved Article"
+                docType = kmpSubmodule?.capitalized ?? "Saved Note"
             }
         default:
             docType = "Document"
@@ -547,13 +583,15 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             }
         }
 
-        // Fallback: any numeric currency match
-        for b in blocks.reversed() {
-            let nsString = b.text as NSString
-            let matches = regex.matches(in: b.text, range: NSRange(location: 0, length: nsString.length))
-            if let first = matches.first {
-                let matchedText = nsString.substring(with: first.range)
-                return (matchedText.trimmingCharacters(in: .whitespacesAndNewlines), b.normalizedRect)
+        // Fallback: require an explicit currency symbol/code so bare ratings or version numbers (e.g., 4.85) never trigger MONEY
+        let strictCurrencyPattern = #"(?:([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE)\s*[0-9]{1,3}(?:[,\.][0-9]{3})*(?:[,\.][0-9]{2})|[0-9]{1,3}(?:[,\.][0-9]{3})*(?:[,\.][0-9]{2})\s*([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE|ر\.س|د\.إ|ج\.م))"#
+        if let strictRegex = try? NSRegularExpression(pattern: strictCurrencyPattern, options: [.caseInsensitive]) {
+            for b in blocks.reversed() {
+                let nsString = b.text as NSString
+                if let first = strictRegex.firstMatch(in: b.text, range: NSRange(location: 0, length: nsString.length)) {
+                    let matchedText = nsString.substring(with: first.range)
+                    return (matchedText.trimmingCharacters(in: .whitespacesAndNewlines), b.normalizedRect)
+                }
             }
         }
 
