@@ -250,6 +250,7 @@ struct AboutView: View {
                 Text("Re-runs Vision OCR, Apple NaturalLanguage entity extraction, barcode detection, and bilingual lens classification on your saved items.")
             }
 
+            #if DEBUG
             Section {
                 Toggle("Demo Mode", isOn: $isDemoMode)
             } header: {
@@ -257,6 +258,7 @@ struct AboutView: View {
             } footer: {
                 Text("Show sample trips, spending, health records, and deliveries inside Life Hubs for previewing.")
             }
+            #endif
             Section("Privacy & Security") {
                 Label("Hardware-Backed On-Device Vault", systemImage: "lock.shield.fill")
                     .foregroundStyle(.primary, .green)
@@ -268,6 +270,7 @@ struct AboutView: View {
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
                 LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—")
             }
+            #if DEBUG
             Section("Diagnostics & Demos") {
                 NavigationLink {
                     HapticsDemoView()
@@ -290,6 +293,7 @@ struct AboutView: View {
                     Label("Bilingual Engine", systemImage: "globe")
                 }
             }
+            #endif
         }
         .navigationTitle("Settings")
         .alert("Export Encrypted Backup", isPresented: $showingExportPassphrase) {

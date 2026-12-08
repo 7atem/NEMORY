@@ -6,6 +6,9 @@ struct iosAppApp: App {
     @StateObject private var lockManager = VaultSecurityLockManager.shared
 
     init() {
+        #if !DEBUG
+        UserDefaults.standard.set(false, forKey: "nemory_demo_mode")
+        #endif
         AppleIntelligenceBridge.shared.register()
         WatchBridge.shared.activate()
     }
