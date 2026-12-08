@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 import PhotosUI
-import CoreLocation
+@preconcurrency import CoreLocation
+import UniformTypeIdentifiers
 import shared
 
 #if canImport(VisionKit)
@@ -222,7 +223,9 @@ struct CaptureSheet: View {
                 case .documentScanner:
                     DocumentScannerPicker { images in
                         activeModal = nil
-                        if let first = images.first {
+                        if images.count > 1 {
+                            importImages(images, source: "CAMERA")
+                        } else if let first = images.first {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                                 activeModal = .review(first, "CAMERA")
                             }
@@ -243,7 +246,9 @@ struct CaptureSheet: View {
                 case .gallery:
                     GalleryPicker { images in
                         activeModal = nil
-                        if let first = images.first {
+                        if images.count > 1 {
+                            importImages(images, source: "GALLERY")
+                        } else if let first = images.first {
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                                 activeModal = .review(first, "GALLERY")
                             }
@@ -397,25 +402,67 @@ struct DocumentScannerPicker: UIViewControllerRepresentable {
 
 // MARK: - One-shot location
 
+@MainActor
 final class LocationFetcher: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var completion: ((CLLocation?) -> Void)?
+    private var retainedSelf: LocationFetcher?
 
     func requestOnce(_ completion: @escaping (CLLocation?) -> Void) {
         self.completion = completion
+        self.retainedSelf = self
         manager.delegate = self
-        manager.requestWhenInUseAuthorization()
-        manager.requestLocation()
+
+        let status = manager.authorizationStatus
+        switch status {
+        case .authorizedWhenInUse, .authorizedAlways:
+            manager.requestLocation()
+        case .notDetermined:
+            manager.requestWhenInUseAuthorization()
+        default:
+            finish(with: nil)
+            return
+        }
+
+        // Fail-safe timeout so the capture sheet never stalls waiting for GPS.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6.0) { [weak self] in
+            self?.finish(with: nil)
+        }
     }
 
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        completion?(locations.first)
+    private func finish(with location: CLLocation?) {
+        guard let cb = completion else { return }
         completion = nil
+        retainedSelf = nil
+        cb(location)
     }
 
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        completion?(nil)
-        completion = nil
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        Task { @MainActor in
+            guard self.completion != nil else { return }
+            switch status {
+            case .authorizedWhenInUse, .authorizedAlways:
+                self.manager.requestLocation()
+            case .denied, .restricted:
+                self.finish(with: nil)
+            default:
+                break
+            }
+        }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        let first = locations.first
+        Task { @MainActor in
+            self.finish(with: first)
+        }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        Task { @MainActor in
+            self.finish(with: nil)
+        }
     }
 }
 
@@ -518,13 +565,23 @@ struct GalleryPicker: UIViewControllerRepresentable {
             let accumulator = SafeImageAccumulator()
 
             for result in results {
-                guard result.itemProvider.canLoadObject(ofClass: UIImage.self) else { continue }
-                group.enter()
-                result.itemProvider.loadObject(ofClass: UIImage.self) { object, _ in
-                    if let image = object as? UIImage {
-                        accumulator.append(image)
+                let provider = result.itemProvider
+                if provider.canLoadObject(ofClass: UIImage.self) {
+                    group.enter()
+                    provider.loadObject(ofClass: UIImage.self) { object, _ in
+                        if let image = object as? UIImage {
+                            accumulator.append(image)
+                        }
+                        group.leave()
                     }
-                    group.leave()
+                } else if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+                    group.enter()
+                    provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                        if let data, let image = UIImage(data: data) {
+                            accumulator.append(image)
+                        }
+                        group.leave()
+                    }
                 }
             }
 

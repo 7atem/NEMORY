@@ -332,51 +332,62 @@ struct CaptureReviewView: View {
         isSaving = true
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
 
-        guard let jpeg = image.jpegData(compressionQuality: 0.9) else {
-            onCancel()
-            return
-        }
-
-        let tempPath = NSTemporaryDirectory() + "nemory-doc-\(UUID().uuidString).jpg"
-        guard FileManager.default.createFile(
-            atPath: tempPath,
-            contents: jpeg,
-            attributes: [.protectionKey: FileProtectionType.complete]
-        ) else {
-            onCancel()
-            return
-        }
-
-        let bridge = IosVaultBridge.shared
+        let img = image
+        let src = sourceName
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanSummary = summary.isEmpty ? nil : summary
+        let cleanNotes = notes.trimmingCharacters(in: .whitespaces)
+        let lens = selectedLens
         let expiryMillis = isExpiryEnabled ? Int64(expiryDate.timeIntervalSince1970 * 1000) : 0
         let metadataJson = analysis?.metadataJson ?? "{}"
         let coordsJson = analysis?.coordinatesJson ?? "{}"
         let rawOcr = analysis?.rawText ?? ""
 
-        bridge.importCapturedDocument(
-            tempPath: tempPath,
-            sourceName: sourceName,
-            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-            summary: summary.isEmpty ? nil : summary,
-            rawOcrText: rawOcr.isEmpty ? nil : rawOcr,
-            parsedMetadataJson: metadataJson,
-            lensTags: [selectedLens],
-            primaryLensId: selectedLens,
-            expiryDateMillis: expiryMillis,
-            evidenceCoordinatesJson: coordsJson
-        ) { itemId in
-            try? FileManager.default.removeItem(atPath: tempPath)
-            DispatchQueue.main.async {
+        Task {
+            let tempPath: String? = await Task.detached(priority: .userInitiated) {
+                guard let jpeg = img.jpegData(compressionQuality: 0.88) else { return nil }
+                let path = NSTemporaryDirectory() + "nemory-doc-\(UUID().uuidString).jpg"
+                guard FileManager.default.createFile(
+                    atPath: path,
+                    contents: jpeg,
+                    attributes: [.protectionKey: FileProtectionType.complete]
+                ) else { return nil }
+                return path
+            }.value
+
+            guard let tempPath else {
                 isSaving = false
-                if let itemId {
-                    if !notes.trimmingCharacters(in: .whitespaces).isEmpty {
-                        bridge.updateItemNotes(id: itemId, notes: notes) {}
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
+                onCancel()
+                return
+            }
+
+            let bridge = IosVaultBridge.shared
+            bridge.importCapturedDocument(
+                tempPath: tempPath,
+                sourceName: src,
+                title: cleanTitle,
+                summary: cleanSummary,
+                rawOcrText: rawOcr.isEmpty ? nil : rawOcr,
+                parsedMetadataJson: metadataJson,
+                lensTags: [lens],
+                primaryLensId: lens,
+                expiryDateMillis: expiryMillis,
+                evidenceCoordinatesJson: coordsJson
+            ) { itemId in
+                try? FileManager.default.removeItem(atPath: tempPath)
+                DispatchQueue.main.async {
+                    isSaving = false
+                    if let itemId {
+                        if !cleanNotes.isEmpty {
+                            bridge.updateItemNotes(id: itemId, notes: cleanNotes) {}
+                        }
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        onSaveCompleted()
+                    } else {
+                        UINotificationFeedbackGenerator().notificationOccurred(.error)
+                        onCancel()
                     }
-                    UINotificationFeedbackGenerator().notificationOccurred(.success)
-                    onSaveCompleted()
-                } else {
-                    UINotificationFeedbackGenerator().notificationOccurred(.error)
-                    onCancel()
                 }
             }
         }
