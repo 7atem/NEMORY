@@ -5537,6 +5537,116 @@
           }
         }
       }
+    },
+    "Vault is healthy & synchronized": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خزينتك سليمة ومتزامنة"
+          }
+        }
+      }
+    },
+    "Upcoming tomorrow: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قادم غداً: %@"
+          }
+        }
+      }
+    },
+    "In %lld days: %@ (%@)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعد %1\\ أيام: %2\\$@ (%3\\$@)"
+          }
+        }
+      }
+    },
+    "Next scheduled: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الموعد القادم: %@"
+          }
+        }
+      }
+    },
+    "Travel & Flights": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السفر والرحلات"
+          }
+        }
+      }
+    },
+    "Lodging & Stay": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفنادق والإقامة"
+          }
+        }
+      }
+    },
+    "Health & Medical": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصحة والطب"
+          }
+        }
+      }
+    },
+    "Automotive": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السيارة"
+          }
+        }
+      }
+    },
+    "Identity & Bureaucracy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الهوية والمعاملات"
+          }
+        }
+      }
+    },
+    "Finance & Insurance": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المالية والتأمين"
+          }
+        }
+      }
+    },
+    "Life Admin Event": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موعد إداري"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

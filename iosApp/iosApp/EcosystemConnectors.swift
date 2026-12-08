@@ -280,19 +280,23 @@ enum EmailConnector {
             }
         }
 
-        // 5. Inferred Lens
+        // 5. Inferred Lens (bilingual EN + AR)
         let lower = text.lowercased()
         let lens: String
-        if lower.contains("flight") || lower.contains("boarding") || lower.contains("airline") || lower.contains("hotel") {
+        if lower.contains("flight") || lower.contains("boarding") || lower.contains("airline") || lower.contains("hotel") ||
+            lower.contains("رحلة") || lower.contains("طيران") || lower.contains("فندق") || lower.contains("حجز") {
             lens = "TRAVEL"
-        } else if lower.contains("prescription") || lower.contains("doctor") || lower.contains("clinic") || lower.contains("pharmacy") {
+        } else if lower.contains("prescription") || lower.contains("doctor") || lower.contains("clinic") || lower.contains("pharmacy") ||
+            lower.contains("وصفة") || lower.contains("طبيب") || lower.contains("عيادة") || lower.contains("صيدلية") || lower.contains("مستشفى") {
             lens = "HEALTH"
-        } else if lower.contains("invoice") || lower.contains("receipt") || lower.contains("payment") || lower.contains("total") || lower.contains("order") {
+        } else if lower.contains("invoice") || lower.contains("receipt") || lower.contains("payment") || lower.contains("total") || lower.contains("order") ||
+            lower.contains("فاتورة") || lower.contains("إيصال") || lower.contains("دفع") || lower.contains("طلب") || lower.contains("تحويل") {
             lens = "MONEY"
-        } else if lower.contains("contract") || lower.contains("agreement") || lower.contains("license") || lower.contains("policy") {
+        } else if lower.contains("contract") || lower.contains("agreement") || lower.contains("license") || lower.contains("policy") ||
+            lower.contains("عقد") || lower.contains("رخصة") || lower.contains("تأمين") || lower.contains("جواز") || lower.contains("هوية") {
             lens = "BUREAUCRACY"
         } else {
-            lens = "MEDIA"
+            lens = "GENERAL"
         }
 
         return EmailIngestionResult(
@@ -392,15 +396,12 @@ final class CalendarConnector: NSObject, ObservableObject {
     }
 
     func requestAccess() async -> Bool {
-        await withCheckedContinuation { continuation in
+        let granted: Bool = await withCheckedContinuation { continuation in
             if #available(iOS 17.0, *) {
                 eventStore.requestFullAccessToEvents { [weak self] granted, error in
                     Task { @MainActor in
                         self?.isAuthorized = granted
                         self?.authorizationStatus = granted ? "Connected" : (error != nil ? "Error" : "Access Denied")
-                        if granted {
-                            _ = await self?.fetchUpcomingEvents()
-                        }
                         continuation.resume(returning: granted)
                     }
                 }
@@ -409,14 +410,12 @@ final class CalendarConnector: NSObject, ObservableObject {
                     Task { @MainActor in
                         self?.isAuthorized = granted
                         self?.authorizationStatus = granted ? "Connected" : (error != nil ? "Error" : "Access Denied")
-                        if granted {
-                            _ = await self?.fetchUpcomingEvents()
-                        }
                         continuation.resume(returning: granted)
                     }
                 }
             }
         }
+        return granted
     }
 
     private var isDemoModeEnabled: Bool {
@@ -429,6 +428,7 @@ final class CalendarConnector: NSObject, ObservableObject {
             return []
         }
 
+        checkAuthorization()
         if !isAuthorized {
             let granted = await requestAccess()
             guard granted else {
@@ -487,20 +487,26 @@ final class CalendarConnector: NSObject, ObservableObject {
 
     private func categorizeEventTitle(_ title: String) -> (String, String) {
         let lower = title.lowercased()
-        if lower.contains("flight") || lower.contains("airline") || lower.contains("airport") || lower.contains("trip") {
-            return ("Travel & Flights", "TRAVEL")
-        } else if lower.contains("hotel") || lower.contains("stay") || lower.contains("airbnb") || lower.contains("booking") {
-            return ("Lodging & Stay", "TRAVEL")
-        } else if lower.contains("doctor") || lower.contains("dentist") || lower.contains("clinic") || lower.contains("prescription") {
-            return ("Health & Medical", "HEALTH")
-        } else if lower.contains("car") || lower.contains("vehicle") || lower.contains("service") || lower.contains("oil") {
-            return ("Automotive", "MONEY")
-        } else if lower.contains("renew") || lower.contains("passport") || lower.contains("visa") || lower.contains("license") {
-            return ("Identity & Bureaucracy", "BUREAUCRACY")
-        } else if lower.contains("tax") || lower.contains("bill") || lower.contains("payment") || lower.contains("insurance") {
-            return ("Finance & Insurance", "MONEY")
+        if lower.contains("flight") || lower.contains("airline") || lower.contains("airport") || lower.contains("trip") ||
+            lower.contains("رحلة") || lower.contains("طيران") || lower.contains("مطار") {
+            return (String(localized: "Travel & Flights"), "TRAVEL")
+        } else if lower.contains("hotel") || lower.contains("stay") || lower.contains("airbnb") || lower.contains("booking") ||
+            lower.contains("فندق") || lower.contains("حجز") {
+            return (String(localized: "Lodging & Stay"), "TRAVEL")
+        } else if lower.contains("doctor") || lower.contains("dentist") || lower.contains("clinic") || lower.contains("prescription") ||
+            lower.contains("طبيب") || lower.contains("دكتور") || lower.contains("عيادة") || lower.contains("مستشفى") {
+            return (String(localized: "Health & Medical"), "HEALTH")
+        } else if lower.contains("car") || lower.contains("vehicle") || lower.contains("service") || lower.contains("oil") ||
+            lower.contains("سيارة") || lower.contains("صيانة") {
+            return (String(localized: "Automotive"), "MONEY")
+        } else if lower.contains("renew") || lower.contains("passport") || lower.contains("visa") || lower.contains("license") ||
+            lower.contains("تجديد") || lower.contains("جواز") || lower.contains("تأشيرة") || lower.contains("رخصة") {
+            return (String(localized: "Identity & Bureaucracy"), "BUREAUCRACY")
+        } else if lower.contains("tax") || lower.contains("bill") || lower.contains("payment") || lower.contains("insurance") ||
+            lower.contains("فاتورة") || lower.contains("دفع") || lower.contains("تأمين") || lower.contains("ضريبة") {
+            return (String(localized: "Finance & Insurance"), "MONEY")
         } else {
-            return ("Life Admin Event", "GENERAL")
+            return (String(localized: "Life Admin Event"), "GENERAL")
         }
     }
 
@@ -557,7 +563,12 @@ final class ClipboardWatcher: ObservableObject {
     }
 
     func checkClipboard() {
-        guard let clip = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+        guard !DecoySessionState.shared.isDecoy else {
+            activeSnippet = nil
+            return
+        }
+        guard UIPasteboard.general.hasStrings,
+              let clip = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
               !clip.isEmpty,
               clip.count >= 4,
               clip != lastIgnoredText else {
@@ -579,7 +590,7 @@ final class ClipboardWatcher: ObservableObject {
             )
         }
         // 2. Pricing / Total Amount
-        else if let match = clip.range(of: #"\b(?:usd|eur|gbp|aed|sar|\$|€|£)\s*[0-9]+(?:[.,][0-9]{2})?\b"#, options: [.regularExpression, .caseInsensitive]) {
+        else if let match = clip.range(of: #"(?:\b(?:usd|eur|gbp|aed|sar|egp)\b|\$|€|£)\s*[0-9]+(?:[.,][0-9]{2})?"#, options: [.regularExpression, .caseInsensitive]) {
             let amount = String(clip[match])
             activeSnippet = ClipboardSnippet(
                 id: UUID().uuidString,
@@ -732,7 +743,7 @@ final class LifePulseEngine: ObservableObject {
     @Published var nextEvent: CalendarConnector.UpcomingLifeEvent?
     @Published var pendingRemindersCount: Int = 0
     @Published var expiringSoonCount: Int = 0
-    @Published var proactiveInsight: String = "Vault is healthy & synchronized"
+    @Published var proactiveInsight: String = String(localized: "Vault is healthy & synchronized")
 
     func refresh(calendarEvents: [CalendarConnector.UpcomingLifeEvent], reminders: [RemindersConnector.ImportedReminder], expiringCount: Int) {
         self.upcomingEventsCount = calendarEvents.count
@@ -743,11 +754,11 @@ final class LifePulseEngine: ObservableObject {
         if let next = calendarEvents.first {
             let days = Calendar.current.dateComponents([.day], from: Date(), to: next.startDate).day ?? 0
             if days <= 1 {
-                self.proactiveInsight = "Upcoming tomorrow: \(next.title)"
+                self.proactiveInsight = String(localized: "Upcoming tomorrow: \(next.title)")
             } else if days <= 7 {
-                self.proactiveInsight = "In \(days) days: \(next.title) (\(next.matchedCategory))"
+                self.proactiveInsight = String(localized: "In \(days) days: \(next.title) (\(next.matchedCategory))")
             } else {
-                self.proactiveInsight = "Next scheduled: \(next.title)"
+                self.proactiveInsight = String(localized: "Next scheduled: \(next.title)")
             }
         } else if expiringCount > 0 {
             self.proactiveInsight = "\(expiringCount) document\(expiringCount == 1 ? "" : "s") expiring soon in your vault"
