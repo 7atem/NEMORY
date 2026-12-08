@@ -44,6 +44,47 @@ struct TripDocItem: Identifiable, Sendable {
     let amount: String?
     let refCode: String?
     let icon: String
+    let airline: String?
+    let flightNumber: String?
+    let originCode: String?
+    let destinationCode: String?
+    let seat: String?
+    let gate: String?
+    let barcodePayload: String?
+
+    init(
+        id: String,
+        title: String,
+        subtitle: String,
+        category: String,
+        date: String?,
+        amount: String?,
+        refCode: String?,
+        icon: String,
+        airline: String? = nil,
+        flightNumber: String? = nil,
+        originCode: String? = nil,
+        destinationCode: String? = nil,
+        seat: String? = nil,
+        gate: String? = nil,
+        barcodePayload: String? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.category = category
+        self.date = date
+        self.amount = amount
+        self.refCode = refCode
+        self.icon = icon
+        self.airline = airline
+        self.flightNumber = flightNumber
+        self.originCode = originCode
+        self.destinationCode = destinationCode
+        self.seat = seat
+        self.gate = gate
+        self.barcodePayload = barcodePayload
+    }
 }
 
 // MARK: - Trip Clustering Engine
@@ -54,177 +95,296 @@ final class TripClusteringEngine: ObservableObject {
 
     @Published var trips: [TripBinder] = []
     @Published var activeTrip: TripBinder?
+    @Published var isLoading: Bool = false
 
-    init() {
-        loadTrips()
+    private let bridge = IosVaultBridge.shared
+
+    private struct TravelItemSnapshot: Sendable {
+        let id: String
+        let title: String
+        let summary: String?
+        let rawOcrText: String?
+        let parsedMetadataJson: String
+        let lensTags: [String]
+        let createdAtMillis: Int64
+        let expiryDateMillis: Int64
     }
 
-    func loadTrips() {
-        let now = Date()
-        let nyDeparture = now.addingTimeInterval(3 * 86400)
-        let nyReturn = now.addingTimeInterval(10 * 86400)
+    func clear() {
+        trips = []
+        activeTrip = nil
+    }
 
-        let nyTrip = TripBinder(
-            id: "trip-ny-2026",
-            destination: "New York, USA",
-            countryCode: "US",
-            title: "New York Business & Travel",
-            dateRangeText: "\(nyDeparture.formatted(date: .abbreviated, time: .omitted)) – \(nyReturn.formatted(date: .abbreviated, time: .omitted))",
-            departureDate: nyDeparture,
-            returnDate: nyReturn,
-            isUpcoming: true,
-            totalSpendFormatted: "$1,280.45",
-            flightItems: [
-                TripDocItem(
-                    id: "flight-1",
-                    title: "Emirates Flight EK 203",
-                    subtitle: "Dubai (DXB) ➔ New York (JFK) • Seat 14A",
-                    category: "Boarding Pass",
-                    date: "05 Nov 2026",
-                    amount: "$840.00",
-                    refCode: "EK-203-JFK",
-                    icon: "airplane.departure"
-                ),
-                TripDocItem(
-                    id: "flight-2",
-                    title: "Emirates Return EK 204",
-                    subtitle: "New York (JFK) ➔ Dubai (DXB) • Seat 12B",
-                    category: "Return E-Ticket",
-                    date: "12 Nov 2026",
-                    amount: nil,
-                    refCode: "EK-204-DXB",
-                    icon: "airplane.arrival"
-                )
-            ],
-            lodgingItems: [
-                TripDocItem(
-                    id: "hotel-1",
-                    title: "The Manhattan Grand Hotel",
-                    subtitle: "140 Park Ave • Check-in: Nov 5, 3:00 PM",
-                    category: "Hotel Booking",
-                    date: "Nov 5 - 12",
-                    amount: "$1,120.00",
-                    refCode: "HTL-94021",
-                    icon: "bed.double.fill"
-                )
-            ],
-            identityItems: [
-                TripDocItem(
-                    id: "doc-pass",
-                    title: "International Passport",
-                    subtitle: "USA Passport • Valid until Nov 2030 (>6 mo)",
-                    category: "Identity",
-                    date: "Nov 2030",
-                    amount: nil,
-                    refCode: "PASSPORT-US",
-                    icon: "person.text.rectangle.fill"
-                ),
-                TripDocItem(
-                    id: "doc-ins",
-                    title: "Allianz Global Travel Insurance",
-                    subtitle: "Worldwide Medical & Evacuation Coverage ($500k)",
-                    category: "Insurance",
-                    date: "Active",
-                    amount: "$65.00",
-                    refCode: "ALZ-89210-TRV",
-                    icon: "shield.checkerboard"
-                )
-            ],
-            expenseItems: [
-                TripDocItem(
-                    id: "exp-1",
-                    title: "Blue Bottle Coffee (Midtown)",
-                    subtitle: "Breakfast & espresso",
-                    category: "Receipt",
-                    date: "Recent",
-                    amount: "$16.75",
-                    refCode: "REC-90421",
-                    icon: "cup.and.saucer.fill"
-                ),
-                TripDocItem(
-                    id: "exp-2",
-                    title: "JFK Airport Taxi Express",
-                    subtitle: "Airport transfer to Manhattan",
-                    category: "Taxi Receipt",
-                    date: "Recent",
-                    amount: "$68.50",
-                    refCode: "NYC-TX-492",
-                    icon: "car.fill"
-                )
-            ],
-            places: [
-                TripPlaceItem(
-                    id: "place-hotel",
-                    name: "The Manhattan Grand Hotel",
-                    category: "Hotel",
-                    address: "140 Park Ave, New York, NY 10017",
-                    latitude: 40.7516,
-                    longitude: -73.9772,
-                    etaMinutes: 5,
+    func loadFromVault() async {
+        guard !DecoySessionState.shared.isDecoy else {
+            clear()
+            return
+        }
+        isLoading = true
+        defer { isLoading = false }
+
+        let relevantSummaries: [(id: String, createdAt: Int64, lensTags: [String])] = await withCheckedContinuation { continuation in
+            final class Once: @unchecked Sendable {
+                private let lock = NSLock()
+                private var done = false
+                func claim() -> Bool {
+                    lock.lock(); defer { lock.unlock() }
+                    if done { return false }
+                    done = true
+                    return true
+                }
+            }
+            let once = Once()
+            bridge.startObservingItems { loaded in
+                if once.claim() {
+                    let filtered = loaded.filter { item in
+                        if item.lensTags.contains("TRAVEL") { return true }
+                        let lower = item.title.lowercased()
+                        return lower.contains("passport") || lower.contains("visa") || lower.contains("جواز") || lower.contains("تأشيرة")
+                    }.map { ($0.id, $0.createdAtMillis, $0.lensTags) }
+                    continuation.resume(returning: filtered)
+                }
+            }
+        }
+
+        guard !relevantSummaries.isEmpty else {
+            clear()
+            return
+        }
+
+        var snapshots: [TravelItemSnapshot] = []
+        for entry in relevantSummaries {
+            let snap: TravelItemSnapshot? = await withCheckedContinuation { continuation in
+                bridge.loadItemDetail(id: entry.id) { detail in
+                    guard let detail else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: TravelItemSnapshot(
+                        id: detail.id,
+                        title: detail.title,
+                        summary: detail.summary,
+                        rawOcrText: detail.rawOcrText,
+                        parsedMetadataJson: detail.parsedMetadataJson,
+                        lensTags: detail.lensTags,
+                        createdAtMillis: entry.createdAt,
+                        expiryDateMillis: detail.expiryDateMillis
+                    ))
+                }
+            }
+            if let snap { snapshots.append(snap) }
+        }
+
+        guard !snapshots.isEmpty else {
+            clear()
+            return
+        }
+
+        var flights: [TripDocItem] = []
+        var lodging: [TripDocItem] = []
+        var identity: [TripDocItem] = []
+        var expenses: [TripDocItem] = []
+        var totalSpend: Double = 0
+        var detectedDestination: String? = nil
+        var earliestDate: Date? = nil
+        var latestDate: Date? = nil
+
+        let dateFmt = DateFormatter()
+        dateFmt.dateStyle = .medium
+
+        for snap in snapshots {
+            let meta = Self.parseMetadata(snap.parsedMetadataJson)
+            let blob = "\(snap.title) \(snap.summary ?? "") \(meta["Document Type"] ?? "") \(snap.rawOcrText?.prefix(400) ?? "")".lowercased()
+            let docType = meta["Document Type"] ?? "Travel Document"
+            let merchant = meta["Merchant / Issuer"] ?? meta["Airline"] ?? meta["Hotel"] ?? ""
+            let amountStr = meta["Total Amount"] ?? meta["Amount"] ?? meta["Price"]
+            if let amountStr, let val = Self.extractNumericAmount(amountStr) {
+                totalSpend += val
+            }
+
+            let itemDate = snap.expiryDateMillis > 0
+                ? Date(timeIntervalSince1970: Double(snap.expiryDateMillis) / 1000.0)
+                : Date(timeIntervalSince1970: Double(snap.createdAtMillis) / 1000.0)
+            if earliestDate == nil || itemDate < earliestDate! { earliestDate = itemDate }
+            if latestDate == nil || itemDate > latestDate! { latestDate = itemDate }
+
+            let dateText = meta["Date"] ?? (snap.expiryDateMillis > 0 ? dateFmt.string(from: itemDate) : nil)
+            let refCode = meta["Booking Reference"] ?? meta["PNR"] ?? meta["Flight Number"] ?? meta["Reference"] ?? meta["Receipt Number"]
+            let barcode = meta["Barcode / QR"]
+
+            let route = meta["Route"] ?? Self.extractRoute(from: "\(snap.title) \(snap.rawOcrText ?? "")")
+            let routeCodes = Self.splitRoute(route)
+            if detectedDestination == nil, let dest = routeCodes.destination {
+                detectedDestination = dest
+            }
+
+            let isFlight = blob.contains("boarding") || blob.contains("flight") || blob.contains("airline") || blob.contains("e-ticket") || blob.contains("eticket") || blob.contains("تذكرة طيران") || blob.contains("رحلة") || meta["Flight Number"] != nil || route != nil
+            let isLodging = blob.contains("hotel") || blob.contains("airbnb") || blob.contains("booking") || blob.contains("resort") || blob.contains("check-in") || blob.contains("فندق")
+            let isIdentity = blob.contains("passport") || blob.contains("visa") || blob.contains("insurance") || blob.contains("جواز") || blob.contains("تأشيرة")
+
+            if isFlight {
+                let flightNo = meta["Flight Number"] ?? Self.extractFlightNumber(from: "\(snap.title) \(snap.rawOcrText ?? "")")
+                let seat = meta["Seat"] ?? Self.extractField(pattern: #"(?i)\bseat\s*[:#]?\s*([0-9]{1,2}[A-K])\b"#, in: snap.rawOcrText ?? "")
+                let gate = meta["Gate"] ?? Self.extractField(pattern: #"(?i)\bgate\s*[:#]?\s*([A-Z]?[0-9]{1,3}[A-Z]?)\b"#, in: snap.rawOcrText ?? "")
+                let subParts = [route, seat.map { "Seat \($0)" }, gate.map { "Gate \($0)" }, merchant.isEmpty ? nil : merchant].compactMap { $0 }
+                flights.append(TripDocItem(
+                    id: snap.id,
+                    title: snap.title,
+                    subtitle: subParts.isEmpty ? (snap.summary ?? docType) : subParts.joined(separator: " • "),
+                    category: docType,
+                    date: dateText,
+                    amount: amountStr,
+                    refCode: refCode ?? flightNo,
+                    icon: "airplane.departure",
+                    airline: merchant.isEmpty ? nil : merchant,
+                    flightNumber: flightNo,
+                    originCode: routeCodes.origin,
+                    destinationCode: routeCodes.destination,
+                    seat: seat,
+                    gate: gate,
+                    barcodePayload: barcode
+                ))
+            } else if isLodging {
+                if detectedDestination == nil { detectedDestination = merchant.isEmpty ? snap.title : merchant }
+                lodging.append(TripDocItem(
+                    id: snap.id,
+                    title: snap.title,
+                    subtitle: snap.summary ?? (merchant.isEmpty ? docType : merchant),
+                    category: docType,
+                    date: dateText,
+                    amount: amountStr,
+                    refCode: refCode,
                     icon: "bed.double.fill",
-                    pinColorHex: "blue",
-                    photoLabel: "Grand Luxury Suite & Skyline Views"
-                ),
-                TripPlaceItem(
-                    id: "place-jfk",
-                    name: "JFK International Terminal 4",
-                    category: "Airport",
-                    address: "Queens, NY 11430",
-                    latitude: 40.6413,
-                    longitude: -73.7781,
-                    etaMinutes: 42,
-                    icon: "airplane",
-                    pinColorHex: "indigo",
-                    photoLabel: "Emirates Airlines Check-in & Lounge"
-                ),
-                TripPlaceItem(
-                    id: "place-park",
-                    name: "Central Park & Bethesda Terrace",
-                    category: "Attraction",
-                    address: "Central Park, New York, NY 10024",
-                    latitude: 40.7829,
-                    longitude: -73.9654,
-                    etaMinutes: 14,
-                    icon: "tree.fill",
-                    pinColorHex: "green",
-                    photoLabel: "Iconic Lake & Walking Promenade"
-                ),
-                TripPlaceItem(
-                    id: "place-met",
-                    name: "The Metropolitan Museum of Art",
-                    category: "Culture",
-                    address: "1000 5th Ave, New York, NY 10028",
-                    latitude: 40.7794,
-                    longitude: -73.9632,
-                    etaMinutes: 18,
-                    icon: "building.columns.fill",
-                    pinColorHex: "purple",
-                    photoLabel: "World-Class Art & Rooftop Terrace"
-                ),
-                TripPlaceItem(
-                    id: "place-times",
-                    name: "Times Square & Broadway",
-                    category: "Entertainment",
-                    address: "Manhattan, NY 10036",
-                    latitude: 40.7580,
-                    longitude: -73.9855,
-                    etaMinutes: 9,
-                    icon: "theatermasks.fill",
-                    pinColorHex: "orange",
-                    photoLabel: "Broadway Theater District & Lights"
-                )
-            ]
+                    airline: nil,
+                    flightNumber: nil,
+                    originCode: nil,
+                    destinationCode: nil,
+                    seat: nil,
+                    gate: nil,
+                    barcodePayload: barcode
+                ))
+            } else if isIdentity {
+                identity.append(TripDocItem(
+                    id: snap.id,
+                    title: snap.title,
+                    subtitle: snap.summary ?? (dateText.map { "Valid until \($0)" } ?? docType),
+                    category: docType,
+                    date: dateText,
+                    amount: amountStr,
+                    refCode: refCode,
+                    icon: blob.contains("insurance") ? "shield.checkerboard" : "person.text.rectangle.fill",
+                    airline: nil,
+                    flightNumber: nil,
+                    originCode: nil,
+                    destinationCode: nil,
+                    seat: nil,
+                    gate: nil,
+                    barcodePayload: barcode
+                ))
+            } else {
+                expenses.append(TripDocItem(
+                    id: snap.id,
+                    title: snap.title,
+                    subtitle: snap.summary ?? (merchant.isEmpty ? docType : merchant),
+                    category: docType,
+                    date: dateText,
+                    amount: amountStr,
+                    refCode: refCode,
+                    icon: "doc.text.fill",
+                    airline: nil,
+                    flightNumber: nil,
+                    originCode: nil,
+                    destinationCode: nil,
+                    seat: nil,
+                    gate: nil,
+                    barcodePayload: barcode
+                ))
+            }
+        }
+
+        let start = earliestDate ?? Date()
+        let end = latestDate ?? start
+        let rangeText = start == end
+            ? start.formatted(date: .abbreviated, time: .omitted)
+            : "\(start.formatted(date: .abbreviated, time: .omitted)) – \(end.formatted(date: .abbreviated, time: .omitted))"
+
+        let spendFmt = NumberFormatter()
+        spendFmt.numberStyle = .currency
+        spendFmt.currencySymbol = "$"
+        let totalSpendStr = totalSpend > 0 ? (spendFmt.string(from: NSNumber(value: totalSpend)) ?? String(format: "$%.2f", totalSpend)) : "—"
+
+        let binder = TripBinder(
+            id: "vault-trip-binder",
+            destination: detectedDestination ?? String(localized: "My Travel Binder"),
+            countryCode: "",
+            title: detectedDestination ?? String(localized: "My Travel Binder"),
+            dateRangeText: rangeText,
+            departureDate: start,
+            returnDate: end,
+            isUpcoming: end >= Date(),
+            totalSpendFormatted: totalSpendStr,
+            flightItems: flights,
+            lodgingItems: lodging,
+            identityItems: identity,
+            expenseItems: expenses,
+            places: []
         )
 
-        self.trips = [nyTrip]
-        self.activeTrip = nyTrip
+        self.trips = [binder]
+        self.activeTrip = binder
+    }
+
+    private nonisolated static func parseMetadata(_ json: String) -> [String: String] {
+        guard let data = json.data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return [:]
+        }
+        var out: [String: String] = [:]
+        for (k, v) in dict { out[k] = String(describing: v) }
+        return out
+    }
+
+    private nonisolated static func extractNumericAmount(_ raw: String) -> Double? {
+        let pattern = #"([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: raw, range: NSRange(raw.startIndex..<raw.endIndex, in: raw)),
+              let range = Range(match.range(at: 1), in: raw) else { return nil }
+        return Double(raw[range].replacingOccurrences(of: ",", with: ""))
+    }
+
+    private nonisolated static func extractRoute(from text: String) -> String? {
+        let pattern = #"\b([A-Z]{3})\s*(?:->|➔|→|to|-)\s*([A-Z]{3})\b"#
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text)),
+              let r1 = Range(match.range(at: 1), in: text),
+              let r2 = Range(match.range(at: 2), in: text) else { return nil }
+        return "\(text[r1]) ➔ \(text[r2])"
+    }
+
+    private nonisolated static func splitRoute(_ route: String?) -> (origin: String?, destination: String?) {
+        guard let route else { return (nil, nil) }
+        let pattern = #"\b([A-Z]{3})\b"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return (nil, nil) }
+        let matches = regex.matches(in: route, range: NSRange(route.startIndex..<route.endIndex, in: route))
+        let codes = matches.compactMap { Range($0.range(at: 1), in: route).map { String(route[$0]) } }
+        return (codes.first, codes.count >= 2 ? codes[1] : nil)
+    }
+
+    private nonisolated static func extractFlightNumber(from text: String) -> String? {
+        extractField(pattern: #"\b([A-Z]{2}\s?[0-9]{2,4})\b"#, in: text)
+    }
+
+    private nonisolated static func extractField(pattern: String, in text: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..<text.endIndex, in: text)),
+              let range = Range(match.range(at: 1), in: text) else { return nil }
+        return String(text[range])
     }
 }
 
 // MARK: - Travel Trip Hub View
 
 struct TravelTripHubView: View {
-    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = TripClusteringEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
     @StateObject private var weather = LiveWeatherService.shared
@@ -236,37 +396,38 @@ struct TravelTripHubView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                if isDemoMode, let trip = engine.activeTrip {
-                    // Hero Trip Card
+                if let trip = engine.activeTrip {
+                    // Hero Trip Card (powered by real vault travel documents)
                     heroTripCard(trip: trip)
 
-                    // Live Destination Weather
-                    liveWeatherCard(trip: trip)
-
-                    // Public Holidays & Long Weekend Radar
-                    upcomingHolidaysCard
-
-                    // Skyscanner Flight Fare Radar
-                    skyscannerDealsSection(trip: trip)
-
                     // Section 1: Flights & Boarding Passes
-                    flightsSection(trip: trip)
+                    if !trip.flightItems.isEmpty {
+                        flightsSection(trip: trip)
+                    }
 
                     // Section 2: Lodging & Accommodation
-                    lodgingSection(trip: trip)
+                    if !trip.lodgingItems.isEmpty {
+                        lodgingSection(trip: trip)
+                    }
 
-                    // Section 3: Apple & Google Maps Places Enrichment
-                    placesAndMapsSection(trip: trip)
+                    // Section 3: Identity, Passports & Visas
+                    if !trip.identityItems.isEmpty {
+                        identitySection(trip: trip)
+                    }
 
-                    // Section 4: Identity & Visas
-                    identitySection(trip: trip)
+                    // Section 4: Other Travel Records
+                    if !trip.expenseItems.isEmpty {
+                        expensesSection(trip: trip)
+                    }
 
-                    // Section 5: Trip Expenses Summary
-                    expensesSection(trip: trip)
-
-                    // Section 6: Offline Travel Checklist
-                    checklistSection
-                } else if !isDemoMode {
+                    // Full tappable vault records list
+                    RealVaultLensView(
+                        lensId: "TRAVEL",
+                        emptyTitle: "No travel documents yet",
+                        emptyMessage: "Save boarding passes, hotel confirmations, or visas to organize your trips offline.",
+                        emptyIcon: "airplane"
+                    )
+                } else {
                     RealVaultLensView(
                         lensId: "TRAVEL",
                         emptyTitle: "No travel documents yet",
@@ -284,15 +445,11 @@ struct TravelTripHubView: View {
         .sheet(item: $selectedFlightItem) { item in
             GatePassModalView(flightItem: item)
         }
-        .onAppear {
-            if isDemoMode, selectedPlace == nil, let first = engine.activeTrip?.places.first {
-                selectedPlace = first
-            }
+        .task {
+            await engine.loadFromVault()
         }
-        .task(id: isDemoMode) {
-            guard isDemoMode else { return }
-            await weather.fetchWeather(latitude: 40.7128, longitude: -74.0060)
-            await holidays.fetchUpcomingHolidays()
+        .refreshable {
+            await engine.loadFromVault()
         }
     }
 
@@ -511,7 +668,7 @@ struct TravelTripHubView: View {
 
                 Spacer()
 
-                Text("Departs in 3 days")
+                Text("\(trip.flightItems.count + trip.lodgingItems.count + trip.identityItems.count + trip.expenseItems.count) Saved")
                     .font(.caption.weight(.bold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
@@ -536,7 +693,7 @@ struct TravelTripHubView: View {
                     Text("DOCUMENTS LINKED")
                         .scaledFont(size: 9, weight: .bold)
                         .foregroundStyle(.white.opacity(0.7))
-                    Text("\(trip.flightItems.count + trip.lodgingItems.count + trip.identityItems.count) Vault Items")
+                    Text("\(trip.flightItems.count + trip.lodgingItems.count + trip.identityItems.count + trip.expenseItems.count) Vault Items")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(.white)
                 }
@@ -553,38 +710,40 @@ struct TravelTripHubView: View {
                 }
             }
 
-            Divider()
-                .overlay(Color.white.opacity(0.2))
+            if let primaryFlight = trip.flightItems.first {
+                Divider()
+                    .overlay(Color.white.opacity(0.2))
 
-            Button {
-                if liveActivities.isFlightActivityActive {
-                    liveActivities.stopFlightLiveActivity()
-                } else {
-                    liveActivities.startFlightLiveActivity(
-                        flightNumber: trip.flightItems.first?.title ?? "EK 203",
-                        origin: "DXB",
-                        destination: "JFK",
-                        gate: "B22",
-                        seat: "14A"
-                    )
+                Button {
+                    if liveActivities.isFlightActivityActive {
+                        liveActivities.stopFlightLiveActivity()
+                    } else {
+                        liveActivities.startFlightLiveActivity(
+                            flightNumber: primaryFlight.flightNumber ?? primaryFlight.title,
+                            origin: primaryFlight.originCode ?? "DEP",
+                            destination: primaryFlight.destinationCode ?? "ARR",
+                            gate: primaryFlight.gate ?? "—",
+                            seat: primaryFlight.seat ?? "—"
+                        )
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: liveActivities.isFlightActivityActive ? "stop.fill" : "platter.2.filled.iphone")
+                            .font(.caption.weight(.bold))
+                        Text(liveActivities.isFlightActivityActive ? LocalizedStringKey("End Dynamic Island Live Activity") : LocalizedStringKey("Stream to Dynamic Island & Lock Screen"))
+                            .font(.caption.weight(.bold))
+                        Spacer()
+                        Image(systemName: liveActivities.isFlightActivityActive ? "checkmark.circle.fill" : "arrow.right.circle.fill")
+                            .font(.caption)
+                            .flipsForRightToLeftLayoutDirection(!liveActivities.isFlightActivityActive)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Color.white.opacity(liveActivities.isFlightActivityActive ? 0.35 : 0.2), in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(.white)
                 }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: liveActivities.isFlightActivityActive ? "stop.fill" : "platter.2.filled.iphone")
-                        .font(.caption.weight(.bold))
-                    Text(liveActivities.isFlightActivityActive ? LocalizedStringKey("End Dynamic Island Live Activity") : LocalizedStringKey("Stream to Dynamic Island & Lock Screen"))
-                        .font(.caption.weight(.bold))
-                    Spacer()
-                    Image(systemName: liveActivities.isFlightActivityActive ? "checkmark.circle.fill" : "arrow.right.circle.fill")
-                        .font(.caption)
-                        .flipsForRightToLeftLayoutDirection(!liveActivities.isFlightActivityActive)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(Color.white.opacity(liveActivities.isFlightActivityActive ? 0.35 : 0.2), in: RoundedRectangle(cornerRadius: 12))
-                .foregroundStyle(.white)
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
         .padding(18)
         .background(
@@ -1062,51 +1221,49 @@ struct GatePassModalView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
 
-                // Boarding Pass Boarding Card
+                // Boarding Pass Boarding Card (from real vault flight item)
                 VStack(spacing: 0) {
                     // Header Stripe
                     HStack {
                         Image(systemName: "airplane")
                             .font(.title3.weight(.bold))
-                        Text("EMIRATES AIRLINES")
+                        Text((flightItem.airline ?? flightItem.title).uppercased())
                             .font(.headline.weight(.heavy))
                             .tracking(1.2)
+                            .lineLimit(1)
                         Spacer()
-                        Text("FLIGHT EK 203")
-                            .font(.subheadline.weight(.bold))
+                        if let flightNo = flightItem.flightNumber ?? flightItem.refCode {
+                            Text(flightNo.uppercased())
+                                .font(.subheadline.weight(.bold))
+                        }
                     }
                     .padding(16)
-                    .background(Color(red: 0.85, green: 0.1, blue: 0.15))
+                    .background(Color.blue)
                     .foregroundStyle(.white)
 
                     // Airport Route
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("DXB")
+                            Text(flightItem.originCode ?? "DEP")
                                 .font(.system(size: 38, weight: .heavy, design: .rounded))
-                            Text("DUBAI INTL")
+                            Text("ORIGIN")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(.secondary)
                         }
 
                         Spacer()
 
-                        VStack(spacing: 4) {
-                            Text("13h 45m")
-                                .scaledFont(size: 10, weight: .bold)
-                                .foregroundStyle(.secondary)
-                            Image(systemName: "arrow.right")
-                                .font(.title3.weight(.bold))
-                                .foregroundStyle(Color.accentColor)
-                                .flipsForRightToLeftLayoutDirection(true)
-                        }
+                        Image(systemName: "arrow.right")
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(Color.accentColor)
+                            .flipsForRightToLeftLayoutDirection(true)
 
                         Spacer()
 
                         VStack(alignment: .trailing, spacing: 2) {
-                            Text("JFK")
+                            Text(flightItem.destinationCode ?? "ARR")
                                 .font(.system(size: 38, weight: .heavy, design: .rounded))
-                            Text("NEW YORK")
+                            Text("DESTINATION")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(.secondary)
                         }
@@ -1115,15 +1272,15 @@ struct GatePassModalView: View {
                     .padding(.vertical, 18)
                     .background(Color(.systemBackground))
 
-                    // Passenger & Seat Specs
+                    // Details & Seat Specs
                     Divider()
 
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("PASSENGER")
+                            Text("REFERENCE")
                                 .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
-                            Text("EL SAYED / HATEM")
+                            Text(flightItem.refCode ?? "—")
                                 .font(.subheadline.weight(.heavy))
                         }
                         Spacer()
@@ -1131,7 +1288,7 @@ struct GatePassModalView: View {
                             Text("GATE")
                                 .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
-                            Text("B22")
+                            Text(flightItem.gate ?? "—")
                                 .font(.title3.weight(.heavy))
                                 .foregroundStyle(Color.accentColor)
                         }
@@ -1140,7 +1297,7 @@ struct GatePassModalView: View {
                             Text("SEAT")
                                 .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
-                            Text("14A")
+                            Text(flightItem.seat ?? "—")
                                 .font(.title3.weight(.heavy))
                                 .foregroundStyle(Color.accentColor)
                         }
@@ -1149,30 +1306,21 @@ struct GatePassModalView: View {
                     .padding(.vertical, 14)
                     .background(Color(.systemBackground))
 
-                    // Date & Boarding Time
+                    // Date & Category
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("DATE")
                                 .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
-                            Text("05 NOV 2026")
+                            Text(flightItem.date ?? "—")
                                 .font(.caption.weight(.bold))
-                        }
-                        Spacer()
-                        VStack(alignment: .center, spacing: 2) {
-                            Text("BOARDING")
-                                .scaledFont(size: 9, weight: .bold)
-                                .foregroundStyle(.secondary)
-                            Text("07:45 AM")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(.red)
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 2) {
-                            Text("CLASS")
+                            Text("DOCUMENT")
                                 .scaledFont(size: 9, weight: .bold)
                                 .foregroundStyle(.secondary)
-                            Text("BUSINESS")
+                            Text(flightItem.category.uppercased())
                                 .font(.caption.weight(.bold))
                         }
                     }
@@ -1180,14 +1328,17 @@ struct GatePassModalView: View {
                     .padding(.vertical, 12)
                     .background(Color(.secondarySystemBackground))
 
-                    // High-Contrast Aztec / PDF417 Scannable Barcode
+                    // High-Contrast Scannable Reference
                     VStack(spacing: 8) {
                         Image(systemName: "barcode.viewfinder")
                             .font(.system(size: 90))
                             .foregroundStyle(.black)
-                        Text("ETKT: 1762849102847 • SEC: 041")
+                        Text(flightItem.barcodePayload ?? flightItem.refCode ?? flightItem.title)
                             .scaledFont(size: 10, weight: .bold, design: .monospaced)
                             .foregroundStyle(.black.opacity(0.8))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 16)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 24)

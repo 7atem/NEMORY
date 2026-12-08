@@ -6917,6 +6917,216 @@
           }
         }
       }
+    },
+    "Tax CSV": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصدير الضرائب CSV"
+          }
+        }
+      }
+    },
+    "Records": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السجلات"
+          }
+        }
+      }
+    },
+    "No amounts detected yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم اكتشاف مبالغ بعد"
+          }
+        }
+      }
+    },
+    "Your saved financial items don't have parsed totals yet. Open any record to edit its amount.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تحتوي عناصر المالية المحفوظة على مبالغ مستخرجة بعد. افتح أي سجل لتعديل المبلغ."
+          }
+        }
+      }
+    },
+    "No expiring warranties or bills": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد ضمانات أو فواتير قريبة الانتهاء"
+          }
+        }
+      }
+    },
+    "Add an expiry or due date to any receipt or policy to track its countdown here.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضف تاريخ انتهاء أو استحقاق لأي إيصال أو وثيقة لمتابعة العد التنازلي هنا."
+          }
+        }
+      }
+    },
+    "Total across %lld recognized vault receipts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإجمالي عبر %lld إيصالات محفوظة في الخزنة"
+          }
+        }
+      }
+    },
+    "%lld Active Categories": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld فئات نشطة"
+          }
+        }
+      }
+    },
+    "My Travel Binder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملف سفري"
+          }
+        }
+      }
+    },
+    "%lld Saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld محفوظ"
+          }
+        }
+      }
+    },
+    "ORIGIN": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المغادرة"
+          }
+        }
+      }
+    },
+    "DESTINATION": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوجهة"
+          }
+        }
+      }
+    },
+    "REFERENCE": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المرجع"
+          }
+        }
+      }
+    },
+    "DOCUMENT": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المستند"
+          }
+        }
+      }
+    },
+    "Saved in Health Vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محفوظ في خزنة الصحة"
+          }
+        }
+      }
+    },
+    "As directed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حسب التعليمات"
+          }
+        }
+      }
+    },
+    "Save prescriptions, lab results, or medical insurance cards privately on-device, or tap + to add a medication.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "احفظ الروشتات والتحاليل وبطاقات التأمين الطبي بخصوصية على جهازك، أو اضغط + لإضافة دواء."
+          }
+        }
+      }
+    },
+    "Online Retailer": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متجر إلكتروني"
+          }
+        }
+      }
+    },
+    "Delivered %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم التوصيل %@"
+          }
+        }
+      }
+    },
+    "Tap Scan Email above to paste an order confirmation or tracking number. Saved deliveries are stored privately in your vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اضغط مسح البريد أعلاه للصق رسالة تأكيد الطلب أو رقم التتبع. تُحفظ الشحنات بخصوصية داخل خزنتك."
+          }
+        }
+      }
+    },
+    "Paste from Clipboard": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لصق من الحافظة"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

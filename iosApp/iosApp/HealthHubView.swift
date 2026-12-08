@@ -189,7 +189,6 @@ struct MedicalSubscriptionItem: Identifiable, Sendable {
 // MARK: - Health Hub View
 
 struct HealthHubView: View {
-    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var health = HealthKitConnector.shared
     @StateObject private var airQuality = LiveAirQualityService.shared
@@ -197,109 +196,43 @@ struct HealthHubView: View {
     @State private var showingAddMedSheet = false
     @State private var showingSyncAlert = false
     @State private var didSyncSuccess = false
+    @State private var prescriptions: [MedicalSubscriptionItem] = []
 
-    @State private var prescriptions: [MedicalSubscriptionItem] = [
-        MedicalSubscriptionItem(
-            id: "med-1",
-            name: "Lipitor (Atorvastatin) 20mg",
-            category: "Prescription",
-            doctorOrPharmacy: "Dr. Sarah Jenkins • Mount Sinai",
-            dosageInstructions: "1 tablet daily at bedtime",
-            nextRefillDate: Date().addingTimeInterval(5 * 86400),
-            daysRemaining: 5,
-            totalCycleDays: 30,
-            pillsLeft: 5,
-            totalPills: 30,
-            rxNumber: "RX-9048210",
-            monthlyCost: "$15.00",
-            autoRefillActive: true,
-            didTakeDoseToday: true
-        ),
-        MedicalSubscriptionItem(
-            id: "med-2",
-            name: "Daily Omega-3 & D3 Pack",
-            category: "Supplement",
-            doctorOrPharmacy: "Amazon Subscribe & Save",
-            dosageInstructions: "2 softgels with morning breakfast",
-            nextRefillDate: Date().addingTimeInterval(12 * 86400),
-            daysRemaining: 12,
-            totalCycleDays: 60,
-            pillsLeft: 24,
-            totalPills: 120,
-            rxNumber: "SUB-89210-AMZ",
-            monthlyCost: "$28.50",
-            autoRefillActive: true,
-            didTakeDoseToday: false
-        ),
-        MedicalSubscriptionItem(
-            id: "med-3",
-            name: "Acuvue Oasys Contact Lenses",
-            category: "Medical Supply",
-            doctorOrPharmacy: "1-800 Contacts Auto-Ship",
-            dosageInstructions: "Replace bi-weekly on Mondays",
-            nextRefillDate: Date().addingTimeInterval(18 * 86400),
-            daysRemaining: 18,
-            totalCycleDays: 90,
-            pillsLeft: 4,
-            totalPills: 24,
-            rxNumber: "OPT-384910",
-            monthlyCost: "$45.00",
-            autoRefillActive: true,
-            didTakeDoseToday: true
-        ),
-        MedicalSubscriptionItem(
-            id: "med-4",
-            name: "Ventolin HFA (Albuterol) Inhaler",
-            category: "Emergency Rx",
-            doctorOrPharmacy: "CVS Pharmacy #4829",
-            dosageInstructions: "2 puffs as needed for bronchospasm",
-            nextRefillDate: Date().addingTimeInterval(45 * 86400),
-            daysRemaining: 45,
-            totalCycleDays: 90,
-            pillsLeft: 80,
-            totalPills: 200,
-            rxNumber: "RX-1940291",
-            monthlyCost: "$22.00",
-            autoRefillActive: false,
-            didTakeDoseToday: false
-        )
-    ]
+    private let bridge = IosVaultBridge.shared
+
+    private struct HealthItemSnapshot: Sendable {
+        let id: String
+        let title: String
+        let summary: String?
+        let rawOcrText: String?
+        let parsedMetadataJson: String
+        let createdAtMillis: Int64
+        let expiryDateMillis: Int64
+    }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                if isDemoMode {
-                    // Apple Health Hero Sync Header
-                    appleHealthSyncHeader
+                // Apple Health Hero Sync Header
+                appleHealthSyncHeader
 
-                    // Apple Health Vitals Metric Grid
+                // Real Apple Health Vitals Metric Grid (when authorized)
+                if health.isAuthorized {
                     vitalsMetricGrid
-
-                    // Live Air Quality & Environmental Radar
-                    liveAirQualityCard
-
-                    // Medical Subscriptions & Refill Countdowns
-                    medicalSubscriptionsSection
-
-                    // FDA Drug Safety & Recall Verification
-                    fdaSafetyVerificationCard
-
-                    // Emergency Medical ID & Insurance Card
-                    emergencyMedicalProfileSection
-                } else {
-                    appleHealthSyncHeader
-
-                    if health.isAuthorized {
-                        vitalsMetricGrid
-                    }
-
-                    RealVaultLensView(
-                        lensId: "HEALTH",
-                        emptyTitle: "No health records yet",
-                        emptyMessage: "Save prescriptions, lab results, or medical insurance cards privately on-device.",
-                        emptyIcon: "heart.text.square"
-                    )
                 }
+
+                // Real Prescriptions & Refill Countdowns from Vault
+                if !prescriptions.isEmpty {
+                    medicalSubscriptionsSection
+                }
+
+                // Real Health Vault Records
+                RealVaultLensView(
+                    lensId: "HEALTH",
+                    emptyTitle: "No health records yet",
+                    emptyMessage: "Save prescriptions, lab results, or medical insurance cards privately on-device, or tap + to add a medication.",
+                    emptyIcon: "heart.text.square"
+                )
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
@@ -308,29 +241,219 @@ struct HealthHubView: View {
         .navigationTitle("Health & Medical Hub")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if isDemoMode {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showingAddMedSheet = true
-                    } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(Color.red)
-                    }
-                    .accessibilityLabel("Add medication")
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingAddMedSheet = true
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(Color.red)
                 }
+                .accessibilityLabel("Add medication")
             }
         }
         .sheet(isPresented: $showingAddMedSheet) {
             AddMedicationSheet { newMed in
-                prescriptions.append(newMed)
+                Task {
+                    await saveMedicationToVault(newMed)
+                    await loadPrescriptionsFromVault()
+                }
             }
         }
-        .task(id: isDemoMode) {
-            guard isDemoMode else { return }
-            await airQuality.fetchAirQuality()
-            await fdaSafety.checkDrugSafety()
+        .task {
+            await loadPrescriptionsFromVault()
+            if health.isAuthorized {
+                await health.fetchLatestVitals()
+            }
         }
+        .refreshable {
+            await loadPrescriptionsFromVault()
+            if health.isAuthorized {
+                await health.fetchLatestVitals()
+            }
+        }
+    }
+
+    private func loadPrescriptionsFromVault() async {
+        guard !DecoySessionState.shared.isDecoy else {
+            prescriptions = []
+            return
+        }
+
+        let healthIds: [(id: String, createdAt: Int64)] = await withCheckedContinuation { continuation in
+            final class Once: @unchecked Sendable {
+                private let lock = NSLock()
+                private var done = false
+                func claim() -> Bool {
+                    lock.lock(); defer { lock.unlock() }
+                    if done { return false }
+                    done = true
+                    return true
+                }
+            }
+            let once = Once()
+            bridge.startObservingItems { loaded in
+                if once.claim() {
+                    let filtered = loaded
+                        .filter { $0.lensTags.contains("HEALTH") }
+                        .map { ($0.id, $0.createdAtMillis) }
+                    continuation.resume(returning: filtered)
+                }
+            }
+        }
+
+        var loadedItems: [MedicalSubscriptionItem] = []
+        let cal = Calendar.current
+        let now = Date()
+        let todayKeyFmt = DateFormatter()
+        todayKeyFmt.dateFormat = "yyyy-MM-dd"
+        let todayStamp = todayKeyFmt.string(from: now)
+
+        for entry in healthIds {
+            let snap: HealthItemSnapshot? = await withCheckedContinuation { continuation in
+                bridge.loadItemDetail(id: entry.id) { detail in
+                    guard let detail else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: HealthItemSnapshot(
+                        id: detail.id,
+                        title: detail.title,
+                        summary: detail.summary,
+                        rawOcrText: detail.rawOcrText,
+                        parsedMetadataJson: detail.parsedMetadataJson,
+                        createdAtMillis: entry.createdAt,
+                        expiryDateMillis: detail.expiryDateMillis
+                    ))
+                }
+            }
+            guard let snap else { continue }
+            let meta = Self.parseMetadata(snap.parsedMetadataJson)
+            let blob = "\(snap.title) \(meta["Document Type"] ?? "") \(meta["Medication"] ?? "") \(snap.summary ?? "")".lowercased()
+            let isRxOrMed = meta["Medication"] != nil
+                || meta["Dosage"] != nil
+                || meta["Rx Number"] != nil
+                || blob.contains("prescription")
+                || blob.contains("medication")
+                || blob.contains("supplement")
+                || blob.contains("pharmacy")
+                || blob.contains("tablet")
+                || blob.contains("capsule")
+                || blob.contains("mg")
+                || blob.contains("روشتة")
+                || blob.contains("دواء")
+                || blob.contains("صيدلية")
+
+            guard isRxOrMed else { continue }
+
+            let refillDate: Date
+            let daysLeft: Int
+            if snap.expiryDateMillis > 0 {
+                refillDate = Date(timeIntervalSince1970: Double(snap.expiryDateMillis) / 1000.0)
+                daysLeft = max(0, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: refillDate)).day ?? 0)
+            } else {
+                refillDate = now.addingTimeInterval(30 * 86400)
+                daysLeft = 30
+            }
+
+            let totalCycle = max(daysLeft, 30)
+            let doctor = meta["Doctor"] ?? meta["Pharmacy"] ?? meta["Merchant / Issuer"] ?? String(localized: "Saved in Health Vault")
+            let dosage = meta["Dosage"] ?? meta["Medication"] ?? snap.summary ?? String(localized: "As directed")
+            let rxNum = meta["Rx Number"] ?? meta["Reference"] ?? String(snap.id.suffix(6)).uppercased()
+            let cost = meta["Total Amount"] ?? meta["Monthly Cost"] ?? "—"
+            let doseKey = "nemory_dose_\(snap.id)_\(todayStamp)"
+
+            loadedItems.append(MedicalSubscriptionItem(
+                id: snap.id,
+                name: snap.title,
+                category: meta["Document Type"] ?? "Prescription",
+                doctorOrPharmacy: doctor,
+                dosageInstructions: dosage,
+                nextRefillDate: refillDate,
+                daysRemaining: daysLeft,
+                totalCycleDays: totalCycle,
+                pillsLeft: daysLeft,
+                totalPills: totalCycle,
+                rxNumber: rxNum,
+                monthlyCost: cost,
+                autoRefillActive: false,
+                didTakeDoseToday: UserDefaults.standard.bool(forKey: doseKey)
+            ))
+        }
+
+        prescriptions = loadedItems.sorted { $0.daysRemaining < $1.daysRemaining }
+    }
+
+    private func saveMedicationToVault(_ med: MedicalSubscriptionItem) async {
+        guard !DecoySessionState.shared.isDecoy else { return }
+
+        let card = DocumentCardRenderer.renderCard(
+            title: med.name,
+            category: med.category,
+            metadata: [
+                ("Doctor / Pharmacy", med.doctorOrPharmacy),
+                ("Dosage", med.dosageInstructions),
+                ("Rx Number", med.rxNumber),
+                ("Refill In", "\(med.daysRemaining) days")
+            ],
+            accentColor: .systemRed
+        )
+        guard let jpeg = card.jpegData(compressionQuality: 0.85) else { return }
+        let tempPath = NSTemporaryDirectory() + "med-\(UUID().uuidString).jpg"
+        guard FileManager.default.createFile(
+            atPath: tempPath,
+            contents: jpeg,
+            attributes: [.protectionKey: FileProtectionType.complete]
+        ) else { return }
+
+        let metaDict: [String: String] = [
+            "Document Type": med.category,
+            "Medication": med.name,
+            "Doctor": med.doctorOrPharmacy,
+            "Dosage": med.dosageInstructions,
+            "Rx Number": med.rxNumber,
+            "Monthly Cost": med.monthlyCost
+        ]
+        let metaData = try? JSONSerialization.data(withJSONObject: metaDict)
+        let metaJson = metaData.flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        let expiryMillis = Int64(med.nextRefillDate.timeIntervalSince1970 * 1000)
+
+        let savedId: String? = await withCheckedContinuation { continuation in
+            bridge.importCapturedDocument(
+                tempPath: tempPath,
+                sourceName: "HEALTH_HUB",
+                title: med.name,
+                summary: "\(med.dosageInstructions) • \(med.doctorOrPharmacy)",
+                rawOcrText: "\(med.name)\n\(med.doctorOrPharmacy)\n\(med.dosageInstructions)\nRx: \(med.rxNumber)",
+                parsedMetadataJson: metaJson,
+                lensTags: ["HEALTH"],
+                primaryLensId: "HEALTH",
+                expiryDateMillis: expiryMillis,
+                evidenceCoordinatesJson: "{}"
+            ) { itemId in
+                try? FileManager.default.removeItem(atPath: tempPath)
+                continuation.resume(returning: itemId)
+            }
+        }
+
+        if let savedId {
+            VaultNotificationScheduler.syncAlerts(
+                itemId: savedId,
+                expiryDate: med.nextRefillDate,
+                alertDate: nil
+            )
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+    }
+
+    private nonisolated static func parseMetadata(_ json: String) -> [String: String] {
+        guard let data = json.data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return [:]
+        }
+        var out: [String: String] = [:]
+        for (k, v) in dict { out[k] = String(describing: v) }
+        return out
     }
 
     // MARK: - Live Air Quality & UV Radar
@@ -755,6 +878,10 @@ struct HealthHubView: View {
                         Button {
                             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                             item.didTakeDoseToday.toggle()
+                            let fmt = DateFormatter()
+                            fmt.dateFormat = "yyyy-MM-dd"
+                            let doseKey = "nemory_dose_\(item.id)_\(fmt.string(from: Date()))"
+                            UserDefaults.standard.set(item.didTakeDoseToday, forKey: doseKey)
                         } label: {
                             Image(systemName: item.didTakeDoseToday ? "checkmark.circle.fill" : "circle")
                                 .font(.title2)

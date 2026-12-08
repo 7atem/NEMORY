@@ -42,147 +42,336 @@ struct TaxDeductibleItem: Identifiable, Sendable {
 final class SpendingAnalyticsEngine: ObservableObject {
     static let shared = SpendingAnalyticsEngine()
 
-    @Published var currentMonthTotal: String = "$1,420.50"
-    @Published var previousMonthTotal: String = "$1,185.20"
-    @Published var monthlyChangePercentage: String = "+19.8%"
+    @Published var isLoading: Bool = false
+    @Published var hasRealData: Bool = false
+    @Published var totalReceiptCount: Int = 0
+    @Published var currentMonthTotal: String = "$0.00"
+    @Published var previousMonthTotal: String = "$0.00"
+    @Published var monthlyChangePercentage: String = "0%"
+    @Published var isChangeNegative: Bool = false
     @Published var categories: [ExpenseCategoryItem] = []
     @Published var warranties: [WarrantyCardItem] = []
     @Published var taxItems: [TaxDeductibleItem] = []
-    @Published var totalTaxDeductible: String = "$1,085.45"
+    @Published var totalTaxDeductible: String = "$0.00"
 
-    init() {
-        loadData()
+    private let bridge = IosVaultBridge.shared
+
+    private struct MoneyItemSnapshot: Sendable {
+        let id: String
+        let title: String
+        let summary: String?
+        let rawOcrText: String?
+        let parsedMetadataJson: String
+        let createdAtMillis: Int64
+        let expiryDateMillis: Int64
     }
 
-    func loadData() {
-        self.categories = [
-            ExpenseCategoryItem(
-                id: "cat-travel",
-                name: "Travel & Flights",
-                totalFormatted: "$520.00",
-                amount: 520.00,
-                percentage: 0.36,
-                icon: "airplane",
-                color: .blue
-            ),
-            ExpenseCategoryItem(
-                id: "cat-groceries",
-                name: "Groceries & Markets",
-                totalFormatted: "$412.30",
-                amount: 412.30,
-                percentage: 0.29,
-                icon: "cart.fill",
-                color: .green
-            ),
-            ExpenseCategoryItem(
-                id: "cat-utilities",
-                name: "Home & Utilities",
-                totalFormatted: "$245.45",
-                amount: 245.45,
-                percentage: 0.17,
-                icon: "bolt.fill",
-                color: .orange
-            ),
-            ExpenseCategoryItem(
-                id: "cat-dining",
-                name: "Dining & Cafes",
-                totalFormatted: "$138.75",
-                amount: 138.75,
-                percentage: 0.10,
-                icon: "cup.and.saucer.fill",
-                color: .purple
-            ),
-            ExpenseCategoryItem(
-                id: "cat-health",
-                name: "Health & Pharmacy",
-                totalFormatted: "$104.00",
-                amount: 104.00,
-                percentage: 0.08,
-                icon: "cross.fill",
-                color: .red
-            )
-        ]
+    func clear() {
+        hasRealData = false
+        totalReceiptCount = 0
+        currentMonthTotal = "$0.00"
+        previousMonthTotal = "$0.00"
+        monthlyChangePercentage = "0%"
+        isChangeNegative = false
+        categories = []
+        warranties = []
+        taxItems = []
+        totalTaxDeductible = "$0.00"
+    }
 
-        self.warranties = [
-            WarrantyCardItem(
-                id: "war-1",
-                title: "Apple MacBook Pro 16\"",
-                issuer: "AppleCare+ Coverage",
-                category: "Electronics",
-                daysRemaining: 214,
-                totalDays: 365,
-                progress: 0.58,
-                expirationFormatted: "28 May 2027",
-                policyNumber: "AC-918204-MBP",
-                isUrgent: false
-            ),
-            WarrantyCardItem(
-                id: "war-2",
-                title: "Nike Fifth Avenue Shoes",
-                issuer: "Store Return Window",
-                category: "30-Day Return Window",
-                daysRemaining: 4,
-                totalDays: 30,
-                progress: 0.13,
-                expirationFormatted: "27 Oct 2026",
-                policyNumber: "RET-49102-NK",
-                isUrgent: true
-            ),
-            WarrantyCardItem(
-                id: "war-3",
-                title: "Sony WH-1000XM5 Headphones",
-                issuer: "Manufacturer Warranty",
-                category: "Hardware Warranty",
-                daysRemaining: 142,
-                totalDays: 365,
-                progress: 0.39,
-                expirationFormatted: "15 Mar 2027",
-                policyNumber: "SNY-849201",
-                isUrgent: false
-            )
-        ]
+    func loadFromVault() async {
+        guard !DecoySessionState.shared.isDecoy else {
+            clear()
+            return
+        }
+        isLoading = true
+        defer { isLoading = false }
 
-        self.taxItems = [
-            TaxDeductibleItem(
-                id: "tax-1",
-                title: "Professional CPA & Tax Consultation",
-                merchant: "Sarah Jenkins, CPA",
-                date: "Oct 2026",
-                amount: "$450.00",
-                category: "Accounting & Legal"
-            ),
-            TaxDeductibleItem(
-                id: "tax-2",
-                title: "Emirates Airline Business Travel",
-                merchant: "Emirates Airlines",
-                date: "Nov 2026",
-                amount: "$520.00",
-                category: "Business Travel"
-            ),
-            TaxDeductibleItem(
-                id: "tax-3",
-                title: "Medical Clinic Checkup Co-Pay",
-                merchant: "Metropolitan Health",
-                date: "Oct 2026",
-                amount: "$115.45",
-                category: "Healthcare Deduction"
-            )
-        ]
+        let moneySummaries: [(id: String, createdAt: Int64)] = await withCheckedContinuation { continuation in
+            final class Once: @unchecked Sendable {
+                private let lock = NSLock()
+                private var done = false
+                func claim() -> Bool {
+                    lock.lock(); defer { lock.unlock() }
+                    if done { return false }
+                    done = true
+                    return true
+                }
+            }
+            let once = Once()
+            bridge.startObservingItems { loaded in
+                if once.claim() {
+                    let filtered = loaded
+                        .filter { $0.lensTags.contains("MONEY") }
+                        .map { ($0.id, $0.createdAtMillis) }
+                    continuation.resume(returning: filtered)
+                }
+            }
+        }
+
+        guard !moneySummaries.isEmpty else {
+            clear()
+            return
+        }
+
+        var snapshots: [MoneyItemSnapshot] = []
+        for entry in moneySummaries {
+            let snap: MoneyItemSnapshot? = await withCheckedContinuation { continuation in
+                bridge.loadItemDetail(id: entry.id) { detail in
+                    guard let detail else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: MoneyItemSnapshot(
+                        id: detail.id,
+                        title: detail.title,
+                        summary: detail.summary,
+                        rawOcrText: detail.rawOcrText,
+                        parsedMetadataJson: detail.parsedMetadataJson,
+                        createdAtMillis: entry.createdAt,
+                        expiryDateMillis: detail.expiryDateMillis
+                    ))
+                }
+            }
+            if let snap { snapshots.append(snap) }
+        }
+
+        guard !snapshots.isEmpty else {
+            clear()
+            return
+        }
+
+        let cal = Calendar.current
+        let now = Date()
+        let currentMonth = cal.component(.month, from: now)
+        let currentYear = cal.component(.year, from: now)
+        let prevMonthDate = cal.date(byAdding: .month, value: -1, to: now) ?? now
+        let prevMonth = cal.component(.month, from: prevMonthDate)
+        let prevYear = cal.component(.year, from: prevMonthDate)
+
+        var currentSum: Double = 0
+        var prevSum: Double = 0
+        var allTimeSum: Double = 0
+        var currencyCounts: [String: Int] = [:]
+        var bucketTotals: [String: Double] = [:]
+        var computedWarranties: [WarrantyCardItem] = []
+        var computedTaxItems: [TaxDeductibleItem] = []
+        var totalTax: Double = 0
+
+        let expiryFormatter = DateFormatter()
+        expiryFormatter.dateStyle = .medium
+        let monthFormatter = DateFormatter()
+        monthFormatter.dateFormat = "MMM yyyy"
+
+        for snap in snapshots {
+            let meta = Self.parseMetadata(snap.parsedMetadataJson)
+            let merchant = meta["Merchant / Issuer"] ?? meta["Merchant"] ?? meta["Vendor"] ?? snap.title
+            let docType = meta["Document Type"] ?? "Receipt"
+            let rawAmount = meta["Total Amount"] ?? meta["Amount"] ?? meta["Total"] ?? meta["Price"] ?? meta["Balance"]
+            let parsedAmount = Self.extractAmountAndCurrency(from: rawAmount ?? snap.summary ?? snap.rawOcrText ?? "")
+
+            let itemDate = Date(timeIntervalSince1970: Double(snap.createdAtMillis) / 1000.0)
+            let itemMonth = cal.component(.month, from: itemDate)
+            let itemYear = cal.component(.year, from: itemDate)
+
+            if let parsed = parsedAmount {
+                currencyCounts[parsed.symbol, default: 0] += 1
+                allTimeSum += parsed.value
+                if itemMonth == currentMonth && itemYear == currentYear {
+                    currentSum += parsed.value
+                } else if itemMonth == prevMonth && itemYear == prevYear {
+                    prevSum += parsed.value
+                }
+
+                let bucket = Self.classifySpendBucket(title: snap.title, merchant: merchant, docType: docType, ocr: snap.rawOcrText ?? "")
+                bucketTotals[bucket, default: 0] += parsed.value
+
+                let formattedAmt = Self.formatCurrency(parsed.value, symbol: parsed.symbol)
+                computedTaxItems.append(TaxDeductibleItem(
+                    id: snap.id,
+                    title: snap.title,
+                    merchant: merchant,
+                    date: meta["Date"] ?? monthFormatter.string(from: itemDate),
+                    amount: formattedAmt,
+                    category: bucket
+                ))
+                totalTax += parsed.value
+            }
+
+            if snap.expiryDateMillis > 0 {
+                let expiryDate = Date(timeIntervalSince1970: Double(snap.expiryDateMillis) / 1000.0)
+                let daysLeft = max(0, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: expiryDate)).day ?? 0)
+                let totalCycle = daysLeft > 90 ? 365 : (daysLeft > 30 ? 90 : 30)
+                let progress = min(1.0, max(0.05, Double(daysLeft) / Double(totalCycle)))
+                let ref = meta["Policy Number"] ?? meta["Receipt Number"] ?? meta["Invoice Number"] ?? meta["Reference"] ?? String(snap.id.suffix(6)).uppercased()
+                computedWarranties.append(WarrantyCardItem(
+                    id: snap.id,
+                    title: snap.title,
+                    issuer: merchant,
+                    category: docType,
+                    daysRemaining: daysLeft,
+                    totalDays: totalCycle,
+                    progress: progress,
+                    expirationFormatted: expiryFormatter.string(from: expiryDate),
+                    policyNumber: ref,
+                    isUrgent: daysLeft <= 14
+                ))
+            }
+        }
+
+        let dominantSymbol = currencyCounts.max(by: { $0.value < $1.value })?.key ?? "$"
+        let displayTotal = currentSum > 0 ? currentSum : allTimeSum
+        self.totalReceiptCount = snapshots.count
+        self.currentMonthTotal = Self.formatCurrency(displayTotal, symbol: dominantSymbol)
+        self.previousMonthTotal = Self.formatCurrency(prevSum, symbol: dominantSymbol)
+
+        if prevSum > 0 {
+            let pct = ((displayTotal - prevSum) / prevSum) * 100.0
+            self.isChangeNegative = pct < 0
+            self.monthlyChangePercentage = String(format: "%@%.1f%%", pct >= 0 ? "+" : "", pct)
+        } else {
+            self.isChangeNegative = false
+            self.monthlyChangePercentage = "\(snapshots.count) saved"
+        }
+
+        let totalForBars = max(bucketTotals.values.reduce(0, +), 1.0)
+        self.categories = bucketTotals
+            .sorted { $0.value > $1.value }
+            .map { (name, value) in
+                let style = Self.bucketStyle(for: name)
+                return ExpenseCategoryItem(
+                    id: "cat-\(name)",
+                    name: name,
+                    totalFormatted: Self.formatCurrency(value, symbol: dominantSymbol),
+                    amount: value,
+                    percentage: min(1.0, value / totalForBars),
+                    icon: style.icon,
+                    color: style.color
+                )
+            }
+
+        self.warranties = computedWarranties.sorted { $0.daysRemaining < $1.daysRemaining }
+        self.taxItems = computedTaxItems
+        self.totalTaxDeductible = Self.formatCurrency(totalTax, symbol: dominantSymbol)
+        self.hasRealData = true
     }
 
     func generateTaxCsvReport() -> String {
         var csv = "Date,Title,Merchant,Category,Amount\n"
         for item in taxItems {
-            csv += "\(item.date),\"\(item.title)\",\"\(item.merchant)\",\(item.category),\(item.amount)\n"
+            let safeTitle = item.title.replacingOccurrences(of: "\"", with: "\"\"")
+            let safeMerchant = item.merchant.replacingOccurrences(of: "\"", with: "\"\"")
+            csv += "\"\(item.date)\",\"\(safeTitle)\",\"\(safeMerchant)\",\"\(item.category)\",\"\(item.amount)\"\n"
         }
         return csv
+    }
+
+    private nonisolated static func parseMetadata(_ json: String) -> [String: String] {
+        guard let data = json.data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return [:]
+        }
+        var result: [String: String] = [:]
+        for (k, v) in dict {
+            result[k] = String(describing: v)
+        }
+        return result
+    }
+
+    private nonisolated static func normalizeDigits(_ text: String) -> String {
+        var out = ""
+        out.reserveCapacity(text.count)
+        for scalar in text.unicodeScalars {
+            if scalar.value >= 0x0660 && scalar.value <= 0x0669 {
+                out.append(Character(UnicodeScalar(scalar.value - 0x0660 + 0x30)!))
+            } else if scalar.value >= 0x06F0 && scalar.value <= 0x06F9 {
+                out.append(Character(UnicodeScalar(scalar.value - 0x06F0 + 0x30)!))
+            } else {
+                out.unicodeScalars.append(scalar)
+            }
+        }
+        return out
+    }
+
+    private nonisolated static func extractAmountAndCurrency(from raw: String) -> (value: Double, symbol: String)? {
+        let normalized = normalizeDigits(raw)
+        let symbol: String
+        if normalized.contains("EGP") || normalized.contains("ج.م") || normalized.contains("جنيه") {
+            symbol = "EGP "
+        } else if normalized.contains("AED") || normalized.contains("د.إ") {
+            symbol = "AED "
+        } else if normalized.contains("SAR") || normalized.contains("ر.س") {
+            symbol = "SAR "
+        } else if normalized.contains("€") || normalized.contains("EUR") {
+            symbol = "€"
+        } else if normalized.contains("£") || normalized.contains("GBP") {
+            symbol = "£"
+        } else {
+            symbol = "$"
+        }
+
+        let pattern = #"(?:[\$€£]|EGP|AED|SAR|USD|EUR|GBP)?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
+        let nsRange = NSRange(normalized.startIndex..<normalized.endIndex, in: normalized)
+        for match in regex.matches(in: normalized, range: nsRange) {
+            if let r = Range(match.range(at: 1), in: normalized) {
+                let cleaned = normalized[r].replacingOccurrences(of: ",", with: "")
+                if let val = Double(cleaned), val > 0, val < 10_000_000 {
+                    return (val, symbol)
+                }
+            }
+        }
+        return nil
+    }
+
+    private nonisolated static func formatCurrency(_ value: Double, symbol: String) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        let numStr = formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
+        return "\(symbol)\(numStr)"
+    }
+
+    private nonisolated static func classifySpendBucket(title: String, merchant: String, docType: String, ocr: String) -> String {
+        let blob = "\(title) \(merchant) \(docType) \(ocr.prefix(300))".lowercased()
+        if blob.contains("flight") || blob.contains("airline") || blob.contains("hotel") || blob.contains("uber") || blob.contains("taxi") || blob.contains("طيران") {
+            return "Travel & Transport"
+        }
+        if blob.contains("grocery") || blob.contains("market") || blob.contains("carrefour") || blob.contains("lulu") || blob.contains("supermarket") || blob.contains("سوبر ماركت") {
+            return "Groceries & Markets"
+        }
+        if blob.contains("electric") || blob.contains("water") || blob.contains("internet") || blob.contains("telecom") || blob.contains("vodafone") || blob.contains("etisalat") || blob.contains("rent") || blob.contains("utility") || blob.contains("فاتورة") {
+            return "Home & Utilities"
+        }
+        if blob.contains("coffee") || blob.contains("cafe") || blob.contains("restaurant") || blob.contains("starbucks") || blob.contains("dining") || blob.contains("مطعم") {
+            return "Dining & Cafes"
+        }
+        if blob.contains("pharmacy") || blob.contains("clinic") || blob.contains("hospital") || blob.contains("medical") || blob.contains("صيدلية") {
+            return "Health & Pharmacy"
+        }
+        if blob.contains("bank") || blob.contains("transfer") || blob.contains("instapay") || blob.contains("statement") || blob.contains("تحويل") || blob.contains("بنك") {
+            return "Banking & Transfers"
+        }
+        return "Shopping & Receipts"
+    }
+
+    private nonisolated static func bucketStyle(for name: String) -> (icon: String, color: Color) {
+        switch name {
+        case "Travel & Transport": return ("airplane", .blue)
+        case "Groceries & Markets": return ("cart.fill", .green)
+        case "Home & Utilities": return ("bolt.fill", .orange)
+        case "Dining & Cafes": return ("cup.and.saucer.fill", .purple)
+        case "Health & Pharmacy": return ("cross.fill", .red)
+        case "Banking & Transfers": return ("building.columns.fill", .teal)
+        default: return ("bag.fill", .indigo)
+        }
     }
 }
 
 // MARK: - Financial Analytics Hub View
 
 struct FinancialAnalyticsHubView: View {
-    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = SpendingAnalyticsEngine.shared
     @StateObject private var currency = LiveCurrencyService.shared
     @StateObject private var assetRates = LiveAssetRatesService.shared
@@ -193,31 +382,51 @@ struct FinancialAnalyticsHubView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                if isDemoMode {
-                    // Hero Spend Summary Card
+                if engine.hasRealData {
+                    // Hero Spend Summary Card (computed from real MONEY vault items)
                     heroSpendCard
 
                     // Tab Switcher
                     Picker("View", selection: $selectedTab) {
                         Text("Breakdown").tag(0)
                         Text("Warranties").tag(1)
-                        Text("Tax").tag(2)
-                        Text("Markets").tag(3)
-                        Text("Cancel").tag(4)
+                        Text("Tax CSV").tag(2)
+                        Text("Records").tag(3)
                     }
                     .pickerStyle(.segmented)
 
                     switch selectedTab {
                     case 0:
-                        categoryBreakdownSection
+                        if engine.categories.isEmpty {
+                            ContentUnavailableView(
+                                "No amounts detected yet",
+                                systemImage: "chart.pie",
+                                description: Text("Your saved financial items don't have parsed totals yet. Open any record to edit its amount.")
+                            )
+                            .padding(.vertical, 24)
+                        } else {
+                            categoryBreakdownSection
+                        }
                     case 1:
-                        warrantiesSection
+                        if engine.warranties.isEmpty {
+                            ContentUnavailableView(
+                                "No expiring warranties or bills",
+                                systemImage: "shield.checkerboard",
+                                description: Text("Add an expiry or due date to any receipt or policy to track its countdown here.")
+                            )
+                            .padding(.vertical, 24)
+                        } else {
+                            warrantiesSection
+                        }
                     case 2:
                         taxExportSection
                     case 3:
-                        liveCurrencySection
-                    case 4:
-                        cancellationSection
+                        RealVaultLensView(
+                            lensId: "MONEY",
+                            emptyTitle: "No receipts or invoices yet",
+                            emptyMessage: "Scan receipts, bills, or warranties to track your spending privately on-device.",
+                            emptyIcon: "chart.pie"
+                        )
                     default:
                         EmptyView()
                     }
@@ -236,10 +445,11 @@ struct FinancialAnalyticsHubView: View {
         }
         .navigationTitle("Finance & Spend Hub")
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: isDemoMode) {
-            guard isDemoMode else { return }
-            await currency.fetchLatestRates()
-            await assetRates.fetchLatestRates()
+        .task {
+            await engine.loadFromVault()
+        }
+        .refreshable {
+            await engine.loadFromVault()
         }
         .sheet(isPresented: $showingCancelModal) {
             cancellationNoticeSheet
@@ -266,14 +476,14 @@ struct FinancialAnalyticsHubView: View {
                 Spacer()
 
                 HStack(spacing: 4) {
-                    Image(systemName: "arrow.up.right")
+                    Image(systemName: engine.isChangeNegative ? "arrow.down.right" : "arrow.up.right")
                         .scaledFont(size: 10, weight: .bold)
                     Text(engine.monthlyChangePercentage)
                         .font(.caption.weight(.bold))
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Color.orange.opacity(0.9), in: Capsule())
+                .background((engine.isChangeNegative ? Color.teal : Color.orange).opacity(0.9), in: Capsule())
                 .foregroundStyle(.white)
             }
 
@@ -281,7 +491,7 @@ struct FinancialAnalyticsHubView: View {
                 Text(engine.currentMonthTotal)
                     .scaledFont(size: 36, weight: .heavy, design: .rounded)
                     .foregroundStyle(.white)
-                Text("Total spent across recognized vault receipts this month")
+                Text("Total across \(engine.totalReceiptCount) recognized vault receipts")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.85))
             }
@@ -296,7 +506,7 @@ struct FinancialAnalyticsHubView: View {
 
                 Spacer()
 
-                Text("5 Active Categories")
+                Text("\(engine.categories.count) Active Categories")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.8))
             }

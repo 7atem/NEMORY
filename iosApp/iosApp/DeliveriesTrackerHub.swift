@@ -43,116 +43,287 @@ final class DeliveriesTrackerEngine: ObservableObject {
 
     @Published var activeDeliveries: [DeliveryItem] = []
     @Published var deliveredPast: [DeliveryItem] = []
+    @Published var isLoading: Bool = false
 
-    init() {
-        loadData()
+    private let bridge = IosVaultBridge.shared
+
+    private struct DeliveryItemSnapshot: Sendable {
+        let id: String
+        let title: String
+        let summary: String?
+        let rawOcrText: String?
+        let parsedMetadataJson: String
+        let createdAtMillis: Int64
+        let expiryDateMillis: Int64
     }
 
-    func loadData() {
+    func clear() {
+        activeDeliveries = []
+        deliveredPast = []
+    }
+
+    func loadFromVault() async {
+        guard !DecoySessionState.shared.isDecoy else {
+            clear()
+            return
+        }
+        isLoading = true
+        defer { isLoading = false }
+
+        let allEntries: [(id: String, createdAt: Int64)] = await withCheckedContinuation { continuation in
+            final class Once: @unchecked Sendable {
+                private let lock = NSLock()
+                private var done = false
+                func claim() -> Bool {
+                    lock.lock(); defer { lock.unlock() }
+                    if done { return false }
+                    done = true
+                    return true
+                }
+            }
+            let once = Once()
+            bridge.startObservingItems { loaded in
+                if once.claim() {
+                    continuation.resume(returning: loaded.map { ($0.id, $0.createdAtMillis) })
+                }
+            }
+        }
+
+        var active: [DeliveryItem] = []
+        var past: [DeliveryItem] = []
         let now = Date()
-        self.activeDeliveries = [
-            DeliveryItem(
-                id: "amz-1",
-                merchant: "Amazon Prime",
-                orderNumber: "114-8920193-4829104",
-                title: "Anker Prime 100W GaN Fast Charger & USB-C Cable",
-                status: .outForDelivery,
-                carrier: "Amazon Logistics",
-                trackingNumber: "TBA309482019482",
-                estimatedDelivery: "Today by 8:00 PM",
-                deliveryDate: now,
-                price: "$64.99",
-                icon: "bolt.fill",
-                merchantColorHex: "orange"
-            ),
-            DeliveryItem(
-                id: "amz-2",
-                merchant: "Amazon Prime",
-                orderNumber: "114-3829104-1940291",
-                title: "Nike Air Zoom Pegasus 40 Running Shoes (Size 10.5)",
-                status: .shipped,
-                carrier: "UPS Next Day Air",
-                trackingNumber: "1Z9999999999999999",
-                estimatedDelivery: "Tomorrow, Oct 24",
-                deliveryDate: now.addingTimeInterval(86400),
-                price: "$129.50",
-                icon: "shoe.2.fill",
-                merchantColorHex: "orange"
-            ),
-            DeliveryItem(
-                id: "apl-1",
-                merchant: "Apple Store",
-                orderNumber: "W904810294",
-                title: "AirPods Pro (2nd Gen) MagSafe Case (USB-C)",
-                status: .ordered,
-                carrier: "FedEx Express",
-                trackingNumber: "782019482019",
-                estimatedDelivery: "In 3 days, Oct 26",
-                deliveryDate: now.addingTimeInterval(3 * 86400),
-                price: "$249.00",
-                icon: "airpodspro",
-                merchantColorHex: "blue"
-            )
-        ]
+        let dateFmt = DateFormatter()
+        dateFmt.dateStyle = .medium
 
-        self.deliveredPast = [
-            DeliveryItem(
-                id: "amz-past-1",
-                merchant: "Amazon Prime",
-                orderNumber: "112-9842103-8472910",
-                title: "Logitech MX Master 3S Wireless Mouse",
-                status: .delivered,
-                carrier: "Amazon Logistics",
-                trackingNumber: "TBA194028104820",
-                estimatedDelivery: "Delivered 2 days ago",
-                deliveryDate: now.addingTimeInterval(-2 * 86400),
-                price: "$99.99",
-                icon: "computermouse.fill",
-                merchantColorHex: "orange"
+        for entry in allEntries {
+            let snap: DeliveryItemSnapshot? = await withCheckedContinuation { continuation in
+                bridge.loadItemDetail(id: entry.id) { detail in
+                    guard let detail else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: DeliveryItemSnapshot(
+                        id: detail.id,
+                        title: detail.title,
+                        summary: detail.summary,
+                        rawOcrText: detail.rawOcrText,
+                        parsedMetadataJson: detail.parsedMetadataJson,
+                        createdAtMillis: entry.createdAt,
+                        expiryDateMillis: detail.expiryDateMillis
+                    ))
+                }
+            }
+            guard let snap else { continue }
+            let meta = Self.parseMetadata(snap.parsedMetadataJson)
+            let blob = "\(snap.title) \(meta["Document Type"] ?? "") \(snap.summary ?? "") \(snap.rawOcrText?.prefix(300) ?? "")".lowercased()
+
+            let isDelivery = meta["Tracking Number"] != nil
+                || meta["Carrier"] != nil
+                || meta["Order Number"] != nil
+                || blob.contains("tracking")
+                || blob.contains("shipment")
+                || blob.contains("out for delivery")
+                || blob.contains("order confirmation")
+                || blob.contains("package")
+                || blob.contains("aramex")
+                || blob.contains("dhl")
+                || blob.contains("fedex")
+                || blob.contains("ups")
+                || blob.contains("شحنة")
+                || blob.contains("تتبع")
+                || blob.contains("توصيل")
+
+            guard isDelivery else { continue }
+
+            let merchant = meta["Merchant / Issuer"] ?? meta["Merchant"] ?? String(localized: "Online Retailer")
+            let orderNumber = meta["Order Number"] ?? meta["Reference"] ?? String(snap.id.suffix(8)).uppercased()
+            let tracking = meta["Tracking Number"] ?? Self.extractTracking(in: snap.rawOcrText ?? "") ?? orderNumber
+            let carrier = meta["Carrier"] ?? Self.inferCarrier(tracking: tracking, blob: blob)
+            let price = meta["Total Amount"] ?? meta["Amount"] ?? meta["Price"] ?? "—"
+            let etaDate = snap.expiryDateMillis > 0
+                ? Date(timeIntervalSince1970: Double(snap.expiryDateMillis) / 1000.0)
+                : Date(timeIntervalSince1970: Double(snap.createdAtMillis) / 1000.0).addingTimeInterval(3 * 86400)
+
+            let rawStatus = (meta["Delivery Status"] ?? "").lowercased()
+            let status: DeliveryStatus
+            if rawStatus.contains("delivered") || blob.contains("delivered") || etaDate < now.addingTimeInterval(-86400) {
+                status = .delivered
+            } else if rawStatus.contains("out for delivery") || blob.contains("out for delivery") {
+                status = .outForDelivery
+            } else if rawStatus.contains("shipped") || blob.contains("shipped") || blob.contains("in transit") {
+                status = .shipped
+            } else {
+                status = .ordered
+            }
+
+            let etaText = status == .delivered
+                ? String(localized: "Delivered \(dateFmt.string(from: etaDate))")
+                : dateFmt.string(from: etaDate)
+
+            let item = DeliveryItem(
+                id: snap.id,
+                merchant: merchant,
+                orderNumber: orderNumber,
+                title: snap.title,
+                status: status,
+                carrier: carrier,
+                trackingNumber: tracking,
+                estimatedDelivery: etaText,
+                deliveryDate: etaDate,
+                price: price,
+                icon: "shippingbox.fill",
+                merchantColorHex: merchant.lowercased().contains("amazon") ? "orange" : "blue"
             )
-        ]
+
+            if status == .delivered {
+                past.append(item)
+            } else {
+                active.append(item)
+            }
+        }
+
+        self.activeDeliveries = active.sorted { $0.deliveryDate < $1.deliveryDate }
+        self.deliveredPast = past.sorted { $0.deliveryDate > $1.deliveryDate }
     }
 
-    func parseEmail(text: String) -> DeliveryItem? {
-        let orderNumber = extractMatch(pattern: #"\b\d{3}-\d{7}-\d{7}\b"#, in: text) ?? "ORD-\(Int.random(in: 100000...999999))"
-        let isAmazon = text.lowercased().contains("amazon") || orderNumber.contains("-")
-        let merchant = isAmazon ? "Amazon Prime" : (text.lowercased().contains("apple") ? "Apple Store" : "Online Retailer")
-        let tracking = extractMatch(pattern: #"\bTBA\d{12}\b"#, in: text)
-            ?? extractMatch(pattern: #"\b1Z[0-9A-Z]{16}\b"#, in: text)
-            ?? extractMatch(pattern: #"\b\d{12}\b"#, in: text)
-            ?? "TRACK-\(Int.random(in: 10000...99999))"
+    func parseAndSaveEmail(text: String) async -> DeliveryItem? {
+        guard !DecoySessionState.shared.isDecoy else { return nil }
+        let normalized = Self.normalizeDigits(text)
+        let lower = normalized.lowercased()
 
-        let carrier = tracking.hasPrefix("TBA") ? "Amazon Logistics" : (tracking.hasPrefix("1Z") ? "UPS" : "FedEx")
-        let price = extractMatch(pattern: #"\$\d+\.\d{2}"#, in: text) ?? "$39.99"
+        let orderNumber = Self.extractMatch(pattern: #"\b\d{3}-\d{7}-\d{7}\b"#, in: normalized)
+            ?? Self.extractMatch(pattern: #"(?i)(?:order|طلب)\s*[#:№]?\s*([A-Z0-9\-]{5,22})"#, in: normalized)
+            ?? "ORD-\(Int.random(in: 100000...999999))"
 
-        // Inferred item title
-        let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        let title = lines.first(where: { $0.count > 10 && !$0.contains("Order") && !$0.contains("http") }) ?? "Scanned Package Order"
+        let merchant: String
+        if lower.contains("amazon") || orderNumber.contains("-") {
+            merchant = "Amazon"
+        } else if lower.contains("noon") || lower.contains("نون") {
+            merchant = "Noon"
+        } else if lower.contains("apple") {
+            merchant = "Apple Store"
+        } else if lower.contains("aliexpress") {
+            merchant = "AliExpress"
+        } else {
+            merchant = String(localized: "Online Retailer")
+        }
 
-        let item = DeliveryItem(
-            id: "scanned-\(UUID().uuidString)",
-            merchant: merchant,
-            orderNumber: orderNumber,
+        let tracking = Self.extractTracking(in: normalized) ?? orderNumber
+        let carrier = Self.inferCarrier(tracking: tracking, blob: lower)
+        let price = Self.extractMatch(pattern: #"(?:[\$€£]|EGP|AED|SAR)\s*\d+(?:,\d{3})*(?:\.\d{2})?"#, in: normalized) ?? "—"
+
+        let lines = normalized
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        let title = lines.first(where: { $0.count > 8 && !$0.lowercased().contains("http") && !$0.lowercased().hasPrefix("order #") })
+            ?? "\(merchant) Order \(orderNumber)"
+
+        let status: DeliveryStatus = lower.contains("delivered") ? .delivered : (lower.contains("out for delivery") ? .outForDelivery : .shipped)
+        let etaDate = Date().addingTimeInterval(2 * 86400)
+
+        let card = DocumentCardRenderer.renderCard(
             title: title,
-            status: .shipped,
-            carrier: carrier,
-            trackingNumber: tracking,
-            estimatedDelivery: "Arriving Soon",
-            deliveryDate: Date().addingTimeInterval(2 * 86400),
-            price: price,
-            icon: "shippingbox.fill",
-            merchantColorHex: isAmazon ? "orange" : "blue"
+            category: "Package Delivery",
+            metadata: [
+                ("Merchant", merchant),
+                ("Carrier", carrier),
+                ("Tracking", tracking),
+                ("Total", price)
+            ],
+            accentColor: .systemOrange
         )
+        if let jpeg = card.jpegData(compressionQuality: 0.85) {
+            let tempPath = NSTemporaryDirectory() + "delivery-\(UUID().uuidString).jpg"
+            if FileManager.default.createFile(
+                atPath: tempPath,
+                contents: jpeg,
+                attributes: [.protectionKey: FileProtectionType.complete]
+            ) {
+                let metaDict: [String: String] = [
+                    "Document Type": "Order Confirmation",
+                    "Merchant / Issuer": merchant,
+                    "Order Number": orderNumber,
+                    "Tracking Number": tracking,
+                    "Carrier": carrier,
+                    "Total Amount": price,
+                    "Delivery Status": status.rawValue
+                ]
+                let metaJson = (try? JSONSerialization.data(withJSONObject: metaDict))
+                    .flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+                let etaMillis = Int64(etaDate.timeIntervalSince1970 * 1000)
 
-        activeDeliveries.insert(item, at: 0)
-        return item
+                let _: String? = await withCheckedContinuation { continuation in
+                    bridge.importCapturedDocument(
+                        tempPath: tempPath,
+                        sourceName: "EMAIL_DELIVERY",
+                        title: title,
+                        summary: "\(merchant) • \(carrier) (\(tracking))",
+                        rawOcrText: normalized,
+                        parsedMetadataJson: metaJson,
+                        lensTags: ["MONEY"],
+                        primaryLensId: "MONEY",
+                        expiryDateMillis: etaMillis,
+                        evidenceCoordinatesJson: "{}"
+                    ) { itemId in
+                        try? FileManager.default.removeItem(atPath: tempPath)
+                        continuation.resume(returning: itemId)
+                    }
+                }
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            }
+        }
+
+        await loadFromVault()
+        return activeDeliveries.first ?? deliveredPast.first
     }
 
-    private func extractMatch(pattern: String, in text: String) -> String? {
+    private nonisolated static func parseMetadata(_ json: String) -> [String: String] {
+        guard let data = json.data(using: .utf8),
+              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return [:]
+        }
+        var out: [String: String] = [:]
+        for (k, v) in dict { out[k] = String(describing: v) }
+        return out
+    }
+
+    private nonisolated static func normalizeDigits(_ text: String) -> String {
+        var out = ""
+        out.reserveCapacity(text.count)
+        for scalar in text.unicodeScalars {
+            if scalar.value >= 0x0660 && scalar.value <= 0x0669 {
+                out.append(Character(UnicodeScalar(scalar.value - 0x0660 + 0x30)!))
+            } else if scalar.value >= 0x06F0 && scalar.value <= 0x06F9 {
+                out.append(Character(UnicodeScalar(scalar.value - 0x06F0 + 0x30)!))
+            } else {
+                out.unicodeScalars.append(scalar)
+            }
+        }
+        return out
+    }
+
+    private nonisolated static func extractTracking(in text: String) -> String? {
+        extractMatch(pattern: #"\bTBA\d{12}\b"#, in: text)
+            ?? extractMatch(pattern: #"\b1Z[0-9A-Z]{16}\b"#, in: text)
+            ?? extractMatch(pattern: #"\b\d{12,22}\b"#, in: text)
+    }
+
+    private nonisolated static func inferCarrier(tracking: String, blob: String) -> String {
+        if tracking.hasPrefix("TBA") || blob.contains("amazon logistics") { return "Amazon Logistics" }
+        if tracking.hasPrefix("1Z") || blob.contains("ups") { return "UPS" }
+        if blob.contains("aramex") { return "Aramex" }
+        if blob.contains("dhl") { return "DHL" }
+        if blob.contains("fedex") { return "FedEx" }
+        return "Courier"
+    }
+
+    private nonisolated static func extractMatch(pattern: String, in text: String) -> String? {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return nil }
         let range = NSRange(text.startIndex..<text.endIndex, in: text)
         if let match = regex.firstMatch(in: text, options: [], range: range) {
-            if let swiftRange = Range(match.range, in: text) {
+            let groupIndex = match.numberOfRanges > 1 && match.range(at: 1).location != NSNotFound ? 1 : 0
+            if let swiftRange = Range(match.range(at: groupIndex), in: text) {
                 return String(text[swiftRange])
             }
         }
@@ -163,7 +334,6 @@ final class DeliveriesTrackerEngine: ObservableObject {
 // MARK: - Deliveries Tracker Hub View
 
 struct DeliveriesTrackerHubView: View {
-    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = DeliveriesTrackerEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
     @State private var showingScanEmailSheet = false
@@ -171,22 +341,26 @@ struct DeliveriesTrackerHubView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                if isDemoMode {
+                if !engine.activeDeliveries.isEmpty || !engine.deliveredPast.isEmpty {
                     // Next Arrival Highlight Hero
                     if let nextArrival = engine.activeDeliveries.first {
                         nextArrivalHero(item: nextArrival)
                     }
 
                     // Active Deliveries List
-                    activeDeliveriesSection
+                    if !engine.activeDeliveries.isEmpty {
+                        activeDeliveriesSection
+                    }
 
                     // Delivered Past Orders
-                    pastDeliveredSection
+                    if !engine.deliveredPast.isEmpty {
+                        pastDeliveredSection
+                    }
                 } else {
                     ContentUnavailableView {
                         Label("No tracked deliveries yet", systemImage: "box.truck")
                     } description: {
-                        Text("Tap Scan Email above to paste an order confirmation or tracking number.")
+                        Text("Tap Scan Email above to paste an order confirmation or tracking number. Saved deliveries are stored privately in your vault.")
                     } actions: {
                         Button {
                             showingScanEmailSheet = true
@@ -205,28 +379,34 @@ struct DeliveriesTrackerHubView: View {
         .navigationTitle("Package Deliveries")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if isDemoMode {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showingScanEmailSheet = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "envelope.badge.shield.half.filled")
-                            Text("Scan Email")
-                                .font(.caption.weight(.bold))
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Color.orange.opacity(0.18), in: Capsule())
-                        .foregroundStyle(Color.orange)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingScanEmailSheet = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "envelope.badge.shield.half.filled")
+                        Text("Scan Email")
+                            .font(.caption.weight(.bold))
                     }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color.orange.opacity(0.18), in: Capsule())
+                    .foregroundStyle(Color.orange)
                 }
             }
         }
         .sheet(isPresented: $showingScanEmailSheet) {
             ScanEmailDeliveriesSheet { emailText in
-                _ = engine.parseEmail(text: emailText)
+                Task {
+                    _ = await engine.parseAndSaveEmail(text: emailText)
+                }
             }
+        }
+        .task {
+            await engine.loadFromVault()
+        }
+        .refreshable {
+            await engine.loadFromVault()
         }
     }
 
@@ -582,11 +762,13 @@ struct ScanEmailDeliveriesSheet: View {
                         }
 
                     Button {
-                        emailText = sampleAmazonEmail
+                        if let clip = UIPasteboard.general.string, !clip.isEmpty {
+                            emailText = clip
+                        }
                     } label: {
                         HStack {
-                            Image(systemName: "sparkles")
-                            Text("Insert Sample Amazon Order Email")
+                            Image(systemName: "doc.on.clipboard")
+                            Text("Paste from Clipboard")
                         }
                         .font(.footnote.weight(.semibold))
                     }
