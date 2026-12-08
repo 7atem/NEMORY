@@ -57,11 +57,17 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             return fallbackResult(for: "Photo")
         }
 
-        return processRecognizedBlocks(
+        var result = processRecognizedBlocks(
             recognizedBlocks,
             barcode: barcodeInfo,
             imageSize: CGSize(width: cgImage.width, height: cgImage.height)
         )
+        if !DecoySessionState.shared.isDecoy &&
+            AppleIntelligenceBridge.shared.isAvailable() &&
+            result.rawText.count >= 20 {
+            result = await refineWithAppleIntelligence(result)
+        }
+        return result
         #else
         return fallbackResult(for: "Document")
         #endif
@@ -843,6 +849,64 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         }
     }
     #endif
+
+    /// When Apple Intelligence (iOS 26+ FoundationModels, e.g. iPhone 16 Pro) is available,
+    /// asks the on-device LLM to refine lens classification, title, and summary using strictly
+    /// grounded OCR text. Fails closed to the deterministic result on any error or invalid JSON.
+    private func refineWithAppleIntelligence(_ base: DocumentAnalysisResult) async -> DocumentAnalysisResult {
+        let excerpt = String(base.rawText.prefix(1200))
+        let prompt = """
+        Classify this personal document from its OCR text. Output ONLY valid JSON with keys: lens, title, summary.
+        Allowed lens values: MONEY, TRAVEL, HEALTH, BUREAUCRACY, MEDIA, GENERAL.
+        - MONEY: receipts, invoices, bank transfers, statements, bills, orders, subscriptions, warranties.
+        - TRAVEL: flights, boarding passes, hotels, visas, itineraries.
+        - HEALTH: prescriptions, lab results, medical reports, clinics, pharmacies.
+        - BUREAUCRACY: passports, national IDs, driver licenses, contracts, leases, insurance policies, certificates, vehicle docs.
+        - MEDIA: articles, books, movies, recipes, podcasts, personal notes.
+        - GENERAL: anything else.
+        Keep title concise (<= 45 chars, no status-bar noise) and summary 1 short factual sentence in the document's language.
+        JSON format: {"lens":"MONEY","title":"...","summary":"..."}
+        OCR:
+        \(excerpt)
+        """
+
+        guard let rawReply = try? await AppleIntelligenceBridge.shared.generate(prompt: prompt, maxTokens: 160, temperature: 0.1) else {
+            return base
+        }
+
+        // Extract JSON object even if wrapped in markdown fences
+        guard let startIdx = rawReply.firstIndex(of: "{"),
+              let endIdx = rawReply.lastIndex(of: "}"),
+              startIdx < endIdx else {
+            return base
+        }
+        let jsonSlice = String(rawReply[startIdx...endIdx])
+        guard let data = jsonSlice.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return base
+        }
+
+        let allowedLenses: Set<String> = ["MONEY", "TRAVEL", "HEALTH", "BUREAUCRACY", "MEDIA", "GENERAL"]
+        let aiLens = (obj["lens"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let validLens = (aiLens != nil && allowedLenses.contains(aiLens!)) ? aiLens! : base.inferredLens
+
+        let aiTitle = (obj["title"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let validTitle = (aiTitle != nil && aiTitle!.count >= 3 && aiTitle!.count <= 60) ? aiTitle! : base.inferredTitle
+
+        let aiSummary = (obj["summary"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let validSummary = (aiSummary != nil && aiSummary!.count >= 6 && aiSummary!.count <= 220) ? aiSummary! : base.inferredSummary
+
+        return DocumentAnalysisResult(
+            rawText: base.rawText,
+            inferredTitle: validTitle,
+            inferredSummary: validSummary,
+            inferredLens: validLens,
+            confidence: max(base.confidence, 0.90),
+            metadata: base.metadata,
+            evidenceCoordinates: base.evidenceCoordinates,
+            detectedExpiryDate: base.detectedExpiryDate
+        )
+    }
 
     private func fallbackResult(for label: String) -> DocumentAnalysisResult {
         let now = Date()
