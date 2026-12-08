@@ -1695,6 +1695,8 @@ struct DayOneHubView: View {
                         photosScanner.resetScanHistory()
                     }
                     .font(.caption2.weight(.semibold))
+                    .frame(minHeight: NemoryLayout.minTouchTarget)
+                    .contentShape(Rectangle())
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.accentColor)
                 }
@@ -1771,8 +1773,9 @@ struct DayOneHubView: View {
                         } label: {
                             Text("Import")
                                 .font(.caption.weight(.bold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .frame(minHeight: NemoryLayout.minTouchTarget)
                                 .background(Color.accentColor, in: Capsule())
                                 .foregroundStyle(.white)
                         }

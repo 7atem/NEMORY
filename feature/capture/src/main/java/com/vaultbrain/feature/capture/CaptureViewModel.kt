@@ -228,11 +228,16 @@ class CaptureViewModel @Inject constructor(
      * Discard the current draft and return to the camera. Any imported media is left behind;
      * the user can clean it up from the vault later if desired.
      */
-    fun discard() {
+    fun discard(onExit: (() -> Unit)? = null) {
+        val currentSource = batchDrafts.getOrNull(batchIndex)?.sourceType
         batchDrafts.clear()
         batchTargetCollectionIds.clear()
         batchIndex = 0
-        _uiState.value = CaptureUiState.Camera
+        if (currentSource != null && currentSource != SourceType.CAMERA && onExit != null) {
+            onExit()
+        } else {
+            _uiState.value = CaptureUiState.Camera
+        }
     }
 
     /**

@@ -182,8 +182,9 @@ struct HomeView: View {
                             } label: {
                                 Text("Save")
                                     .font(.caption.weight(.bold))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .frame(minHeight: NemoryLayout.minTouchTarget)
                                     .background(Color.accentColor, in: Capsule())
                                     .foregroundStyle(.white)
                             }

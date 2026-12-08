@@ -68,4 +68,7 @@
     <string name="brain_chat_try_basic">فلاتر سريعة للتجربة</string>
     <string name="brain_no_results_message">لم أجد تطابقًا موثوقًا في خزنتك. جرّب استخدام عنوان أو تاريخ أو مبلغ أو فئة.</string>
     <string name="brain_search_error_message">حدث خطأ أثناء البحث في خزنتك. يُرجى المحاولة مرة أخرى.</string>
+    <string name="brain_action_open_document">فتح المستند</string>
+    <string name="brain_action_remind_expiry">ذكّرني قبل 30 يومًا</string>
+    <string name="brain_action_add_collection">إضافة إلى مجموعة</string>
 </resources>

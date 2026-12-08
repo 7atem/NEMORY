@@ -17,6 +17,7 @@ struct BrainView: View {
     @State private var isThinking = false
     @State private var showingClearConfirm = false
     @FocusState private var inputFocused: Bool
+    @Environment(\.layoutDirection) private var layoutDirection
 
     // Localized: the chip shows the question and tapping sends the same text to Brain.
     private let suggestions = [
@@ -66,7 +67,7 @@ struct BrainView: View {
                                 .padding(.horizontal, 4)
                                 .accessibilityAddTraits(.isHeader)
 
-                            FlowLayout(spacing: 8) {
+                            FlowLayout(spacing: 8, isRTL: layoutDirection == .rightToLeft) {
                                 ForEach(suggestions, id: \.self) { suggestion in
                                     Button {
                                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -279,9 +280,10 @@ private struct MessageBubble: View {
     }
 }
 
-/// Simple wrapping layout for suggestion chips.
+/// Simple wrapping layout for suggestion chips with RTL support.
 private struct FlowLayout: Layout {
     var spacing: CGFloat = 8
+    var isRTL: Bool = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let result = layout(proposal: proposal, subviews: subviews)
@@ -292,7 +294,9 @@ private struct FlowLayout: Layout {
         let result = layout(proposal: proposal, subviews: subviews)
         let subviewProposal = ProposedViewSize(width: bounds.width, height: nil)
         for (index, position) in result.positions.enumerated() {
-            subviews[index].place(at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y), proposal: subviewProposal)
+            let size = subviews[index].sizeThatFits(subviewProposal)
+            let x = isRTL ? (bounds.maxX - position.x - size.width) : (bounds.minX + position.x)
+            subviews[index].place(at: CGPoint(x: x, y: bounds.minY + position.y), proposal: subviewProposal)
         }
     }
 

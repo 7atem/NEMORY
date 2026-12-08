@@ -68,4 +68,7 @@
     <string name="brain_chat_try_basic">Quick filters to try</string>
     <string name="brain_no_results_message">I couldn\'t find a confident match in your vault. Try using a title, date, amount, or category.</string>
     <string name="brain_search_error_message">Something went wrong while searching your vault. Please try again.</string>
+    <string name="brain_action_open_document">Open document</string>
+    <string name="brain_action_remind_expiry">Remind me 30 days before</string>
+    <string name="brain_action_add_collection">Add to collection</string>
 </resources>

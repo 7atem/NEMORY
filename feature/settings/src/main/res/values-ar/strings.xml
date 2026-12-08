@@ -78,6 +78,12 @@
     <string name="settings_backup_portable_body">تشمل الخزنة المشفرة والوسائط الخاصة. ستحتاج كلمة المرور على كل جهاز ولا يمكن استعادتها إذا فُقدت.</string>
     <string name="settings_backup_export">تصدير نسخة</string>
     <string name="settings_backup_export_ios">تصدير لـ iOS (.nemorybackup)</string>
+    <string name="settings_backup_saved">تم حفظ النسخة الاحتياطية المشفرة</string>
+    <string name="settings_backup_failed">فشل النسخ الاحتياطي</string>
+    <string name="settings_backup_restore_failed">فشلت الاستعادة</string>
+    <string name="settings_backup_restored_reopen">تمت استعادة النسخة الاحتياطية. أغلق Nemory وأعد فتحه الآن.</string>
+    <string name="settings_backup_exported_ios">تم تصدير %1$d عناصر (متوافق مع iOS)</string>
+    <string name="settings_backup_imported_portable">تم استيراد %1$d عناصر من النسخة المحمولة</string>
     <string name="settings_backup_restore">استعادة نسخة</string>
     <string name="settings_backup_passphrase">كلمة مرور النسخة</string>
     <string name="settings_backup_passphrase_help">استخدم 12 حرفًا على الأقل للنسخة الجديدة واحفظ كلمة المرور بأمان.</string>

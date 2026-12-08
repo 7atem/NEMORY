@@ -11,6 +11,7 @@ struct CaptureReviewView: View {
     let onCancel: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var isAnalyzing = true
     @State private var analysis: DocumentAnalysisResult?
     @State private var title: String = ""
@@ -160,7 +161,7 @@ struct CaptureReviewView: View {
                     .foregroundStyle(.secondary)
             }
 
-            FlowLayout(spacing: 8) {
+            FlowLayout(spacing: 8, isRTL: layoutDirection == .rightToLeft) {
                 ForEach(Array(analysis.metadata.sorted(by: { $0.key < $1.key })), id: \.key) { key, val in
                     HStack(spacing: 6) {
                         iconForMetadataKey(key)
@@ -407,9 +408,10 @@ struct CaptureReviewView: View {
     }
 }
 
-/// Simple flow layout helper for flexible evidence chips
+/// Simple flow layout helper for flexible evidence chips with RTL support.
 private struct FlowLayout: Layout {
     var spacing: CGFloat = 8
+    var isRTL: Bool = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
@@ -431,18 +433,19 @@ private struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var currentX: CGFloat = bounds.minX
+        var currentX: CGFloat = 0
         var currentY: CGFloat = bounds.minY
         var lineHeight: CGFloat = 0
 
         for view in subviews {
             let size = view.sizeThatFits(.unspecified)
-            if currentX + size.width > bounds.maxX && currentX > bounds.minX {
-                currentX = bounds.minX
+            if currentX + size.width > bounds.width && currentX > 0 {
+                currentX = 0
                 currentY += lineHeight + spacing
                 lineHeight = 0
             }
-            view.place(at: CGPoint(x: currentX, y: currentY), proposal: ProposedViewSize(size))
+            let x = isRTL ? (bounds.maxX - currentX - size.width) : (bounds.minX + currentX)
+            view.place(at: CGPoint(x: x, y: currentY), proposal: ProposedViewSize(size))
             currentX += size.width + spacing
             lineHeight = max(lineHeight, size.height)
         }

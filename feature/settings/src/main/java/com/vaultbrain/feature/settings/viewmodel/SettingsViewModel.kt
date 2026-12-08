@@ -290,8 +290,8 @@ class SettingsViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 backupInProgress = false,
                 toastMessage = result.fold(
-                    onSuccess = { "Encrypted backup saved" },
-                    onFailure = { it.message ?: "Backup failed" }
+                    onSuccess = { context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_saved) },
+                    onFailure = { it.message ?: context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_failed) }
                 )
             )
         }
@@ -307,8 +307,8 @@ class SettingsViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 backupInProgress = false,
                 toastMessage = result.fold(
-                    onSuccess = { count -> "Exported $count items (iOS compatible)" },
-                    onFailure = { it.message ?: "Backup failed" }
+                    onSuccess = { count -> context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_exported_ios, count) },
+                    onFailure = { it.message ?: context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_failed) }
                 )
             )
         }
@@ -325,8 +325,8 @@ class SettingsViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(
                     backupInProgress = false,
                     toastMessage = result.fold(
-                        onSuccess = { count -> "Imported $count items from portable backup" },
-                        onFailure = { it.message ?: "Restore failed" }
+                        onSuccess = { count -> context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_imported_portable, count) },
+                        onFailure = { it.message ?: context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_restore_failed) }
                     )
                 )
             } else {
@@ -334,8 +334,8 @@ class SettingsViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(
                     backupInProgress = false,
                     toastMessage = result.fold(
-                        onSuccess = { "Backup restored. Close and reopen Nemory now." },
-                        onFailure = { it.message ?: "Restore failed" }
+                        onSuccess = { context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_restored_reopen) },
+                        onFailure = { it.message ?: context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_restore_failed) }
                     )
                 )
             }

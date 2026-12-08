@@ -200,7 +200,7 @@ fun CaptureFlowScreen(
                         viewModel.updateDraft(state.draft.copy(lensTags = tags))
                     },
                     onSave = { viewModel.save(onComplete) },
-                    onDiscard = { viewModel.discard() },
+                    onDiscard = { viewModel.discard(onExit = onComplete) },
                     batchPosition = state.batchPosition,
                     batchTotal = state.batchTotal,
                     onMetadataChange = { key, value -> viewModel.updateMetadata(key, value) },

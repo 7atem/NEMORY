@@ -800,7 +800,15 @@ private fun AssistantBubble(
                                 onSuggestedAction(action)
                             }
                         },
-                        label = { Text(action.label) },
+                        label = {
+                            val localizedLabel = when (action.actionId) {
+                                "OPEN_ITEM" -> stringResource(R.string.brain_action_open_document)
+                                "REMIND_EXPIRY" -> stringResource(R.string.brain_action_remind_expiry)
+                                "ADD_COLLECTION" -> stringResource(R.string.brain_action_add_collection)
+                                else -> action.label
+                            }
+                            Text(localizedLabel)
+                        },
                         leadingIcon = {
                             when (action.actionId) {
                                 "REMIND_EXPIRY" -> Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(16.dp))

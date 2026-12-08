@@ -78,6 +78,12 @@
     <string name="settings_backup_portable_body">Includes the encrypted vault and private media. Your passphrase is required on every device and cannot be recovered.</string>
     <string name="settings_backup_export">Export backup</string>
     <string name="settings_backup_export_ios">Export for iOS (.nemorybackup)</string>
+    <string name="settings_backup_saved">Encrypted backup saved</string>
+    <string name="settings_backup_failed">Backup failed</string>
+    <string name="settings_backup_restore_failed">Restore failed</string>
+    <string name="settings_backup_restored_reopen">Backup restored. Close and reopen Nemory now.</string>
+    <string name="settings_backup_exported_ios">Exported %1$d items (iOS compatible)</string>
+    <string name="settings_backup_imported_portable">Imported %1$d items from portable backup</string>
     <string name="settings_backup_restore">Restore backup</string>
     <string name="settings_backup_passphrase">Backup passphrase</string>
     <string name="settings_backup_passphrase_help">Use at least 12 characters for a new backup. Keep it somewhere safe.</string>
