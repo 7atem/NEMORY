@@ -6407,6 +6407,206 @@
           }
         }
       }
+    },
+    "Importing %lld of %lld…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ استيراد %1 من %2…"
+          }
+        }
+      }
+    },
+    "Saved %lld contacts into your encrypted vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم حفظ %lld جهات اتصال في خزنتك المشفرة."
+          }
+        }
+      }
+    },
+    "Sync upcoming flights, appointments, renewals, and due reminders.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مزامنة الرحلات والمواعيد والتجديدات والتذكيرات القادمة."
+          }
+        }
+      }
+    },
+    "Schedule": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الجدول"
+          }
+        }
+      }
+    },
+    "Contacts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جهات الاتصال"
+          }
+        }
+      }
+    },
+    "Imported %lld documents into your vault!": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم استيراد %lld مستندات إلى خزنتك!"
+          }
+        }
+      }
+    },
+    "Importing…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ الاستيراد…"
+          }
+        }
+      }
+    },
+    "Import All (%lld)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد الكل (%lld)"
+          }
+        }
+      }
+    },
+    "Imported %@!": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم استيراد %@!"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد"
+          }
+        }
+      }
+    },
+    "Calendar & Reminders Sync": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مزامنة التقويم والتذكيرات"
+          }
+        }
+      }
+    },
+    "Pulls real upcoming flights, appointments, renewals, and due reminders from Apple Calendar & Reminders.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجلب الرحلات والمواعيد والتجديدات والتذكيرات القادمة الحقيقية من تقويم وتذكيرات Apple."
+          }
+        }
+      }
+    },
+    "Syncing Schedule…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ مزامنة الجدول…"
+          }
+        }
+      }
+    },
+    "Sync Calendar & Reminders": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مزامنة التقويم والتذكيرات"
+          }
+        }
+      }
+    },
+    "Saved %lld schedule items to your vault!": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم حفظ %lld عناصر من الجدول في خزنتك!"
+          }
+        }
+      }
+    },
+    "No upcoming life-admin events or reminders found.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم العثور على أحداث أو تذكيرات قادمة."
+          }
+        }
+      }
+    },
+    "Found %lld upcoming events and %lld active reminders.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم العثور على %1 أحداث قادمة و %2 تذكيرات نشطة."
+          }
+        }
+      }
+    },
+    "Saved %lld contacts to your vault!": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم حفظ %lld جهات اتصال في خزنتك!"
+          }
+        }
+      }
+    },
+    "Saving…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ الحفظ…"
+          }
+        }
+      }
+    },
+    "Save All to Vault (%lld)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ الكل في الخزنة (%lld)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

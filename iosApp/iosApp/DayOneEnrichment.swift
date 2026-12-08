@@ -69,6 +69,7 @@ final class PhotoLibraryScanner: ObservableObject {
     @Published var isLimitedAccess: Bool = false
     @Published var scannedHistoryCount: Int = 0
     @Published var hasMoreToScan: Bool = false
+    @Published var isIngestingAll: Bool = false
 
     private static let scannedIdsKey = "nemory_scanned_photo_ids"
     private let bridge = IosVaultBridge.shared
@@ -696,9 +697,15 @@ final class PhotoLibraryScanner: ObservableObject {
     }
 
     func ingestAllCandidates() async -> Int {
+        guard !isIngestingAll, !DecoySessionState.shared.isDecoy else { return 0 }
+        isIngestingAll = true
+        defer { isIngestingAll = false }
+
         let snapshot = candidates
+        let total = snapshot.count
         var count = 0
-        for c in snapshot {
+        for (index, c) in snapshot.enumerated() {
+            self.statusMessage = String(localized: "Importing \(index + 1) of \(total)…")
             if await ingestCandidate(c) {
                 count += 1
             }
@@ -1227,6 +1234,7 @@ final class ContactsLifeAdminScanner: ObservableObject {
 
     @Published var contacts: [LifeAdminContact] = []
     @Published var isScanning: Bool = false
+    @Published var isSavingToVault: Bool = false
     @Published var isAuthorized: Bool = false
     @Published var statusMessage: String = "Ready to discover contacts"
 
@@ -1338,6 +1346,64 @@ final class ContactsLifeAdminScanner: ObservableObject {
         }
     }
 
+    func saveAllContactsToVault() async -> Int {
+        guard !DecoySessionState.shared.isDecoy, !isSavingToVault else { return 0 }
+        isSavingToVault = true
+        defer { isSavingToVault = false }
+
+        let bridge = IosVaultBridge.shared
+        let snapshot = contacts
+        var saved = 0
+        for contact in snapshot {
+            var meta: [(String, String)] = [("Role", contact.role)]
+            if let org = contact.organization { meta.append(("Organization", org)) }
+            if let phone = contact.phone { meta.append(("Phone", phone)) }
+            if let email = contact.email { meta.append(("Email", email)) }
+
+            let card = DocumentCardRenderer.renderCard(
+                title: contact.name,
+                category: contact.role,
+                metadata: meta,
+                accentColor: .systemTeal
+            )
+            guard let jpeg = card.jpegData(compressionQuality: 0.85) else { continue }
+            let tempPath = NSTemporaryDirectory() + "contact-\(UUID().uuidString).jpg"
+            guard FileManager.default.createFile(
+                atPath: tempPath,
+                contents: jpeg,
+                attributes: [.protectionKey: FileProtectionType.complete]
+            ) else { continue }
+
+            let metaDict = Dictionary(uniqueKeysWithValues: meta)
+            let metaJsonData = (try? JSONSerialization.data(withJSONObject: metaDict)) ?? Data()
+            let metaJson = String(data: metaJsonData, encoding: .utf8) ?? "{}"
+            let summary = [contact.role, contact.organization, contact.phone, contact.email]
+                .compactMap { $0 }
+                .joined(separator: " • ")
+
+            let ok: Bool = await withCheckedContinuation { continuation in
+                bridge.importCapturedDocument(
+                    tempPath: tempPath,
+                    sourceName: "MANUAL",
+                    title: contact.name,
+                    summary: summary,
+                    rawOcrText: summary,
+                    parsedMetadataJson: metaJson,
+                    lensTags: ["BUREAUCRACY"],
+                    primaryLensId: "BUREAUCRACY",
+                    expiryDateMillis: 0,
+                    evidenceCoordinatesJson: "{}"
+                ) { itemId in
+                    try? FileManager.default.removeItem(atPath: tempPath)
+                    continuation.resume(returning: itemId != nil)
+                }
+            }
+            if ok { saved += 1 }
+        }
+        statusMessage = String(localized: "Saved \(saved) contacts into your encrypted vault.")
+        return saved
+    }
+
     private func demoContacts() -> [LifeAdminContact] {
         return [
             LifeAdminContact(
@@ -1379,24 +1445,34 @@ final class ContactsLifeAdminScanner: ObservableObject {
 // MARK: - 5. Interactive Day-One Hub View
 
 struct DayOneHubView: View {
+    @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var starterPacks = LifeStarterPacksEngine.shared
     @StateObject private var photosScanner = PhotoLibraryScanner.shared
     @StateObject private var filesImporter = BatchFilesImporter.shared
     @StateObject private var contactsScanner = ContactsLifeAdminScanner.shared
+    @StateObject private var calendarConnector = CalendarConnector.shared
+    @StateObject private var remindersConnector = RemindersConnector.shared
 
     @State private var selectedTab: Int = 0
     @State private var showingFilePicker = false
     @State private var feedbackBanner: String? = nil
+    @State private var discoveredReminders: [RemindersConnector.ImportedReminder] = []
+    @State private var isSyncingSchedule = false
+    @State private var isImportingSchedule = false
+    @State private var scheduleStatusMessage: String = String(localized: "Sync upcoming flights, appointments, renewals, and due reminders.")
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
             VStack(spacing: 0) {
-                // Segmented Control Header
+                // Real-data-first Segmented Control Header
                 Picker("Category", selection: $selectedTab) {
-                    Text("Packs").tag(0)
-                    Text("Photos").tag(1)
-                    Text("Files").tag(2)
-                    Text("Directory").tag(3)
+                    Text("Photos").tag(0)
+                    Text("Files").tag(1)
+                    Text("Schedule").tag(2)
+                    Text("Contacts").tag(3)
+                    if isDemoMode {
+                        Text("Packs").tag(4)
+                    }
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
@@ -1421,15 +1497,17 @@ struct DayOneHubView: View {
                     VStack(spacing: 20) {
                         switch selectedTab {
                         case 0:
-                            starterPacksSection
-                        case 1:
                             photoDiscoverySection
-                        case 2:
+                        case 1:
                             batchFilesSection
+                        case 2:
+                            scheduleSyncSection
                         case 3:
                             contactsDirectorySection
+                        case 4 where isDemoMode:
+                            starterPacksSection
                         default:
-                            EmptyView()
+                            photoDiscoverySection
                         }
                     }
                     .padding(.horizontal, 16)
@@ -1635,6 +1713,34 @@ struct DayOneHubView: View {
             }
 
             if !photosScanner.candidates.isEmpty {
+                Button {
+                    Task {
+                        let count = await photosScanner.ingestAllCandidates()
+                        showFeedback(String(localized: "Imported \(count) documents into your vault!"))
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Spacer()
+                        if photosScanner.isIngestingAll {
+                            ProgressView()
+                                .tint(.white)
+                                .scaleEffect(0.85)
+                            Text("Importing…")
+                                .font(.subheadline.weight(.bold))
+                        } else {
+                            Image(systemName: "tray.and.arrow.down.fill")
+                            Text("Import All (\(photosScanner.candidates.count))")
+                                .font(.subheadline.weight(.bold))
+                        }
+                        Spacer()
+                    }
+                    .padding(.vertical, 12)
+                    .background(Color.green, in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                .disabled(photosScanner.isIngestingAll || photosScanner.isScanning)
+
                 ForEach(photosScanner.candidates) { doc in
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
@@ -1660,10 +1766,10 @@ struct DayOneHubView: View {
                         Button {
                             Task {
                                 _ = await photosScanner.ingestCandidate(doc)
-                                showFeedback("Ingested \(doc.title)!")
+                                showFeedback(String(localized: "Imported \(doc.title)!"))
                             }
                         } label: {
-                            Text("Ingest")
+                            Text("Import")
                                 .font(.caption.weight(.bold))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
@@ -1671,28 +1777,11 @@ struct DayOneHubView: View {
                                 .foregroundStyle(.white)
                         }
                         .buttonStyle(.plain)
+                        .disabled(photosScanner.isIngestingAll)
                     }
                     .padding(12)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
                 }
-
-                Button {
-                    Task {
-                        let count = await photosScanner.ingestAllCandidates()
-                        showFeedback("Ingested \(count) candidates into vault!")
-                    }
-                } label: {
-                    HStack {
-                        Spacer()
-                        Text("Ingest All Candidates")
-                            .font(.subheadline.weight(.bold))
-                        Spacer()
-                    }
-                    .padding(.vertical, 12)
-                    .background(Color.green, in: RoundedRectangle(cornerRadius: 14))
-                    .foregroundStyle(.white)
-                }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -1741,6 +1830,226 @@ struct DayOneHubView: View {
         }
     }
 
+    private var scheduleSyncSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Calendar & Reminders Sync")
+                    .font(.headline)
+                Text("Pulls real upcoming flights, appointments, renewals, and due reminders from Apple Calendar & Reminders.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            Button {
+                Task {
+                    await syncScheduleSources()
+                }
+            } label: {
+                HStack {
+                    Image(systemName: "calendar.badge.clock")
+                    Text(isSyncingSchedule ? LocalizedStringKey("Syncing Schedule…") : LocalizedStringKey("Sync Calendar & Reminders"))
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    if isSyncingSchedule {
+                        ProgressView()
+                            .tint(.white)
+                            .scaleEffect(0.85)
+                    }
+                }
+                .padding(14)
+                .background(Color.blue, in: RoundedRectangle(cornerRadius: 14))
+                .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .disabled(isSyncingSchedule)
+
+            Text(scheduleStatusMessage)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            let totalScheduleCount = calendarConnector.upcomingEvents.count + discoveredReminders.count
+            if totalScheduleCount > 0 {
+                Button {
+                    Task {
+                        let count = await importScheduleItemsToVault()
+                        showFeedback(String(localized: "Saved \(count) schedule items to your vault!"))
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Spacer()
+                        if isImportingSchedule {
+                            ProgressView().tint(.white).scaleEffect(0.85)
+                            Text("Importing…").font(.subheadline.weight(.bold))
+                        } else {
+                            Image(systemName: "tray.and.arrow.down.fill")
+                            Text("Import All (\(totalScheduleCount))")
+                                .font(.subheadline.weight(.bold))
+                        }
+                        Spacer()
+                    }
+                    .padding(.vertical, 12)
+                    .background(Color.green, in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                .disabled(isImportingSchedule)
+
+                ForEach(calendarConnector.upcomingEvents) { event in
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(event.matchedCategory.uppercased())
+                                .scaledFont(size: 9, weight: .bold)
+                                .foregroundStyle(.blue)
+                            Text(event.title)
+                                .font(.subheadline.weight(.semibold))
+                            Text(event.startDate.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }
+                    .padding(12)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                }
+
+                ForEach(discoveredReminders) { rem in
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("REMINDER")
+                                .scaledFont(size: 9, weight: .bold)
+                                .foregroundStyle(.orange)
+                            Text(rem.title)
+                                .font(.subheadline.weight(.semibold))
+                            if let due = rem.dueDate {
+                                Text(due.formatted(date: .abbreviated, time: .shortened))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                    }
+                    .padding(12)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                }
+            }
+        }
+    }
+
+    private func syncScheduleSources() async {
+        guard !DecoySessionState.shared.isDecoy else { return }
+        isSyncingSchedule = true
+        defer { isSyncingSchedule = false }
+
+        _ = await calendarConnector.requestAccess()
+        let events = await calendarConnector.fetchUpcomingEvents()
+        _ = await remindersConnector.requestAccess()
+        let reminders = await remindersConnector.fetchLifeAdminReminders()
+        discoveredReminders = reminders.filter { !$0.isCompleted }
+        LifePulseEngine.shared.refresh(calendarEvents: events, reminders: reminders, expiringCount: 0)
+
+        let total = events.count + discoveredReminders.count
+        if total == 0 {
+            scheduleStatusMessage = String(localized: "No upcoming life-admin events or reminders found.")
+        } else {
+            scheduleStatusMessage = String(localized: "Found \(events.count) upcoming events and \(discoveredReminders.count) active reminders.")
+        }
+    }
+
+    private func importScheduleItemsToVault() async -> Int {
+        guard !DecoySessionState.shared.isDecoy, !isImportingSchedule else { return 0 }
+        isImportingSchedule = true
+        defer { isImportingSchedule = false }
+
+        let bridge = IosVaultBridge.shared
+        var saved = 0
+
+        for event in calendarConnector.upcomingEvents {
+            let expiryMs = Int64(event.startDate.timeIntervalSince1970 * 1000)
+            var meta: [(String, String)] = [
+                ("Category", event.matchedCategory),
+                ("Date", event.startDate.formatted(date: .abbreviated, time: .shortened))
+            ]
+            if let loc = event.location, !loc.isEmpty { meta.append(("Location", loc)) }
+
+            let card = DocumentCardRenderer.renderCard(
+                title: event.title,
+                category: event.matchedCategory,
+                metadata: meta,
+                accentColor: .systemBlue
+            )
+            guard let jpeg = card.jpegData(compressionQuality: 0.85) else { continue }
+            let tempPath = NSTemporaryDirectory() + "cal-\(UUID().uuidString).jpg"
+            guard FileManager.default.createFile(
+                atPath: tempPath,
+                contents: jpeg,
+                attributes: [.protectionKey: FileProtectionType.complete]
+            ) else { continue }
+
+            let metaJson = (try? String(data: JSONSerialization.data(withJSONObject: Dictionary(uniqueKeysWithValues: meta)), encoding: .utf8)) ?? "{}"
+            let summary = "\(event.matchedCategory) • \(event.startDate.formatted(date: .abbreviated, time: .shortened))"
+
+            let ok: Bool = await withCheckedContinuation { continuation in
+                bridge.importCapturedDocument(
+                    tempPath: tempPath,
+                    sourceName: "MANUAL",
+                    title: event.title,
+                    summary: summary,
+                    rawOcrText: summary,
+                    parsedMetadataJson: metaJson,
+                    lensTags: [event.suggestedLens],
+                    primaryLensId: event.suggestedLens,
+                    expiryDateMillis: expiryMs,
+                    evidenceCoordinatesJson: "{}"
+                ) { itemId in
+                    try? FileManager.default.removeItem(atPath: tempPath)
+                    continuation.resume(returning: itemId != nil)
+                }
+            }
+            if ok { saved += 1 }
+        }
+
+        for rem in discoveredReminders {
+            let expiryMs = rem.dueDate.map { Int64($0.timeIntervalSince1970 * 1000) } ?? 0
+            let dueStr = rem.dueDate?.formatted(date: .abbreviated, time: .shortened) ?? ""
+            let meta: [(String, String)] = dueStr.isEmpty ? [("Source", "Apple Reminders")] : [("Due", dueStr), ("Source", "Apple Reminders")]
+
+            let card = DocumentCardRenderer.renderCard(
+                title: rem.title,
+                category: "Reminder",
+                metadata: meta,
+                accentColor: .systemOrange
+            )
+            guard let jpeg = card.jpegData(compressionQuality: 0.85) else { continue }
+            let tempPath = NSTemporaryDirectory() + "rem-\(UUID().uuidString).jpg"
+            guard FileManager.default.createFile(
+                atPath: tempPath,
+                contents: jpeg,
+                attributes: [.protectionKey: FileProtectionType.complete]
+            ) else { continue }
+
+            let metaJson = (try? String(data: JSONSerialization.data(withJSONObject: Dictionary(uniqueKeysWithValues: meta)), encoding: .utf8)) ?? "{}"
+            let ok: Bool = await withCheckedContinuation { continuation in
+                bridge.importCapturedDocument(
+                    tempPath: tempPath,
+                    sourceName: "MANUAL",
+                    title: rem.title,
+                    summary: dueStr.isEmpty ? "Apple Reminder" : "Due \(dueStr)",
+                    rawOcrText: rem.title,
+                    parsedMetadataJson: metaJson,
+                    lensTags: ["BUREAUCRACY"],
+                    primaryLensId: "BUREAUCRACY",
+                    expiryDateMillis: expiryMs,
+                    evidenceCoordinatesJson: "{}"
+                ) { itemId in
+                    try? FileManager.default.removeItem(atPath: tempPath)
+                    continuation.resume(returning: itemId != nil)
+                }
+            }
+            if ok { saved += 1 }
+        }
+        return saved
+    }
+
     private var contactsDirectorySection: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
@@ -1777,6 +2086,31 @@ struct DayOneHubView: View {
                 .foregroundStyle(.secondary)
 
             if !contactsScanner.contacts.isEmpty {
+                Button {
+                    Task {
+                        let count = await contactsScanner.saveAllContactsToVault()
+                        showFeedback(String(localized: "Saved \(count) contacts to your vault!"))
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Spacer()
+                        if contactsScanner.isSavingToVault {
+                            ProgressView().tint(.white).scaleEffect(0.85)
+                            Text("Saving…").font(.subheadline.weight(.bold))
+                        } else {
+                            Image(systemName: "tray.and.arrow.down.fill")
+                            Text("Save All to Vault (\(contactsScanner.contacts.count))")
+                                .font(.subheadline.weight(.bold))
+                        }
+                        Spacer()
+                    }
+                    .padding(.vertical, 12)
+                    .background(Color.green, in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                .disabled(contactsScanner.isSavingToVault)
+
                 ForEach(contactsScanner.contacts) { c in
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
