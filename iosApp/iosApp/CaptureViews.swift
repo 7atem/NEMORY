@@ -296,13 +296,30 @@ struct CaptureSheet: View {
                     continue
                 }
 
+                let analysis = await DocumentIntelligenceService.shared.analyze(image: image)
+                let expiryMs = analysis.detectedExpiryDate.map { Int64($0.timeIntervalSince1970 * 1000) } ?? 0
+
                 let itemId: String? = await withCheckedContinuation { continuation in
-                    bridge.importCapturedImage(tempPath: tempPath, sourceName: source) { id in
+                    bridge.importCapturedDocument(
+                        tempPath: tempPath,
+                        sourceName: source,
+                        title: analysis.inferredTitle,
+                        summary: analysis.inferredSummary,
+                        rawOcrText: analysis.rawText,
+                        parsedMetadataJson: analysis.metadataJson,
+                        lensTags: [analysis.inferredLens],
+                        primaryLensId: analysis.inferredLens,
+                        expiryDateMillis: expiryMs,
+                        evidenceCoordinatesJson: analysis.coordinatesJson
+                    ) { id in
                         try? FileManager.default.removeItem(atPath: tempPath)
                         continuation.resume(returning: id)
                     }
                 }
                 if let itemId {
+                    if let expiry = analysis.detectedExpiryDate {
+                        VaultNotificationScheduler.syncAlerts(itemId: itemId, expiryDate: expiry, alertDate: nil)
+                    }
                     importedIds.append(itemId)
                 } else {
                     failures += 1

@@ -917,20 +917,43 @@ final class BatchFilesImporter: ObservableObject {
                     return (text, thumb)
                 }.value
                 if let extracted {
-                    let lens = inferLensFromText(extracted.text.isEmpty ? title : extracted.text)
-                    if await saveImportedFile(title: title, text: extracted.text, thumbnail: extracted.thumb, lens: lens, source: "FILES_PDF") {
+                    let analysis = await DocumentIntelligenceService.shared.analyze(image: extracted.thumb)
+                    let finalTitle = (analysis.inferredTitle.isEmpty || analysis.inferredTitle == "Document" || analysis.inferredTitle == "Photo") ? title : analysis.inferredTitle
+                    let finalText = extracted.text.count >= analysis.rawText.count ? extracted.text : analysis.rawText
+                    let finalLens = analysis.inferredLens.isEmpty ? inferLensFromText(finalText.isEmpty ? title : finalText) : analysis.inferredLens
+                    if await saveImportedFile(
+                        title: finalTitle,
+                        summary: analysis.inferredSummary,
+                        text: finalText,
+                        thumbnail: extracted.thumb,
+                        lens: finalLens,
+                        metadataJson: analysis.metadata.isEmpty ? nil : analysis.metadataJson,
+                        coordinatesJson: analysis.evidenceCoordinates.isEmpty ? "{}" : analysis.coordinatesJson,
+                        expiryDate: analysis.detectedExpiryDate,
+                        source: "FILES_PDF"
+                    ) {
                         successCount += 1
                     }
                 }
             } else if ["jpg", "jpeg", "png", "heic", "webp"].contains(ext) {
-                let extracted: (text: String, image: UIImage)? = await Task.detached(priority: .userInitiated) {
-                    guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { return nil }
-                    let text = PhotoLibraryScanner.performFastOcr(on: image)
-                    return (text, image)
+                let image: UIImage? = await Task.detached(priority: .userInitiated) {
+                    guard let data = try? Data(contentsOf: url) else { return nil }
+                    return UIImage(data: data)
                 }.value
-                if let extracted {
-                    let lens = inferLensFromText(extracted.text.isEmpty ? title : extracted.text)
-                    if await saveImportedFile(title: title, text: extracted.text, thumbnail: extracted.image, lens: lens, source: "FILES_IMAGE") {
+                if let image {
+                    let analysis = await DocumentIntelligenceService.shared.analyze(image: image)
+                    let finalTitle = (analysis.inferredTitle.isEmpty || analysis.inferredTitle == "Document" || analysis.inferredTitle == "Photo") ? title : analysis.inferredTitle
+                    if await saveImportedFile(
+                        title: finalTitle,
+                        summary: analysis.inferredSummary,
+                        text: analysis.rawText,
+                        thumbnail: image,
+                        lens: analysis.inferredLens,
+                        metadataJson: analysis.metadata.isEmpty ? nil : analysis.metadataJson,
+                        coordinatesJson: analysis.evidenceCoordinates.isEmpty ? "{}" : analysis.coordinatesJson,
+                        expiryDate: analysis.detectedExpiryDate,
+                        source: "FILES_IMAGE"
+                    ) {
                         successCount += 1
                     }
                 }
@@ -946,7 +969,17 @@ final class BatchFilesImporter: ObservableObject {
                         metadata: [("Type", ext.uppercased()), ("Characters", "\(text.count)")],
                         accentColor: .systemTeal
                     )
-                    if await saveImportedFile(title: title, text: text, thumbnail: thumb, lens: lens, source: "FILES_TEXT") {
+                    if await saveImportedFile(
+                        title: title,
+                        summary: nil,
+                        text: text,
+                        thumbnail: thumb,
+                        lens: lens,
+                        metadataJson: nil,
+                        coordinatesJson: "{}",
+                        expiryDate: nil,
+                        source: "FILES_TEXT"
+                    ) {
                         successCount += 1
                     }
                 }
@@ -975,39 +1008,65 @@ final class BatchFilesImporter: ObservableObject {
         return "GENERAL"
     }
 
-    private func saveImportedFile(title: String, text: String, thumbnail: UIImage, lens: String, source: String) async -> Bool {
-        guard let jpeg = thumbnail.jpegData(compressionQuality: 0.85) else { return false }
-        let tempPath = NSTemporaryDirectory() + "batch-\(UUID().uuidString).jpg"
-        FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
+    private func saveImportedFile(
+        title: String,
+        summary: String?,
+        text: String,
+        thumbnail: UIImage,
+        lens: String,
+        metadataJson: String?,
+        coordinatesJson: String,
+        expiryDate: Date?,
+        source: String
+    ) async -> Bool {
+        let tempPath: String? = await Task.detached(priority: .utility) {
+            guard let jpeg = thumbnail.jpegData(compressionQuality: 0.85) else { return nil }
+            let path = NSTemporaryDirectory() + "batch-\(UUID().uuidString).jpg"
+            guard FileManager.default.createFile(
+                atPath: path,
+                contents: jpeg,
+                attributes: [.protectionKey: FileProtectionType.complete]
+            ) else { return nil }
+            return path
+        }.value
+        guard let tempPath else { return false }
 
-        let metadataPairs: [(String, String)] = [
-            ("Document Type", "Imported File"),
-            ("File Name", title),
-            ("Date", Date().formatted(date: .abbreviated, time: .shortened)),
-            ("Lens", lens)
-        ]
-        var metaDict: [String: String] = [:]
-        for (k, v) in metadataPairs { metaDict[k] = v }
-        let metaData = (try? JSONSerialization.data(withJSONObject: metaDict, options: [])) ?? Data()
-        let metaJson = String(data: metaData, encoding: .utf8) ?? "{}"
+        let resolvedMetaJson: String
+        if let metadataJson {
+            resolvedMetaJson = metadataJson
+        } else {
+            let metaDict: [String: String] = [
+                "Document Type": "Imported File",
+                "File Name": title,
+                "Date": Date().formatted(date: .abbreviated, time: .shortened),
+                "Lens": lens
+            ]
+            let metaData = (try? JSONSerialization.data(withJSONObject: metaDict, options: [])) ?? Data()
+            resolvedMetaJson = String(data: metaData, encoding: .utf8) ?? "{}"
+        }
+        let expiryMs = expiryDate.map { Int64($0.timeIntervalSince1970 * 1000) } ?? 0
 
-        return await withCheckedContinuation { continuation in
+        let itemId: String? = await withCheckedContinuation { continuation in
             bridge.importCapturedDocument(
                 tempPath: tempPath,
                 sourceName: "MANUAL",
                 title: title,
-                summary: "Batch imported document: \(title)",
+                summary: summary ?? "Imported document: \(title)",
                 rawOcrText: text.isEmpty ? "Imported document \(title)" : text,
-                parsedMetadataJson: metaJson,
+                parsedMetadataJson: resolvedMetaJson,
                 lensTags: [lens],
                 primaryLensId: lens,
-                expiryDateMillis: 0,
-                evidenceCoordinatesJson: "{}"
-            ) { itemId in
+                expiryDateMillis: expiryMs,
+                evidenceCoordinatesJson: coordinatesJson
+            ) { id in
                 try? FileManager.default.removeItem(atPath: tempPath)
-                continuation.resume(returning: itemId != nil)
+                continuation.resume(returning: id)
             }
         }
+        if let itemId, let expiryDate {
+            VaultNotificationScheduler.syncAlerts(itemId: itemId, expiryDate: expiryDate, alertDate: nil)
+        }
+        return itemId != nil
     }
 }
 
