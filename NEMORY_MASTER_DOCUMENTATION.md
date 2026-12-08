@@ -2,6 +2,13 @@
 
 > **Document status:** Authoritative repository documentation
 
+> **2026-12-08 V1.2 follow-up:** Completed Dynamic Brain Milestone 4 (deterministic
+> dismissed-insight deduplication, decoy-guarded `DailyInsightStore`, and source-linked
+> travel-ID & same-day schedule conflict proposals), iOS Demo Mode gating for Life Hubs,
+> passphrase-protected AES-256-GCM `.nemorybackup` export/restore (`VaultBackupManager`),
+> sideload-safe Open-In & `nemory://` URL scheme, privacy-safe iOS `UNUserNotificationCenter`
+> expiry/reminder scheduling (`VaultNotificationScheduler`), and Vault `Pinned` filtering.
+>
 > **2026-12-07 hardening, UI/UX & iOS CI follow-up:** Completed cross-platform
 > hardening across Android, KMP `shared`, and iOS (`iosApp`) — including decoy/stealth/backup
 > fail-closed guards, native `llama_bridge.cpp` UAF fix, `AtomicInteger` interactive preemption,

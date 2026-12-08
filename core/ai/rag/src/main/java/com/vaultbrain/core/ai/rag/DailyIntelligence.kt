@@ -29,7 +29,7 @@ class DailyIntelligence @Inject constructor(
         reminders: List<com.vaultbrain.shared.model.VaultReminder>
     ): List<DailyInsight> {
         if (DecoySessionState.isDecoy.value) return emptyList()
-        if (store == null) return selectFresh(items, events, reminders)
+        if (store == null) return selectFresh(items, events, reminders).take(3)
         val revision = DailyInsightStore.digest(buildString {
             items.sortedBy { it.id }.forEach {
                 append(it.id).append('|').append(it.updatedAt).append('|')
@@ -51,9 +51,9 @@ class DailyIntelligence @Inject constructor(
         if (DecoySessionState.isDecoy.value) return emptyList()
         if (model.isAvailable()) {
             store.save(revision, result)
-            return if (DecoySessionState.isDecoy.value) emptyList() else store.cached(revision) ?: store.filterDismissed(result)
+            return if (DecoySessionState.isDecoy.value) emptyList() else (store.cached(revision) ?: store.filterDismissed(result)).take(3)
         }
-        return store.filterDismissed(result)
+        return store.filterDismissed(result).take(3)
     }
 
     suspend fun dismiss(insight: DailyInsight) { store?.dismiss(insight) }
@@ -192,6 +192,86 @@ class DailyIntelligence @Inject constructor(
         val results = mutableListOf<DailyInsight>()
         val thirtyDays = now + 30L * 86_400_000
         val fourteenDays = now + 14L * 86_400_000
+        val sixtyDays = now + 60L * 86_400_000
+        val sixMonthsMs = 180L * 86_400_000
+        val zone = ZoneId.systemDefault()
+
+        // 0. Source-linked travel ID / passport conflict before an upcoming trip.
+        val upcomingTrips: List<Pair<String, Long>> = buildList {
+            items.filter {
+                !it.isArchived && !it.isStealth &&
+                    it.effectiveClassification in TRAVEL_CATEGORIES &&
+                    (it.secondaryAlertDate ?: it.expiryDate ?: Long.MAX_VALUE) in now..sixtyDays
+            }.forEach { trip ->
+                val tripTime = trip.secondaryAlertDate ?: trip.expiryDate ?: return@forEach
+                add(trip.title to tripTime)
+            }
+            events.filter { !it.isResolved }.forEach { event ->
+                val start = event.startAt ?: event.dueAt ?: return@forEach
+                val title = event.title.orEmpty()
+                if (start in now..sixtyDays && TRAVEL_EVENT_REGEX.containsMatchIn(title)) {
+                    add(title to start)
+                }
+            }
+        }.sortedBy { it.second }
+
+        if (upcomingTrips.isNotEmpty()) {
+            val (nextTripTitle, nextTripTime) = upcomingTrips.first()
+            items.filter {
+                !it.isArchived && !it.isStealth &&
+                    (it.effectiveClassification == Classification.PASSPORT ||
+                        it.effectiveClassification == Classification.IDENTITY_DOCUMENT) &&
+                    it.expiryDate != null &&
+                    it.expiryDate!! <= nextTripTime + sixMonthsMs
+            }.sortedBy { it.expiryDate }.take(1).forEach { doc ->
+                val expiry = doc.expiryDate!!
+                val detail = if (expiry < nextTripTime) {
+                    "Expires ${formatDate(expiry)}, before \"$nextTripTitle\" on ${formatDate(nextTripTime)}."
+                } else {
+                    "Expires ${formatDate(expiry)} (within 6 months of \"$nextTripTitle\" on ${formatDate(nextTripTime)}) — verify entry validity."
+                }
+                results.add(
+                    DailyInsight(
+                        itemId = doc.id,
+                        title = doc.title,
+                        evidence = detail,
+                        sourceUpdatedAt = doc.updatedAt
+                    )
+                )
+            }
+        }
+
+        // 0b. Source-linked same-day deadline & calendar schedule conflict (next 14 days).
+        val activeEventsByDay = events
+            .filter { !it.isResolved }
+            .mapNotNull { event ->
+                val start = event.startAt ?: event.dueAt
+                if (start != null && start in now..fourteenDays && !event.title.isNullOrBlank()) {
+                    Instant.ofEpochMilli(start).atZone(zone).toLocalDate() to event
+                } else null
+            }
+            .groupBy({ it.first }, { it.second })
+
+        if (activeEventsByDay.isNotEmpty()) {
+            reminders.filter {
+                (it.status == com.vaultbrain.shared.model.VaultReminderStatus.SCHEDULED ||
+                    it.status == com.vaultbrain.shared.model.VaultReminderStatus.SNOOZED) &&
+                    it.dueAt in now..fourteenDays
+            }.sortedBy { it.dueAt }.firstNotNullOfOrNull { reminder ->
+                val day = Instant.ofEpochMilli(reminder.dueAt).atZone(zone).toLocalDate()
+                val conflictEvent = activeEventsByDay[day]?.firstOrNull()
+                if (conflictEvent != null) reminder to conflictEvent else null
+            }?.let { (reminder, event) ->
+                results.add(
+                    DailyInsight(
+                        itemId = "reminder:${reminder.id}",
+                        title = reminder.title,
+                        evidence = "Due ${formatDate(reminder.dueAt)} on the same day as \"${event.title}\" — prepare in advance.",
+                        sourceUpdatedAt = reminder.updatedAt
+                    )
+                )
+            }
+        }
 
         // 1. Documents expiring within 30 days.
         items.filter { !it.isArchived && !it.isStealth }
@@ -296,7 +376,7 @@ class DailyIntelligence @Inject constructor(
                 )
             }
 
-        return results.take(3)
+        return results.distinctBy { it.evidence }.take(6)
     }
 
     private fun formatDate(timestamp: Long): String {
@@ -389,6 +469,9 @@ class DailyIntelligence @Inject constructor(
         val TRAVEL_CATEGORIES = setOf(
             Classification.TICKET,
             Classification.FLIGHT_BOARDING_PASS
+        )
+        val TRAVEL_EVENT_REGEX = Regex(
+            "(?i)\\b(flight|trip|travel|airport|boarding|vacation|hotel)\\b|رحلة|سفر|طيران|مطار"
         )
     }
 }

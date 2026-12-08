@@ -15,14 +15,19 @@ struct VaultListView: View {
     @State private var searchText = ""
     @State private var appliedQuery = ""
     @State private var selectedLens: String? = nil
+    @State private var pinnedOnly = false
 
     private let lenses = ["MONEY", "HEALTH", "TRAVEL", "BUREAUCRACY", "MEDIA"]
 
     private var filteredItems: [VaultItemSummary] {
-        if let lens = selectedLens {
-            return items.filter { $0.lensTags.contains(lens) }
+        var result = items
+        if pinnedOnly {
+            result = result.filter { $0.isPinned }
         }
-        return items
+        if let lens = selectedLens {
+            result = result.filter { $0.lensTags.contains(lens) }
+        }
+        return result
     }
 
     var body: some View {
@@ -34,14 +39,16 @@ struct VaultListView: View {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         if reduceMotion {
                             selectedLens = nil
+                            pinnedOnly = false
                         } else {
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
                                 selectedLens = nil
+                                pinnedOnly = false
                             }
                         }
                     } label: {
                         HStack(spacing: 5) {
-                            if selectedLens == nil {
+                            if selectedLens == nil && !pinnedOnly {
                                 Image(systemName: "checkmark")
                                     .font(.caption.weight(.bold))
                             }
@@ -51,15 +58,50 @@ struct VaultListView: View {
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7)
                         .background(
-                            selectedLens == nil
+                            selectedLens == nil && !pinnedOnly
                                 ? AnyShapeStyle(Color.accentColor)
                                 : AnyShapeStyle(.ultraThinMaterial),
                             in: Capsule()
                         )
-                        .foregroundStyle(selectedLens == nil ? .white : .primary)
+                        .foregroundStyle(selectedLens == nil && !pinnedOnly ? .white : .primary)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(selectedLens == nil ? .isSelected : [])
+                    .accessibilityAddTraits(selectedLens == nil && !pinnedOnly ? .isSelected : [])
+
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        if reduceMotion {
+                            pinnedOnly.toggle()
+                        } else {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                                pinnedOnly.toggle()
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: pinnedOnly ? "pin.fill" : "pin")
+                                .font(.caption.weight(.bold))
+                            Text("Pinned")
+                                .font(.subheadline.weight(.medium))
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(
+                            pinnedOnly
+                                ? AnyShapeStyle(Color.orange.opacity(0.2))
+                                : AnyShapeStyle(.ultraThinMaterial),
+                            in: Capsule()
+                        )
+                        .overlay(
+                            Capsule().stroke(
+                                pinnedOnly ? Color.orange : Color.primary.opacity(0.06),
+                                lineWidth: 1
+                            )
+                        )
+                        .foregroundStyle(pinnedOnly ? Color.orange : .primary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(pinnedOnly ? .isSelected : [])
 
                     ForEach(lenses, id: \.self) { lens in
                         let isSelected = selectedLens == lens
@@ -115,6 +157,8 @@ struct VaultListView: View {
                     // initializers, which skip localization.
                     if !searchText.isEmpty {
                         Label("No matches", systemImage: "magnifyingglass")
+                    } else if pinnedOnly && selectedLens == nil {
+                        Label("No pinned items", systemImage: "pin.slash")
                     } else if selectedLens != nil {
                         Label("No items in this lens", systemImage: "line.3.horizontal.decrease.circle")
                     } else {
@@ -129,9 +173,10 @@ struct VaultListView: View {
                         Text("Scan a document or import a receipt to secure it in your encrypted vault.")
                     }
                 } actions: {
-                    if searchText.isEmpty && selectedLens != nil {
+                    if searchText.isEmpty && (selectedLens != nil || pinnedOnly) {
                         Button("Clear filter") {
                             selectedLens = nil
+                            pinnedOnly = false
                         }
                         .buttonStyle(.bordered)
                     } else if searchText.isEmpty {
@@ -161,6 +206,7 @@ struct VaultListView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button {
                                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                VaultNotificationScheduler.cancelAlerts(itemId: item.id)
                                 bridge.archiveItem(id: item.id) { }
                             } label: {
                                 Label("Archive", systemImage: "archivebox")

@@ -62,10 +62,13 @@ In October 2026 follow-up:
    Creating remote tasks needs a separately authorized write capability and the
    existing explicit action-confirmation pattern. Nemory reminders are not synced
    Google Tasks and must not be presented as such.
-4. Schedule bounded analysis after meaningful data changes with persisted input
-   revisions, battery constraints, foreground preemption, and deduplication of
-   dismissed insights. Add source-linked proposals for conflicts, preparation,
-   deadlines and follow-ups; measure useful suggestions and false positives.
+4. [COMPLETED] Schedule bounded analysis after meaningful data changes with persisted input
+   revisions (`ProactiveInsightWorker`), battery/charging constraints, foreground preemption
+   (`ProactiveReasoning.preempt()`), and deduplication of dismissed insights across both LLM
+   and deterministic fallback paths (`DailyInsightStore.filterDismissed`). Added source-linked
+   deterministic conflict and preparation proposals in `DailyIntelligence` (passport/ID travel
+   validity conflicts and same-day deadline/calendar overlaps) covered by
+   `DailyIntelligenceDismissalTest`.
 
 ## External configuration still required
 

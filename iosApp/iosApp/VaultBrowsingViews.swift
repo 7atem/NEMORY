@@ -697,6 +697,7 @@ struct VaultItemDetailView: View {
                         if detail?.isArchived == true {
                             bridge.unarchiveItem(id: itemId) { reload() }
                         } else {
+                            VaultNotificationScheduler.cancelAlerts(itemId: itemId)
                             bridge.archiveItem(id: itemId) { reload() }
                         }
                     } label: {
@@ -732,6 +733,7 @@ struct VaultItemDetailView: View {
         }
         .confirmationDialog("Delete this item permanently?", isPresented: $showingDeleteConfirm, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
+                VaultNotificationScheduler.cancelAlerts(itemId: itemId)
                 bridge.deleteItem(id: itemId) {
                     dismiss()
                 }
@@ -792,7 +794,10 @@ struct VaultItemDetailView: View {
     private func saveDates() {
         let expiryMillis = expiryEnabled ? Int64(expiryDate.timeIntervalSince1970 * 1000) : 0
         let alertMillis = alertEnabled ? Int64(alertDate.timeIntervalSince1970 * 1000) : 0
+        let targetExpiry = expiryEnabled ? expiryDate : nil
+        let targetAlert = alertEnabled ? alertDate : nil
         bridge.setItemDates(id: itemId, expiryMillis: expiryMillis, alertMillis: alertMillis) {
+            VaultNotificationScheduler.syncAlerts(itemId: itemId, expiryDate: targetExpiry, alertDate: targetAlert)
             IosHomeBridge.shared.impactLight()
             reload()
         }

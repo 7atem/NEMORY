@@ -6127,6 +6127,56 @@
           }
         }
       }
+    },
+    "Nemory Expiry Reminder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تذكير انتهاء صلاحية Nemory"
+          }
+        }
+      }
+    },
+    "A saved document is expiring soon. Open Nemory to review.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تنتهي صلاحية مستند محفوظ قريبًا. افتح Nemory للمراجعة."
+          }
+        }
+      }
+    },
+    "Nemory Reminder": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تذكير Nemory"
+          }
+        }
+      }
+    },
+    "A scheduled document reminder is due. Open Nemory to review.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حان موعد تذكير مستند مجدول. افتح Nemory للمراجعة."
+          }
+        }
+      }
+    },
+    "No pinned items": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد عناصر مثبّتة"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
