@@ -753,7 +753,7 @@ struct DeliveriesTrackerHubView: View {
                             HStack(spacing: 4) {
                                 Image(systemName: "safari.fill")
                                     .font(.caption2)
-                                Text("Track Package")
+                                Text("Track")
                                     .font(.caption2.weight(.bold))
                             }
                             .frame(maxWidth: .infinity)
@@ -762,6 +762,26 @@ struct DeliveriesTrackerHubView: View {
                             .foregroundStyle(.primary)
                         }
                         .buttonStyle(.plain)
+
+                        if !isDemoMode {
+                            Button {
+                                Task {
+                                    await engine.markDelivered(itemId: item.id)
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.caption2)
+                                    Text("Delivered")
+                                        .font(.caption2.weight(.bold))
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 7)
+                                .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                                .foregroundStyle(Color.green)
+                            }
+                            .buttonStyle(.plain)
+                        }
                     }
                 }
                 .padding(14)

@@ -36,6 +36,13 @@ struct TaxDeductibleItem: Identifiable, Sendable {
     let category: String
 }
 
+struct DetectedSubscriptionItem: Identifiable, Sendable {
+    let id: String
+    let name: String
+    let priceFormatted: String
+    let reference: String
+}
+
 // MARK: - Spending Analytics Engine
 
 @MainActor
@@ -52,6 +59,7 @@ final class SpendingAnalyticsEngine: ObservableObject {
     @Published var categories: [ExpenseCategoryItem] = []
     @Published var warranties: [WarrantyCardItem] = []
     @Published var taxItems: [TaxDeductibleItem] = []
+    @Published var detectedSubscriptions: [DetectedSubscriptionItem] = []
     @Published var totalTaxDeductible: String = "$0.00"
 
     private let bridge = IosVaultBridge.shared
@@ -76,6 +84,7 @@ final class SpendingAnalyticsEngine: ObservableObject {
         categories = []
         warranties = []
         taxItems = []
+        detectedSubscriptions = []
         totalTaxDeductible = "$0.00"
     }
 
@@ -156,6 +165,7 @@ final class SpendingAnalyticsEngine: ObservableObject {
         var bucketTotals: [String: Double] = [:]
         var computedWarranties: [WarrantyCardItem] = []
         var computedTaxItems: [TaxDeductibleItem] = []
+        var computedSubs: [DetectedSubscriptionItem] = []
         var totalTax: Double = 0
 
         let expiryFormatter = DateFormatter()
@@ -196,6 +206,18 @@ final class SpendingAnalyticsEngine: ObservableObject {
                     category: bucket
                 ))
                 totalTax += parsed.value
+
+                let subBlob = "\(snap.title) \(merchant) \(docType)".lowercased()
+                let subKeywords = ["subscription", "membership", "monthly", "renewal", "netflix", "spotify", "adobe", "icloud", "gym", "vodafone", "etisalat", "orange", "telecom", "internet", "plan", "اشتراك", "تجديد", "باقة"]
+                if subKeywords.contains(where: { subBlob.contains($0) }) {
+                    let ref = meta["Account Number"] ?? meta["Policy Number"] ?? meta["Invoice Number"] ?? meta["Receipt Number"] ?? String(snap.id.suffix(6)).uppercased()
+                    computedSubs.append(DetectedSubscriptionItem(
+                        id: snap.id,
+                        name: snap.title,
+                        priceFormatted: formattedAmt,
+                        reference: ref
+                    ))
+                }
             }
 
             if snap.expiryDateMillis > 0 {
@@ -252,11 +274,17 @@ final class SpendingAnalyticsEngine: ObservableObject {
 
         self.warranties = computedWarranties.sorted { $0.daysRemaining < $1.daysRemaining }
         self.taxItems = computedTaxItems
+        self.detectedSubscriptions = computedSubs
         self.totalTaxDeductible = Self.formatCurrency(totalTax, symbol: dominantSymbol)
         self.hasRealData = true
     }
 
     func loadDemoPreview() {
+        self.detectedSubscriptions = [
+            DetectedSubscriptionItem(id: "sub-1", name: "Gym Nation Elite Membership", priceFormatted: "$85.00/mo", reference: "GN-9182049"),
+            DetectedSubscriptionItem(id: "sub-2", name: "Adobe Creative Cloud All Apps", priceFormatted: "$54.99/mo", reference: "AD-4819024"),
+            DetectedSubscriptionItem(id: "sub-3", name: "Crunchyroll Mega Fan Annual", priceFormatted: "$9.99/mo", reference: "CR-1029481")
+        ]
         self.hasRealData = true
         self.totalReceiptCount = 14
         self.currentMonthTotal = "$1,420.50"
@@ -438,7 +466,7 @@ struct FinancialAnalyticsHubView: View {
                             categoryBreakdownSection
                         }
                     case 1:
-                        if engine.warranties.isEmpty {
+                        if engine.warranties.isEmpty && engine.detectedSubscriptions.isEmpty {
                             ContentUnavailableView(
                                 "No expiring warranties or bills",
                                 systemImage: "shield.checkerboard",
@@ -446,7 +474,12 @@ struct FinancialAnalyticsHubView: View {
                             )
                             .padding(.vertical, 24)
                         } else {
-                            warrantiesSection
+                            if !engine.warranties.isEmpty {
+                                warrantiesSection
+                            }
+                            if !engine.detectedSubscriptions.isEmpty {
+                                cancellationSection
+                            }
                         }
                     case 2:
                         taxExportSection
@@ -934,18 +967,12 @@ struct FinancialAnalyticsHubView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            let sampleSubs = [
-                ("Gym Nation Elite Membership", "$85.00/mo", "GN-9182049"),
-                ("Adobe Creative Cloud All Apps", "$54.99/mo", "AD-4819024"),
-                ("Crunchyroll Mega Fan Annual", "$9.99/mo", "CR-1029481")
-            ]
-
-            ForEach(sampleSubs, id: \.0) { sub, price, ref in
+            ForEach(engine.detectedSubscriptions) { sub in
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(sub)
+                        Text(sub.name)
                             .font(.subheadline.weight(.bold))
-                        Text("\(price) • Ref: \(ref)")
+                        Text("\(sub.priceFormatted) • Ref: \(sub.reference)")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -953,7 +980,7 @@ struct FinancialAnalyticsHubView: View {
                     Spacer()
 
                     Button {
-                        selectedCancelTarget = sub
+                        selectedCancelTarget = sub.name
                         showingCancelModal = true
                     } label: {
                         Text("Cancel")

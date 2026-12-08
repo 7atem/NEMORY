@@ -412,6 +412,19 @@ struct HealthHubView: View {
             guard let snap else { continue }
             let meta = Self.parseMetadata(snap.parsedMetadataJson)
             let blob = "\(snap.title) \(meta["Document Type"] ?? "") \(meta["Medication"] ?? "") \(snap.summary ?? "")".lowercased()
+
+            // Zero-effort auto-fill: if the user scanned a medical insurance card, populate Emergency Medical ID automatically
+            if blob.contains("insurance") || blob.contains("تأمين") || meta["Policy Number"] != nil || meta["Member ID"] != nil {
+                if storedInsuranceProvider.isEmpty,
+                   let provider = meta["Merchant / Issuer"] ?? meta["Provider"] ?? (!snap.title.isEmpty ? snap.title : nil) {
+                    storedInsuranceProvider = provider
+                }
+                if storedMemberId.isEmpty,
+                   let member = meta["Member ID"] ?? meta["Policy Number"] ?? meta["Reference"] {
+                    storedMemberId = member
+                }
+            }
+
             let isRxOrMed = meta["Medication"] != nil
                 || meta["Dosage"] != nil
                 || meta["Rx Number"] != nil

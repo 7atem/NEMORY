@@ -7387,6 +7387,26 @@
           }
         }
       }
+    },
+    "Compare %@ ➔ %@ on Skyscanner": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قارن أسعار %@ ➔ %@ على Skyscanner"
+          }
+        }
+      }
+    },
+    "Check for price dips on your saved route": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحقق من انخفاض الأسعار لمسار رحلتك المحفوظ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

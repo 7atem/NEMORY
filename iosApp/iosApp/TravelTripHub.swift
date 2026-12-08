@@ -514,6 +514,11 @@ struct TravelTripHubView: View {
                         upcomingHolidaysCard
                     }
 
+                    // Skyscanner Fare Check for real saved flight route
+                    if let flight = trip.flightItems.first, flight.originCode != nil, flight.destinationCode != nil {
+                        skyscannerDealsSection(trip: trip)
+                    }
+
                     // Section 1: Flights & Boarding Passes
                     if !trip.flightItems.isEmpty {
                         flightsSection(trip: trip)
@@ -734,7 +739,14 @@ struct TravelTripHubView: View {
     }
 
     private func skyscannerDealsSection(trip: TripBinder) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let origin = trip.flightItems.first?.originCode ?? "DXB"
+        let destination = trip.flightItems.first?.destinationCode ?? "JFK"
+        let isoFmt = DateFormatter()
+        isoFmt.dateFormat = "yyMMdd"
+        let departIso = isoFmt.string(from: trip.departureDate)
+        let returnIso = isoFmt.string(from: trip.returnDate)
+
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label("Skyscanner Flight Intelligence", systemImage: "magnifyingglass.circle.fill")
                     .font(.headline)
@@ -751,10 +763,10 @@ struct TravelTripHubView: View {
             VStack(spacing: 8) {
                 Button {
                     let url = SkyscannerDeepLinker.makeFlightSearchUrl(
-                        origin: "DXB",
-                        destination: "JFK",
-                        departDateIso: "261105",
-                        returnDateIso: "261112"
+                        origin: origin,
+                        destination: destination,
+                        departDateIso: departIso,
+                        returnDateIso: returnIso
                     )
                     UIApplication.shared.open(url)
                 } label: {
@@ -764,9 +776,9 @@ struct TravelTripHubView: View {
                             .foregroundStyle(Color.teal)
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Compare DXB ➔ JFK on Skyscanner")
+                            Text("Compare \(origin) ➔ \(destination) on Skyscanner")
                                 .font(.subheadline.weight(.bold))
-                            Text("24h Free Rebook Shield Active • Check for price dips")
+                            Text("Check for price dips on your saved route")
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -787,7 +799,7 @@ struct TravelTripHubView: View {
                 .buttonStyle(.plain)
 
                 Button {
-                    let url = SkyscannerDeepLinker.makeEverywhereUrl(origin: "DXB")
+                    let url = SkyscannerDeepLinker.makeEverywhereUrl(origin: origin)
                     UIApplication.shared.open(url)
                 } label: {
                     HStack(spacing: 8) {
