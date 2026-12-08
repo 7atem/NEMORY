@@ -4,6 +4,7 @@ import UIKit
 @preconcurrency import Contacts
 @preconcurrency import PDFKit
 import Vision
+import ImageIO
 import UniformTypeIdentifiers
 import shared
 
@@ -11,6 +12,7 @@ import shared
 
 struct DiscoveredDocument: Identifiable, Sendable {
     let id: String
+    let assetLocalIdentifier: String?
     let title: String
     let category: String
     let lens: String
@@ -59,11 +61,15 @@ final class PhotoLibraryScanner: ObservableObject {
 
     @Published var candidates: [DiscoveredDocument] = []
     @Published var isScanning: Bool = false
-    @Published var statusMessage: String = "Ready to discover documents"
+    @Published var scanProgress: Double = 0
+    @Published var statusMessage: String = String(localized: "Ready to discover documents")
     @Published var authorizationStatus: String = "Checking..."
     @Published var isAuthorized: Bool = false
+    @Published var isAccessDenied: Bool = false
+    @Published var isLimitedAccess: Bool = false
 
     private let bridge = IosVaultBridge.shared
+    private var scanCancelled = false
 
     init() {
         checkAuthorization()
@@ -71,37 +77,59 @@ final class PhotoLibraryScanner: ObservableObject {
 
     func checkAuthorization() {
         let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
+        applyAuthorizationStatus(status)
+    }
+
+    private func applyAuthorizationStatus(_ status: PHAuthorizationStatus) {
         switch status {
-        case .authorized, .limited:
+        case .authorized:
             isAuthorized = true
+            isAccessDenied = false
+            isLimitedAccess = false
             authorizationStatus = "Authorized"
+        case .limited:
+            isAuthorized = true
+            isAccessDenied = false
+            isLimitedAccess = true
+            authorizationStatus = "Limited"
         case .denied, .restricted:
             isAuthorized = false
+            isAccessDenied = true
+            isLimitedAccess = false
             authorizationStatus = "Access Denied"
         case .notDetermined:
             isAuthorized = false
+            isAccessDenied = false
+            isLimitedAccess = false
             authorizationStatus = "Not Determined"
         @unknown default:
             isAuthorized = false
+            isAccessDenied = false
+            isLimitedAccess = false
             authorizationStatus = "Unknown"
         }
     }
 
     func requestAccess() async -> Bool {
         let status = await PHPhotoLibrary.requestAuthorization(for: .readWrite)
-        let granted = (status == .authorized || status == .limited)
-        self.isAuthorized = granted
-        self.authorizationStatus = granted ? "Authorized" : "Access Denied"
-        return granted
+        applyAuthorizationStatus(status)
+        return isAuthorized
     }
 
-    func scanRecentPhotos(limit: Int = 10) async {
+    func cancelScan() {
+        scanCancelled = true
+    }
+
+    func scanRecentPhotos(limit: Int = 60) async {
         guard !DecoySessionState.shared.isDecoy else {
             self.candidates = []
             self.statusMessage = ""
             return
         }
         let isDemoMode = UserDefaults.standard.bool(forKey: "nemory_demo_mode")
+
+        // Always re-check live authorization status in case the user changed Settings.
+        checkAuthorization()
         if !isAuthorized {
             let granted = await requestAccess()
             guard granted else {
@@ -110,72 +138,182 @@ final class PhotoLibraryScanner: ObservableObject {
                     self.statusMessage = String(localized: "Demo candidates loaded (Photos permission not granted)")
                 } else {
                     self.candidates = []
-                    self.statusMessage = String(localized: "Photos permission not granted.")
+                    self.statusMessage = String(localized: "Photos access is denied. Enable Photos access in Settings to scan your library.")
                 }
                 return
             }
         }
 
         isScanning = true
-        statusMessage = "Analyzing camera roll for receipts and documents…"
-        defer { isScanning = false }
+        scanCancelled = false
+        scanProgress = 0
+        candidates = []
+        statusMessage = String(localized: "Collecting recent screenshots and photos…")
+        defer {
+            isScanning = false
+            scanCancelled = false
+        }
 
-        // Fetch recent photos prioritizing screenshots album if available
-        let fetchOptions = PHFetchOptions()
-        fetchOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        fetchOptions.fetchLimit = limit
+        // Collect assets off the main thread: prioritize Screenshots smart album first, then recent Camera Roll.
+        let scanBatch: [(asset: PHAsset, isScreenshot: Bool)] = await Task.detached(priority: .userInitiated) {
+            var collected: [(PHAsset, Bool)] = []
+            var seenIds = Set<String>()
 
-        let assets = PHAsset.fetchAssets(with: .image, options: fetchOptions)
-        var found: [DiscoveredDocument] = []
-
-        let imageManager = PHImageManager.default()
-        let requestOptions = PHImageRequestOptions()
-        requestOptions.isSynchronous = true
-        requestOptions.deliveryMode = .highQualityFormat
-
-        for i in 0..<assets.count {
-            let asset = assets.object(at: i)
-            statusMessage = "Analyzing photo \(i + 1) of \(assets.count)…"
-
-            await withCheckedContinuation { continuation in
-                imageManager.requestImage(
-                    for: asset,
-                    targetSize: CGSize(width: 1200, height: 1600),
-                    contentMode: .aspectFit,
-                    options: requestOptions
-                ) { image, _ in
-                    if let image {
-                        let text = self.performFastOcr(on: image)
-                        if let doc = self.analyzeOcrForDocument(id: asset.localIdentifier, text: text) {
-                            found.append(doc)
-                        }
+            let screenshotAlbums = PHAssetCollection.fetchAssetCollections(
+                with: .smartAlbum,
+                subtype: .smartAlbumScreenshots,
+                options: nil
+            )
+            if let screenshotsAlbum = screenshotAlbums.firstObject {
+                let ssOptions = PHFetchOptions()
+                ssOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+                ssOptions.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+                ssOptions.fetchLimit = min(40, limit)
+                let ssAssets = PHAsset.fetchAssets(in: screenshotsAlbum, options: ssOptions)
+                ssAssets.enumerateObjects { asset, _, _ in
+                    if seenIds.insert(asset.localIdentifier).inserted {
+                        collected.append((asset, true))
                     }
-                    continuation.resume()
+                }
+            }
+
+            if collected.count < limit {
+                let recentOptions = PHFetchOptions()
+                recentOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+                recentOptions.fetchLimit = limit
+                let recentAssets = PHAsset.fetchAssets(with: .image, options: recentOptions)
+                recentAssets.enumerateObjects { asset, _, stop in
+                    if collected.count >= limit {
+                        stop.pointee = true
+                        return
+                    }
+                    if seenIds.insert(asset.localIdentifier).inserted {
+                        let isSS = asset.mediaSubtypes.contains(.photoScreenshot)
+                        collected.append((asset, isSS))
+                    }
+                }
+            }
+            return collected
+        }.value
+
+        if scanBatch.isEmpty {
+            if isDemoMode {
+                self.candidates = demoDiscoveredCandidates()
+                self.statusMessage = String(localized: "Found 3 demo candidate documents ready for ingestion")
+            } else if isLimitedAccess {
+                self.statusMessage = String(localized: "No photos selected. Allow Full Photos access in Settings or select photos to scan.")
+            } else {
+                self.statusMessage = String(localized: "No photos found in your Apple Photos library.")
+            }
+            return
+        }
+
+        let total = scanBatch.count
+        var loadedImagesCount = 0
+
+        for (index, entry) in scanBatch.enumerated() {
+            if scanCancelled || Task.isCancelled { break }
+            scanProgress = Double(index) / Double(total)
+            statusMessage = String(localized: "Scanning photo \(index + 1) of \(total)…")
+
+            let asset = entry.asset
+            let isScreenshot = entry.isScreenshot
+            let assetId = asset.localIdentifier
+            let creationDate = asset.creationDate
+
+            let ocrText: String? = await Task.detached(priority: .userInitiated) {
+                guard let image = await Self.loadImage(
+                    for: asset,
+                    targetSize: CGSize(width: 1200, height: 1600)
+                ) else {
+                    return nil
+                }
+                return Self.performFastOcr(on: image)
+            }.value
+
+            if let text = ocrText {
+                loadedImagesCount += 1
+                if let doc = analyzeOcrForDocument(
+                    id: assetId,
+                    text: text,
+                    isScreenshot: isScreenshot,
+                    creationDate: creationDate
+                ) {
+                    candidates.append(doc)
                 }
             }
         }
 
-        if found.isEmpty {
+        scanProgress = 1.0
+
+        if candidates.isEmpty {
             if isDemoMode {
                 self.candidates = demoDiscoveredCandidates()
                 self.statusMessage = String(localized: "Found 3 demo candidate documents ready for ingestion")
+            } else if loadedImagesCount == 0 {
+                self.statusMessage = String(localized: "Could not load images from Photos (check iCloud connection or Photos permission).")
             } else {
-                self.candidates = []
-                self.statusMessage = String(localized: "No receipt or document candidates found in recent photos.")
+                self.statusMessage = String(localized: "Scanned \(loadedImagesCount) photos — no document text detected.")
             }
         } else {
-            self.candidates = found
-            self.statusMessage = "Discovered \(found.count) document\(found.count == 1 ? "" : "s") in camera roll"
+            self.statusMessage = String(localized: "Discovered \(candidates.count) document candidates from \(loadedImagesCount) photos")
+        }
+    }
+
+    private nonisolated static func loadImage(for asset: PHAsset, targetSize: CGSize) async -> UIImage? {
+        await withCheckedContinuation { continuation in
+            let options = PHImageRequestOptions()
+            options.isSynchronous = false
+            options.deliveryMode = .highQualityFormat
+            options.resizeMode = .fast
+            options.isNetworkAccessAllowed = true
+
+            final class ResumeGuard: @unchecked Sendable {
+                private let lock = NSLock()
+                private var resumed = false
+                func tryResume() -> Bool {
+                    lock.lock()
+                    defer { lock.unlock() }
+                    if resumed { return false }
+                    resumed = true
+                    return true
+                }
+            }
+            let guardObj = ResumeGuard()
+
+            PHImageManager.default().requestImage(
+                for: asset,
+                targetSize: targetSize,
+                contentMode: .aspectFit,
+                options: options
+            ) { image, info in
+                let isDegraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
+                let isCancelled = (info?[PHImageCancelledKey] as? Bool) ?? false
+                let hasError = info?[PHImageErrorKey] != nil
+                if isDegraded && !isCancelled && !hasError {
+                    return
+                }
+                if guardObj.tryResume() {
+                    continuation.resume(returning: image)
+                }
+            }
         }
     }
 
     func performFastOcr(on image: UIImage) -> String {
+        Self.performFastOcr(on: image)
+    }
+
+    nonisolated static func performFastOcr(on image: UIImage) -> String {
         guard let cgImage = image.cgImage else { return "" }
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true
+        request.automaticallyDetectsLanguage = true
+        request.recognitionLanguages = ["en-US", "ar-SA"]
 
-        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        let orientation = cgImageOrientation(from: image.imageOrientation)
+        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
         do {
             try handler.perform([request])
             guard let observations = request.results else { return "" }
@@ -186,65 +324,138 @@ final class PhotoLibraryScanner: ObservableObject {
         }
     }
 
-    private func analyzeOcrForDocument(id: String, text: String) -> DiscoveredDocument? {
-        guard text.count > 25 else { return nil }
-        let lower = text.lowercased()
+    private nonisolated static func cgImageOrientation(from orientation: UIImage.Orientation) -> CGImagePropertyOrientation {
+        switch orientation {
+        case .up: return .up
+        case .down: return .down
+        case .left: return .left
+        case .right: return .right
+        case .upMirrored: return .upMirrored
+        case .downMirrored: return .downMirrored
+        case .leftMirrored: return .leftMirrored
+        case .rightMirrored: return .rightMirrored
+        @unknown default: return .up
+        }
+    }
 
-        // Detect Receipt / Invoice
-        if lower.contains("total") || lower.contains("subtotal") || lower.contains("tax") || lower.contains("visa") || lower.contains("mastercard") {
-            let amount = extractPrice(from: text) ?? "$24.50"
+    private func analyzeOcrForDocument(
+        id: String,
+        text: String,
+        isScreenshot: Bool = false,
+        creationDate: Date? = nil
+    ) -> DiscoveredDocument? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count >= 20 else { return nil }
+        let lower = trimmed.lowercased()
+        let fallbackDate = creationDate?.formatted(date: .abbreviated, time: .omitted)
+
+        let moneyKeywords = [
+            "total", "subtotal", "tax", "vat", "invoice", "receipt", "order", "payment",
+            "paid", "amount", "balance", "transfer", "iban", "visa", "mastercard", "mada",
+            "apple pay", "instapay", "bill", "statement", "warranty", "subscription",
+            "فاتورة", "إيصال", "الإجمالي", "المجموع", "ضريبة", "المبلغ", "المدفوع",
+            "تحويل", "بنك", "حساب", "دفع", "طلب", "ريال", "جنيه", "درهم", "دينار"
+        ]
+        let travelKeywords = [
+            "flight", "boarding", "gate", "seat", "airline", "pnr", "booking", "reservation",
+            "hotel", "check-in", "check-out", "itinerary", "etkt", "terminal", "airport",
+            "رحلة", "طيران", "تذكرة", "بوابة", "مقعد", "فندق", "حجز", "مسافر", "مطار"
+        ]
+        let healthKeywords = [
+            "rx", "clinic", "dr.", "doctor", "prescription", "capsule", "tablet", "pharmacy",
+            "hospital", "lab", "diagnosis", "patient", "medical", "blood", "dosage",
+            "عيادة", "مستشفى", "صيدلية", "وصفة", "دواء", "تحليل", "مريض", "طبيب", "دكتور", "تقرير طبي"
+        ]
+        let bureaucracyKeywords = [
+            "passport", "national id", "driver", "license", "visa", "permit", "contract",
+            "lease", "agreement", "policy", "insurance", "certificate", "registration",
+            "expiry", "expires", "valid until",
+            "جواز", "هوية", "بطاقة", "رخصة", "تأشيرة", "إقامة", "عقد", "إيجار", "تأمين", "شهادة", "وثيقة", "انتهاء"
+        ]
+
+        func matchesAny(_ words: [String]) -> Bool {
+            words.contains { lower.contains($0) }
+        }
+
+        let detectedDate = extractDate(from: trimmed) ?? fallbackDate
+        let detectedAmount = extractPrice(from: trimmed)
+
+        if matchesAny(travelKeywords) {
+            var meta: [(String, String)] = [("Document Type", "Travel Document"), ("Lens", "TRAVEL")]
+            if let dt = detectedDate { meta.append(("Date", dt)) }
+            if let amt = detectedAmount { meta.append(("Amount", amt)) }
             return DiscoveredDocument(
                 id: id,
-                title: extractMerchantOrTitle(from: text, fallback: "Store Receipt"),
+                assetLocalIdentifier: id,
+                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Travel Document")),
+                category: "Travel",
+                lens: "TRAVEL",
+                detectedDate: detectedDate,
+                detectedAmount: detectedAmount,
+                rawOcrText: trimmed,
+                metadata: meta,
+                isSelected: true
+            )
+        } else if matchesAny(healthKeywords) {
+            var meta: [(String, String)] = [("Document Type", "Medical Document"), ("Lens", "HEALTH")]
+            if let dt = detectedDate { meta.append(("Date", dt)) }
+            if let amt = detectedAmount { meta.append(("Amount", amt)) }
+            return DiscoveredDocument(
+                id: id,
+                assetLocalIdentifier: id,
+                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Medical Document")),
+                category: "Health",
+                lens: "HEALTH",
+                detectedDate: detectedDate,
+                detectedAmount: detectedAmount,
+                rawOcrText: trimmed,
+                metadata: meta,
+                isSelected: true
+            )
+        } else if matchesAny(bureaucracyKeywords) {
+            var meta: [(String, String)] = [("Document Type", "Official Document"), ("Lens", "BUREAUCRACY")]
+            if let dt = detectedDate { meta.append(("Date", dt)) }
+            return DiscoveredDocument(
+                id: id,
+                assetLocalIdentifier: id,
+                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Official Document")),
+                category: "Document",
+                lens: "BUREAUCRACY",
+                detectedDate: detectedDate,
+                detectedAmount: detectedAmount,
+                rawOcrText: trimmed,
+                metadata: meta,
+                isSelected: true
+            )
+        } else if matchesAny(moneyKeywords) || detectedAmount != nil {
+            var meta: [(String, String)] = [("Document Type", "Receipt / Bill"), ("Lens", "MONEY")]
+            if let amt = detectedAmount { meta.append(("Total Amount", amt)) }
+            if let dt = detectedDate { meta.append(("Date", dt)) }
+            return DiscoveredDocument(
+                id: id,
+                assetLocalIdentifier: id,
+                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Receipt / Bill")),
                 category: "Receipt",
                 lens: "MONEY",
-                detectedDate: extractDate(from: text) ?? "Recent",
-                detectedAmount: amount,
-                rawOcrText: text,
-                metadata: [
-                    ("Document Type", "Receipt"),
-                    ("Total Amount", amount),
-                    ("Date", extractDate(from: text) ?? "Recent"),
-                    ("Lens", "MONEY")
-                ],
+                detectedDate: detectedDate,
+                detectedAmount: detectedAmount,
+                rawOcrText: trimmed,
+                metadata: meta,
                 isSelected: true
             )
-        }
-        // Detect Boarding Pass / Flight Ticket
-        else if lower.contains("flight") || lower.contains("boarding") || lower.contains("gate") || lower.contains("seat") || lower.contains("airline") {
+        } else if isScreenshot && trimmed.count >= 40 {
+            var meta: [(String, String)] = [("Document Type", "Screenshot"), ("Lens", "GENERAL")]
+            if let dt = detectedDate { meta.append(("Date", dt)) }
             return DiscoveredDocument(
                 id: id,
-                title: "Flight Boarding Pass",
-                category: "Boarding Pass",
-                lens: "TRAVEL",
-                detectedDate: extractDate(from: text) ?? "Upcoming",
+                assetLocalIdentifier: id,
+                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Saved Screenshot")),
+                category: "Screenshot",
+                lens: "GENERAL",
+                detectedDate: detectedDate,
                 detectedAmount: nil,
-                rawOcrText: text,
-                metadata: [
-                    ("Document Type", "Boarding Pass"),
-                    ("Flight", "Detected"),
-                    ("Date", extractDate(from: text) ?? "Upcoming"),
-                    ("Lens", "TRAVEL")
-                ],
-                isSelected: true
-            )
-        }
-        // Detect Prescription / Medical
-        else if lower.contains("rx") || lower.contains("clinic") || lower.contains("dr.") || lower.contains("prescription") || lower.contains("capsule") {
-            return DiscoveredDocument(
-                id: id,
-                title: "Medical Prescription",
-                category: "Prescription",
-                lens: "HEALTH",
-                detectedDate: extractDate(from: text) ?? "Recent",
-                detectedAmount: nil,
-                rawOcrText: text,
-                metadata: [
-                    ("Document Type", "Medical Prescription"),
-                    ("Clinic", "Detected"),
-                    ("Date", extractDate(from: text) ?? "Recent"),
-                    ("Lens", "HEALTH")
-                ],
+                rawOcrText: trimmed,
+                metadata: meta,
                 isSelected: true
             )
         }
@@ -253,8 +464,9 @@ final class PhotoLibraryScanner: ObservableObject {
     }
 
     private func extractPrice(from text: String) -> String? {
-        if let match = text.range(of: #"(?:total|balance|amount|paid)?\s*[:$€£]\s*([0-9]+(?:[.,][0-9]{2}))"#, options: [.regularExpression, .caseInsensitive]) {
-            return String(text[match])
+        let pattern = #"(?:(?:\$|€|£|USD|EUR|GBP|SAR|AED|EGP)\s*[0-9]+(?:[.,][0-9]{2})?|[0-9]+(?:[.,][0-9]{2})\s*(?:USD|EUR|GBP|SAR|AED|EGP|ر\.س|د\.إ|ج\.م))"#
+        if let match = text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) {
+            return String(text[match]).trimmingCharacters(in: .whitespaces)
         }
         return nil
     }
@@ -267,9 +479,14 @@ final class PhotoLibraryScanner: ObservableObject {
     }
 
     private func extractMerchantOrTitle(from text: String, fallback: String) -> String {
-        let firstLine = text.components(separatedBy: .newlines).first?.trimmingCharacters(in: .whitespaces) ?? ""
-        if firstLine.count >= 3 && firstLine.count <= 35 {
-            return firstLine
+        let lines = text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { $0.count >= 3 && !$0.allSatisfy({ $0.isNumber || $0 == ":" || $0 == "%" }) }
+        if let best = lines.first(where: { $0.count <= 42 }) {
+            return best
+        }
+        if let first = lines.first {
+            return String(first.prefix(40))
         }
         return fallback
     }
@@ -281,23 +498,33 @@ final class PhotoLibraryScanner: ObservableObject {
         let metaData = (try? JSONSerialization.data(withJSONObject: metaDict, options: [])) ?? Data()
         let metaJson = String(data: metaData, encoding: .utf8) ?? "{}"
 
-        let cardImage = DocumentCardRenderer.renderCard(
+        // Prefer saving the user's real photo/screenshot from Apple Photos; fall back to rendered card only for demo items.
+        var resolvedImage: UIImage? = nil
+        if let localId = candidate.assetLocalIdentifier {
+            resolvedImage = await Task.detached(priority: .userInitiated) {
+                let assets = PHAsset.fetchAssets(withLocalIdentifiers: [localId], options: nil)
+                guard let asset = assets.firstObject else { return nil }
+                return await Self.loadImage(for: asset, targetSize: CGSize(width: 1600, height: 2200))
+            }.value
+        }
+
+        let finalImage = resolvedImage ?? DocumentCardRenderer.renderCard(
             title: candidate.title,
             category: candidate.category,
             metadata: metadataPairs,
             accentColor: candidate.lens == "TRAVEL" ? .systemBlue : (candidate.lens == "HEALTH" ? .systemRed : .systemGreen)
         )
 
-        guard let jpeg = cardImage.jpegData(compressionQuality: 0.85) else { return false }
+        guard let jpeg = finalImage.jpegData(compressionQuality: 0.85) else { return false }
         let tempPath = NSTemporaryDirectory() + "discovered-\(UUID().uuidString).jpg"
         FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
 
-        return await withCheckedContinuation { continuation in
+        let saved = await withCheckedContinuation { continuation in
             bridge.importCapturedDocument(
                 tempPath: tempPath,
                 sourceName: "GALLERY",
                 title: candidate.title,
-                summary: "Discovered in camera roll: \(candidate.title)",
+                summary: String(candidate.rawOcrText.prefix(140)),
                 rawOcrText: candidate.rawOcrText,
                 parsedMetadataJson: metaJson,
                 lensTags: [candidate.lens],
@@ -309,17 +536,21 @@ final class PhotoLibraryScanner: ObservableObject {
                 continuation.resume(returning: itemId != nil)
             }
         }
+        if saved {
+            candidates.removeAll { $0.id == candidate.id }
+        }
+        return saved
     }
 
     func ingestAllCandidates() async -> Int {
+        let snapshot = candidates
         var count = 0
-        for c in candidates {
+        for c in snapshot {
             if await ingestCandidate(c) {
                 count += 1
             }
         }
-        self.candidates.removeAll()
-        self.statusMessage = "Ingested \(count) document\(count == 1 ? "" : "s") into your encrypted vault!"
+        self.statusMessage = String(localized: "Ingested \(count) documents into your encrypted vault!")
         return count
     }
 
@@ -327,6 +558,7 @@ final class PhotoLibraryScanner: ObservableObject {
         return [
             DiscoveredDocument(
                 id: "demo-photo-1",
+                assetLocalIdentifier: nil,
                 title: "Whole Foods Market Receipt",
                 category: "Grocery Receipt",
                 lens: "MONEY",
@@ -343,6 +575,7 @@ final class PhotoLibraryScanner: ObservableObject {
             ),
             DiscoveredDocument(
                 id: "demo-photo-2",
+                assetLocalIdentifier: nil,
                 title: "Emirates Airline E-Ticket",
                 category: "Flight E-Ticket",
                 lens: "TRAVEL",
@@ -359,6 +592,7 @@ final class PhotoLibraryScanner: ObservableObject {
             ),
             DiscoveredDocument(
                 id: "demo-photo-3",
+                assetLocalIdentifier: nil,
                 title: "Metropolitan Clinic Prescription",
                 category: "Prescription",
                 lens: "HEALTH",
@@ -1127,30 +1361,65 @@ struct DayOneHubView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Button {
-                Task {
-                    await photosScanner.scanRecentPhotos()
-                }
-            } label: {
-                HStack {
-                    Image(systemName: "photo.stack.fill")
-                    Text("Scan Camera Roll for Documents")
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    if photosScanner.isScanning {
-                        ProgressView().scaleEffect(0.8)
+            HStack(spacing: 10) {
+                Button {
+                    Task {
+                        await photosScanner.scanRecentPhotos()
                     }
+                } label: {
+                    HStack {
+                        Image(systemName: "photo.stack.fill")
+                        Text(photosScanner.isScanning ? LocalizedStringKey("Scanning Photos…") : LocalizedStringKey("Scan Camera Roll for Documents"))
+                            .font(.subheadline.weight(.semibold))
+                        Spacer()
+                        if photosScanner.isScanning {
+                            ProgressView()
+                                .tint(.white)
+                                .scaleEffect(0.85)
+                        }
+                    }
+                    .padding(14)
+                    .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(.white)
                 }
-                .padding(14)
-                .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 14))
-                .foregroundStyle(.white)
+                .buttonStyle(.plain)
+                .disabled(photosScanner.isScanning)
+
+                if photosScanner.isScanning {
+                    Button(role: .destructive) {
+                        photosScanner.cancelScan()
+                    } label: {
+                        Text("Stop")
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 14)
+                            .background(Color.red.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+                            .foregroundStyle(.red)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .buttonStyle(.plain)
-            .disabled(photosScanner.isScanning)
+
+            if photosScanner.isScanning {
+                ProgressView(value: photosScanner.scanProgress)
+                    .tint(Color.accentColor)
+            }
 
             Text(photosScanner.statusMessage)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+
+            if photosScanner.isAccessDenied {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                } label: {
+                    Label("Open Photos Settings", systemImage: "gear")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+            }
 
             if !photosScanner.candidates.isEmpty {
                 ForEach(photosScanner.candidates) { doc in

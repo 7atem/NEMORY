@@ -5367,6 +5367,176 @@
           }
         }
       }
+    },
+    "Scanning Photos…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ فحص الصور…"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف"
+          }
+        }
+      }
+    },
+    "Open Photos Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح إعدادات الصور"
+          }
+        }
+      }
+    },
+    "Collecting recent screenshots and photos…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ جمع لقطات الشاشة والصور الأخيرة…"
+          }
+        }
+      }
+    },
+    "Photos access is denied. Enable Photos access in Settings to scan your library.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم رفض الوصول إلى الصور. فعّل إذن الصور في الإعدادات لفحص مكتبتك."
+          }
+        }
+      }
+    },
+    "No photos selected. Allow Full Photos access in Settings or select photos to scan.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم اختيار أي صور. اسمح بالوصول الكامل للصور في الإعدادات أو اختر صوراً للفحص."
+          }
+        }
+      }
+    },
+    "No photos found in your Apple Photos library.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم العثور على صور في مكتبة صور Apple."
+          }
+        }
+      }
+    },
+    "Could not load images from Photos (check iCloud connection or Photos permission).": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر تحميل الصور من مكتبة الصور (تحقق من اتصال iCloud أو إذن الصور)."
+          }
+        }
+      }
+    },
+    "Scanning photo %lld of %lld…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ فحص الصورة %1\\ من %2\\…"
+          }
+        }
+      }
+    },
+    "Scanned %lld photos — no document text detected.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم فحص %lld صورة — لم يُكتشف نص مستندات."
+          }
+        }
+      }
+    },
+    "Discovered %lld document candidates from %lld photos": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم اكتشاف %1\\ مستنداً محتملاً من %2\\ صورة"
+          }
+        }
+      }
+    },
+    "Ingested %lld documents into your encrypted vault!": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم استيراد %lld مستنداً إلى خزينتك المشفرة!"
+          }
+        }
+      }
+    },
+    "Travel Document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستند سفر"
+          }
+        }
+      }
+    },
+    "Medical Document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستند طبي"
+          }
+        }
+      }
+    },
+    "Official Document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستند رسمي"
+          }
+        }
+      }
+    },
+    "Receipt / Bill": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيصال / فاتورة"
+          }
+        }
+      }
+    },
+    "Saved Screenshot": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لقطة شاشة محفوظة"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
