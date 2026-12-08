@@ -70,6 +70,8 @@ final class PhotoLibraryScanner: ObservableObject {
     @Published var scannedHistoryCount: Int = 0
     @Published var hasMoreToScan: Bool = false
     @Published var isIngestingAll: Bool = false
+    @Published var autoImportEnabled: Bool = true
+    @Published var autoImportedCount: Int = 0
 
     private static let scannedIdsKey = "nemory_scanned_photo_ids"
     private let bridge = IosVaultBridge.shared
@@ -145,11 +147,11 @@ final class PhotoLibraryScanner: ObservableObject {
         return isAuthorized
     }
 
-    func startScan(limit: Int = 60) {
+    func startScan() {
         guard !isScanning else { return }
         scanTask?.cancel()
         scanTask = Task { [weak self] in
-            await self?.scanRecentPhotos(limit: limit)
+            await self?.scanRecentPhotos()
         }
     }
 
@@ -175,7 +177,7 @@ final class PhotoLibraryScanner: ObservableObject {
         backgroundTaskID = .invalid
     }
 
-    func scanRecentPhotos(limit: Int = 60) async {
+    func scanRecentPhotos() async {
         guard !DecoySessionState.shared.isDecoy else {
             self.candidates = []
             self.statusMessage = ""
@@ -202,6 +204,7 @@ final class PhotoLibraryScanner: ObservableObject {
         isScanning = true
         scanCancelled = false
         scanProgress = 0
+        autoImportedCount = 0
         statusMessage = String(localized: "Collecting unscanned screenshots and photos…")
         beginBackgroundGraceWindow()
 
@@ -219,11 +222,10 @@ final class PhotoLibraryScanner: ObservableObject {
 
         let alreadyScannedSnapshot = scannedIds
 
-        // Collect unscanned assets off the main thread: prioritize Screenshots smart album first, then recent Camera Roll.
-        let batchResult: (items: [(asset: PHAsset, isScreenshot: Bool)], hasMore: Bool) = await Task.detached(priority: .utility) {
+        // Collect ALL unscanned assets off the main thread: Screenshots smart album first, then Camera Roll newest-to-oldest.
+        let scanBatch: [(asset: PHAsset, isScreenshot: Bool)] = await Task.detached(priority: .utility) {
             var collected: [(PHAsset, Bool)] = []
             var seenIds = Set<String>()
-            var foundExtra = false
 
             let screenshotAlbums = PHAssetCollection.fetchAssetCollections(
                 with: .smartAlbum,
@@ -235,44 +237,32 @@ final class PhotoLibraryScanner: ObservableObject {
                 ssOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
                 ssOptions.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
                 let ssAssets = PHAsset.fetchAssets(in: screenshotsAlbum, options: ssOptions)
-                ssAssets.enumerateObjects { asset, _, stop in
+                ssAssets.enumerateObjects { asset, _, _ in
                     let id = asset.localIdentifier
                     if alreadyScannedSnapshot.contains(id) || !seenIds.insert(id).inserted { return }
-                    if collected.count >= min(35, limit) {
-                        foundExtra = true
-                        stop.pointee = true
-                        return
-                    }
                     collected.append((asset, true))
                 }
             }
 
-            if collected.count < limit {
-                let recentOptions = PHFetchOptions()
-                recentOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-                let recentAssets = PHAsset.fetchAssets(with: .image, options: recentOptions)
-                recentAssets.enumerateObjects { asset, _, stop in
-                    let id = asset.localIdentifier
-                    if alreadyScannedSnapshot.contains(id) || !seenIds.insert(id).inserted { return }
-                    if collected.count >= limit {
-                        foundExtra = true
-                        stop.pointee = true
-                        return
-                    }
-                    let isSS = asset.mediaSubtypes.contains(.photoScreenshot)
-                    collected.append((asset, isSS))
-                }
+            let recentOptions = PHFetchOptions()
+            recentOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+            let recentAssets = PHAsset.fetchAssets(with: .image, options: recentOptions)
+            recentAssets.enumerateObjects { asset, _, _ in
+                let id = asset.localIdentifier
+                if alreadyScannedSnapshot.contains(id) || !seenIds.insert(id).inserted { return }
+                let isSS = asset.mediaSubtypes.contains(.photoScreenshot)
+                collected.append((asset, isSS))
             }
-            return (collected, foundExtra)
+            return collected
         }.value
 
         if scanCancelled || Task.isCancelled {
+            hasMoreToScan = true
             statusMessage = String(localized: "Scan paused — progress saved.")
             return
         }
 
-        let scanBatch = batchResult.items
-        hasMoreToScan = batchResult.hasMore
+        hasMoreToScan = false
 
         if scanBatch.isEmpty {
             if !scannedIds.isEmpty {
@@ -290,12 +280,15 @@ final class PhotoLibraryScanner: ObservableObject {
 
         let total = scanBatch.count
         var loadedImagesCount = 0
-        var newCandidatesCount = 0
 
         for (index, entry) in scanBatch.enumerated() {
             if scanCancelled || Task.isCancelled { break }
             scanProgress = Double(index) / Double(total)
-            statusMessage = String(localized: "Scanning photo \(index + 1) of \(total)…")
+            if autoImportEnabled && autoImportedCount > 0 {
+                statusMessage = String(localized: "Scanning \(index + 1) of \(total) • \(autoImportedCount) saved to vault")
+            } else {
+                statusMessage = String(localized: "Scanning photo \(index + 1) of \(total)…")
+            }
             await Task.yield()
 
             let asset = entry.asset
@@ -329,9 +322,14 @@ final class PhotoLibraryScanner: ObservableObject {
                     text: text,
                     isScreenshot: isScreenshot,
                     creationDate: creationDate
-                ), !candidates.contains(where: { $0.id == doc.id }) {
-                    candidates.append(doc)
-                    newCandidatesCount += 1
+                ) {
+                    if autoImportEnabled {
+                        if await ingestCandidate(doc) {
+                            autoImportedCount += 1
+                        }
+                    } else if !candidates.contains(where: { $0.id == doc.id }) {
+                        candidates.append(doc)
+                    }
                 }
             }
         }
@@ -343,19 +341,23 @@ final class PhotoLibraryScanner: ObservableObject {
             return
         }
 
-        if candidates.isEmpty {
+        if autoImportEnabled {
+            if autoImportedCount > 0 {
+                self.statusMessage = String(localized: "Finished scanning \(loadedImagesCount) photos — automatically saved \(autoImportedCount) documents to your vault.")
+            } else if loadedImagesCount == 0 {
+                self.statusMessage = String(localized: "Could not load images from Photos (check iCloud connection or Photos permission).")
+            } else {
+                self.statusMessage = String(localized: "Scanned \(loadedImagesCount) photos — no document text detected.")
+            }
+        } else if candidates.isEmpty {
             if isDemoMode {
                 self.candidates = demoDiscoveredCandidates()
                 self.statusMessage = String(localized: "Found 3 demo candidate documents ready for ingestion")
             } else if loadedImagesCount == 0 {
                 self.statusMessage = String(localized: "Could not load images from Photos (check iCloud connection or Photos permission).")
-            } else if hasMoreToScan {
-                self.statusMessage = String(localized: "Scanned \(loadedImagesCount) photos — no documents yet. Tap to scan older photos.")
             } else {
                 self.statusMessage = String(localized: "Scanned \(loadedImagesCount) photos — no document text detected.")
             }
-        } else if hasMoreToScan {
-            self.statusMessage = String(localized: "Found \(newCandidatesCount) new documents in \(loadedImagesCount) photos. Tap to scan more.")
         } else {
             self.statusMessage = String(localized: "Discovered \(candidates.count) document candidates from \(loadedImagesCount) photos")
         }
@@ -597,14 +599,18 @@ final class PhotoLibraryScanner: ObservableObject {
                 metadata: meta,
                 isSelected: true
             )
-        } else if isScreenshot && trimmed.count >= 40 {
-            var meta: [(String, String)] = [("Document Type", "Screenshot"), ("Lens", "GENERAL")]
+        } else if isScreenshot && trimmed.count >= 40 && matchesAny([
+            "confirmation", "reference", "ref #", "order #", "booking", "account", "policy",
+            "member id", "serial", "tracking", "shipment", "delivered", "appointment",
+            "رقم الطلب", "رقم المرجع", "تأكيد", "شحنة", "موعد", "حساب"
+        ]) {
+            var meta: [(String, String)] = [("Document Type", "Document Screenshot"), ("Lens", "GENERAL")]
             if let dt = detectedDate { meta.append(("Date", dt)) }
             return DiscoveredDocument(
                 id: id,
                 assetLocalIdentifier: id,
-                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Saved Screenshot")),
-                category: "Screenshot",
+                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Saved Document")),
+                category: "Document",
                 lens: "GENERAL",
                 detectedDate: detectedDate,
                 detectedAmount: nil,
@@ -632,17 +638,58 @@ final class PhotoLibraryScanner: ObservableObject {
         return nil
     }
 
-    private func extractMerchantOrTitle(from text: String, fallback: String) -> String {
-        let lines = text.components(separatedBy: .newlines)
+    private static let uiChromeNoise: Set<String> = [
+        "5g", "4g", "lte", "wi-fi", "wifi", "back", "done", "close", "cancel", "edit",
+        "share", "search", "messages", "whatsapp", "safari", "chrome", "settings",
+        "home", "today", "yesterday", "all photos", "camera", "screenshots", "icloud",
+        "ok", "yes", "no", "next", "continue", "skip", "more", "menu", "copy", "save",
+        "رجوع", "تم", "إلغاء", "بحث", "مشاركة", "تعديل", "إغلاق", "حفظ", "التالي"
+    ]
+
+    private func meaningfulOcrLines(from text: String) -> [String] {
+        text.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { $0.count >= 3 && !$0.allSatisfy({ $0.isNumber || $0 == ":" || $0 == "%" }) }
-        if let best = lines.first(where: { $0.count <= 42 }) {
-            return best
+            .filter { line in
+                guard line.count >= 4 && line.count <= 70 else { return false }
+                let lower = line.lowercased()
+                if Self.uiChromeNoise.contains(lower) { return false }
+                if lower.hasPrefix("http://") || lower.hasPrefix("https://") || lower.hasPrefix("www.") { return false }
+                // Skip time-of-day status bar strings like "10:42 AM" or "22:15"
+                if line.range(of: #"^\d{1,2}:\d{2}(?:\s*[APap][Mm])?$"#, options: .regularExpression) != nil { return false }
+                // Require at least 3 letters (Latin or Arabic) so pure numbers/codes/symbols aren't picked as titles
+                let letterCount = line.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
+                return letterCount >= 3
+            }
+    }
+
+    private func extractMerchantOrTitle(from text: String, fallback: String) -> String {
+        let lines = meaningfulOcrLines(from: text)
+        // Prefer concise header-like lines (4..38 chars) near the top of the document.
+        if let header = lines.prefix(6).first(where: { $0.count >= 4 && $0.count <= 38 }) {
+            if header.lowercased() == fallback.lowercased() { return fallback }
+            return "\(header) — \(fallback)"
         }
         if let first = lines.first {
-            return String(first.prefix(40))
+            return String(first.prefix(38))
         }
         return fallback
+    }
+
+    private func buildCleanSummary(for candidate: DiscoveredDocument) -> String {
+        var parts: [String] = [candidate.category]
+        if let amt = candidate.detectedAmount, !amt.isEmpty {
+            parts.append(amt)
+        }
+        if let dt = candidate.detectedDate, !dt.isEmpty {
+            parts.append(dt)
+        }
+        let header = parts.joined(separator: " • ")
+        let lines = meaningfulOcrLines(from: candidate.rawOcrText)
+        let titleBase = candidate.title.components(separatedBy: " — ").first?.lowercased() ?? ""
+        if let detail = lines.first(where: { $0.lowercased() != titleBase && $0.count >= 8 }) {
+            return "\(header) — \(String(detail.prefix(80)))"
+        }
+        return header
     }
 
     func ingestCandidate(_ candidate: DiscoveredDocument) async -> Bool {
@@ -655,10 +702,10 @@ final class PhotoLibraryScanner: ObservableObject {
         // Prefer saving the user's real photo/screenshot from Apple Photos; fall back to rendered card only for demo items.
         var resolvedImage: UIImage? = nil
         if let localId = candidate.assetLocalIdentifier {
-            resolvedImage = await Task.detached(priority: .userInitiated) {
+            resolvedImage = await Task.detached(priority: .utility) {
                 let assets = PHAsset.fetchAssets(withLocalIdentifiers: [localId], options: nil)
                 guard let asset = assets.firstObject else { return nil }
-                return await Self.loadImage(for: asset, targetSize: CGSize(width: 1600, height: 2200))
+                return await Self.loadImage(for: asset, targetSize: CGSize(width: 1400, height: 1900))
             }.value
         }
 
@@ -669,16 +716,26 @@ final class PhotoLibraryScanner: ObservableObject {
             accentColor: candidate.lens == "TRAVEL" ? .systemBlue : (candidate.lens == "HEALTH" ? .systemRed : .systemGreen)
         )
 
-        guard let jpeg = finalImage.jpegData(compressionQuality: 0.85) else { return false }
-        let tempPath = NSTemporaryDirectory() + "discovered-\(UUID().uuidString).jpg"
-        FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
+        let tempPath: String? = await Task.detached(priority: .utility) {
+            guard let jpeg = finalImage.jpegData(compressionQuality: 0.85) else { return nil }
+            let path = NSTemporaryDirectory() + "discovered-\(UUID().uuidString).jpg"
+            guard FileManager.default.createFile(
+                atPath: path,
+                contents: jpeg,
+                attributes: [.protectionKey: FileProtectionType.complete]
+            ) else { return nil }
+            return path
+        }.value
+
+        guard let tempPath else { return false }
+        let cleanSummary = buildCleanSummary(for: candidate)
 
         let saved = await withCheckedContinuation { continuation in
             bridge.importCapturedDocument(
                 tempPath: tempPath,
                 sourceName: "GALLERY",
                 title: candidate.title,
-                summary: String(candidate.rawOcrText.prefix(140)),
+                summary: cleanSummary,
                 rawOcrText: candidate.rawOcrText,
                 parsedMetadataJson: metaJson,
                 lensTags: [candidate.lens],
@@ -1626,10 +1683,14 @@ struct DayOneHubView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Camera Roll Document Discovery")
                     .font(.headline)
-                Text("Scans screenshots and receipts stored in Apple Photos locally with Apple Vision OCR.")
+                Text("Continuously scans screenshots and photos locally while open, saving real documents with clean titles and summaries.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+
+            Toggle("Auto-import discovered documents", isOn: $photosScanner.autoImportEnabled)
+                .font(.subheadline)
+                .disabled(photosScanner.isScanning)
 
             HStack(spacing: 10) {
                 Button {
@@ -1641,7 +1702,7 @@ struct DayOneHubView: View {
                             if photosScanner.isScanning {
                                 Text("Scanning Photos…")
                             } else if photosScanner.hasMoreToScan {
-                                Text("Scan Next Batch of Photos")
+                                Text("Resume Camera Roll Scan")
                             } else {
                                 Text("Scan Camera Roll for Documents")
                             }

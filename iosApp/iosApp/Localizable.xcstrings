@@ -6617,6 +6617,66 @@
           }
         }
       }
+    },
+    "Scanning %lld of %lld • %lld saved to vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ فحص %1 من %2 • تم حفظ %3 في الخزنة"
+          }
+        }
+      }
+    },
+    "Finished scanning %lld photos — automatically saved %lld documents to your vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتهى فحص %1 صور — تم حفظ %2 مستندات تلقائيًا في خزنتك."
+          }
+        }
+      }
+    },
+    "Saved Document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستند محفوظ"
+          }
+        }
+      }
+    },
+    "Continuously scans screenshots and photos locally while open, saving real documents with clean titles and summaries.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يفحص لقطات الشاشة والصور محليًا باستمرار أثناء فتح التطبيق، ويحفظ المستندات الحقيقية بعناوين وملخصات واضحة."
+          }
+        }
+      }
+    },
+    "Auto-import discovered documents": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد المستندات المكتشفة تلقائيًا"
+          }
+        }
+      }
+    },
+    "Resume Camera Roll Scan": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استئناف فحص ألبوم الكاميرا"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
