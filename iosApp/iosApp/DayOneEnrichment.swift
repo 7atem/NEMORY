@@ -728,29 +728,72 @@ final class PhotoLibraryScanner: ObservableObject {
         }.value
 
         guard let tempPath else { return false }
-        let cleanSummary = buildCleanSummary(for: candidate)
 
-        let saved = await withCheckedContinuation { continuation in
+        // Run full Vision AI intelligence (same engine as the Vision AI button) on the discovered
+        // document so imported photos get rich titles, summaries, metadata, expiry dates, and
+        // evidence bounding-box highlights automatically.
+        var finalTitle = candidate.title
+        var finalSummary = buildCleanSummary(for: candidate)
+        var finalRawOcr = candidate.rawOcrText
+        var finalMetaJson = metaJson
+        var finalLens = candidate.lens
+        var finalExpiryMs: Int64 = 0
+        var finalCoordsJson = "{}"
+        var detectedExpiryDate: Date? = nil
+
+        if resolvedImage != nil {
+            let visionResult = await DocumentIntelligenceService.shared.analyze(image: finalImage)
+            if !visionResult.rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                finalRawOcr = visionResult.rawText
+            }
+            if !visionResult.inferredTitle.isEmpty &&
+                visionResult.inferredTitle != "Document" &&
+                visionResult.inferredTitle != "Photo" {
+                finalTitle = visionResult.inferredTitle
+            }
+            if !visionResult.inferredSummary.isEmpty {
+                finalSummary = visionResult.inferredSummary
+            }
+            if !visionResult.metadata.isEmpty {
+                finalMetaJson = visionResult.metadataJson
+            }
+            if !visionResult.inferredLens.isEmpty {
+                finalLens = visionResult.inferredLens
+            }
+            if !visionResult.evidenceCoordinates.isEmpty {
+                finalCoordsJson = visionResult.coordinatesJson
+            }
+            if let expiry = visionResult.detectedExpiryDate {
+                detectedExpiryDate = expiry
+                finalExpiryMs = Int64(expiry.timeIntervalSince1970 * 1000)
+            }
+        }
+
+        let importedItemId: String? = await withCheckedContinuation { continuation in
             bridge.importCapturedDocument(
                 tempPath: tempPath,
                 sourceName: "GALLERY",
-                title: candidate.title,
-                summary: cleanSummary,
-                rawOcrText: candidate.rawOcrText,
-                parsedMetadataJson: metaJson,
-                lensTags: [candidate.lens],
-                primaryLensId: candidate.lens,
-                expiryDateMillis: 0,
-                evidenceCoordinatesJson: "{}"
+                title: finalTitle,
+                summary: finalSummary,
+                rawOcrText: finalRawOcr,
+                parsedMetadataJson: finalMetaJson,
+                lensTags: [finalLens],
+                primaryLensId: finalLens,
+                expiryDateMillis: finalExpiryMs,
+                evidenceCoordinatesJson: finalCoordsJson
             ) { itemId in
                 try? FileManager.default.removeItem(atPath: tempPath)
-                continuation.resume(returning: itemId != nil)
+                continuation.resume(returning: itemId)
             }
         }
-        if saved {
+        if let importedItemId {
+            if let expiry = detectedExpiryDate {
+                VaultNotificationScheduler.syncAlerts(itemId: importedItemId, expiryDate: expiry, alertDate: nil)
+            }
             candidates.removeAll { $0.id == candidate.id }
+            return true
         }
-        return saved
+        return false
     }
 
     func ingestAllCandidates() async -> Int {
