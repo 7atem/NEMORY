@@ -779,13 +779,25 @@ final class LifePulseEngine: ObservableObject {
 final class AutoEcosystemSyncManager: ObservableObject {
     static let shared = AutoEcosystemSyncManager()
 
-    @AppStorage("nemory_auto_sync_enabled") var isAutoSyncEnabled: Bool = true
+    private static let autoSyncKey = "nemory_auto_sync_enabled"
+
+    @Published var isAutoSyncEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(isAutoSyncEnabled, forKey: Self.autoSyncKey)
+        }
+    }
     @Published var isSyncing: Bool = false
     @Published var lastAutoSyncDate: Date? = nil
 
     private let minIntervalSeconds: TimeInterval = 15 * 60
 
-    private init() {}
+    private init() {
+        if UserDefaults.standard.object(forKey: Self.autoSyncKey) == nil {
+            self.isAutoSyncEnabled = true
+        } else {
+            self.isAutoSyncEnabled = UserDefaults.standard.bool(forKey: Self.autoSyncKey)
+        }
+    }
 
     func syncIfNeeded(force: Bool = false) {
         guard isAutoSyncEnabled || force else { return }

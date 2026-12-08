@@ -505,7 +505,7 @@ struct TravelTripHubView: View {
                     heroTripCard(trip: trip)
 
                     // Live Destination Weather (auto-resolved from real destination airport or location)
-                    if weather.weather != nil {
+                    if weather.currentWeather != nil {
                         liveWeatherCard(trip: trip)
                     }
 
