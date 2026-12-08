@@ -1,9 +1,11 @@
 package com.vaultbrain.sync.drive.di
 
 import android.content.Context
-import com.vaultbrain.sync.drive.DriveBackupManager
 import com.vaultbrain.core.database.VaultDatabase
+import com.vaultbrain.core.database.repository.VaultRepository
 import com.vaultbrain.core.security.KeystoreManager
+import com.vaultbrain.sync.drive.DriveBackupManager
+import com.vaultbrain.sync.drive.PortableNemoryBackupManager
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -22,4 +24,11 @@ object DriveModule {
         database: VaultDatabase,
         keystoreManager: KeystoreManager
     ): DriveBackupManager = DriveBackupManager(context, database, keystoreManager)
+
+    @Provides
+    @Singleton
+    fun providePortableNemoryBackupManager(
+        @ApplicationContext context: Context,
+        vaultRepository: VaultRepository
+    ): PortableNemoryBackupManager = PortableNemoryBackupManager(context, vaultRepository)
 }

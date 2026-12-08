@@ -116,6 +116,12 @@ fun SettingsScreen(
         uri?.let { viewModel.exportPortableBackup(it, backupPassphrase) }
         backupPassphrase = ""
     }
+    val exportCrossPlatformBackup = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        uri?.let { viewModel.exportCrossPlatformBackup(it, backupPassphrase) }
+        backupPassphrase = ""
+    }
     val importBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let { viewModel.importPortableBackup(it, backupPassphrase) }
         backupPassphrase = ""
@@ -144,12 +150,21 @@ fun SettingsScreen(
     }
 
     backupAction?.let { action ->
-        val minLength = if (action == BackupAction.EXPORT) 12 else 1
+        val isExport = action == BackupAction.EXPORT || action == BackupAction.EXPORT_CROSS_PLATFORM
+        val minLength = if (action == BackupAction.EXPORT) 12 else if (action == BackupAction.EXPORT_CROSS_PLATFORM) 8 else 1
         val remaining = (minLength - backupPassphrase.length).coerceAtLeast(0)
         AlertDialog(
             onDismissRequest = { backupAction = null; backupPassphrase = ""; showBackupPassphrase = false },
             title = {
-                Text(stringResource(if (action == BackupAction.EXPORT) R.string.settings_backup_export else R.string.settings_backup_restore))
+                Text(
+                    stringResource(
+                        when (action) {
+                            BackupAction.EXPORT -> R.string.settings_backup_export
+                            BackupAction.EXPORT_CROSS_PLATFORM -> R.string.settings_backup_export_ios
+                            BackupAction.IMPORT -> R.string.settings_backup_restore
+                        }
+                    )
+                )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(VaultSpacing.sm)) {
@@ -170,10 +185,10 @@ fun SettingsScreen(
                                 if (backupPassphrase.length >= minLength) {
                                     backupAction = null
                                     showBackupPassphrase = false
-                                    if (action == BackupAction.EXPORT) {
-                                        exportBackup.launch("nemory-${java.time.LocalDate.now()}.nemorybackup")
-                                    } else {
-                                        importBackup.launch(arrayOf("application/octet-stream", "application/zip", "*/*"))
+                                    when (action) {
+                                        BackupAction.EXPORT -> exportBackup.launch("nemory-${java.time.LocalDate.now()}.nemorybackup")
+                                        BackupAction.EXPORT_CROSS_PLATFORM -> exportCrossPlatformBackup.launch("nemory-portable-${java.time.LocalDate.now()}.nemorybackup")
+                                        BackupAction.IMPORT -> importBackup.launch(arrayOf("application/octet-stream", "application/zip", "*/*"))
                                     }
                                 }
                             }
@@ -189,7 +204,7 @@ fun SettingsScreen(
                                 )
                             }
                         },
-                        supportingText = if (action == BackupAction.EXPORT) {
+                        supportingText = if (isExport) {
                             {
                                 Text(
                                     if (remaining > 0) stringResource(R.string.settings_backup_passphrase_remaining, remaining)
@@ -206,10 +221,10 @@ fun SettingsScreen(
                     onClick = {
                         backupAction = null
                         showBackupPassphrase = false
-                        if (action == BackupAction.EXPORT) {
-                            exportBackup.launch("nemory-${java.time.LocalDate.now()}.nemorybackup")
-                        } else {
-                            importBackup.launch(arrayOf("application/octet-stream", "application/zip", "*/*"))
+                        when (action) {
+                            BackupAction.EXPORT -> exportBackup.launch("nemory-${java.time.LocalDate.now()}.nemorybackup")
+                            BackupAction.EXPORT_CROSS_PLATFORM -> exportCrossPlatformBackup.launch("nemory-portable-${java.time.LocalDate.now()}.nemorybackup")
+                            BackupAction.IMPORT -> importBackup.launch(arrayOf("application/octet-stream", "application/zip", "*/*"))
                         }
                     }
                 ) { Text(stringResource(R.string.settings_continue)) }
@@ -366,6 +381,7 @@ fun SettingsScreen(
                 onDriveToggle = viewModel::setDriveBackupEnabled,
                 onGmailToggle = viewModel::setGmailIntegrationEnabled,
                 onExportBackup = { backupAction = BackupAction.EXPORT },
+                onExportIosBackup = { backupAction = BackupAction.EXPORT_CROSS_PLATFORM },
                 onImportBackup = { backupAction = BackupAction.IMPORT }
             )
 
@@ -901,6 +917,7 @@ private fun DataManagementSection(
     onDriveToggle: (Boolean) -> Unit,
     onGmailToggle: (Boolean) -> Unit,
     onExportBackup: () -> Unit,
+    onExportIosBackup: () -> Unit,
     onImportBackup: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -944,6 +961,9 @@ private fun DataManagementSection(
                 Text(stringResource(R.string.settings_backup_restore))
             }
         }
+        TextButton(onClick = onExportIosBackup, enabled = !state.backupInProgress) {
+            Text(stringResource(R.string.settings_backup_export_ios))
+        }
         if (state.backupInProgress) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -968,7 +988,7 @@ private fun DataManagementSection(
     }
 }
 
-private enum class BackupAction { EXPORT, IMPORT }
+private enum class BackupAction { EXPORT, EXPORT_CROSS_PLATFORM, IMPORT }
 
 @Composable
 private fun ConnectionsSection(onManageClick: () -> Unit) {

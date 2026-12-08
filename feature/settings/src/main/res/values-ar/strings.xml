@@ -77,6 +77,7 @@
     <string name="settings_backup_portable">نسخة احتياطية قابلة للنقل</string>
     <string name="settings_backup_portable_body">تشمل الخزنة المشفرة والوسائط الخاصة. ستحتاج كلمة المرور على كل جهاز ولا يمكن استعادتها إذا فُقدت.</string>
     <string name="settings_backup_export">تصدير نسخة</string>
+    <string name="settings_backup_export_ios">تصدير لـ iOS (.nemorybackup)</string>
     <string name="settings_backup_restore">استعادة نسخة</string>
     <string name="settings_backup_passphrase">كلمة مرور النسخة</string>
     <string name="settings_backup_passphrase_help">استخدم 12 حرفًا على الأقل للنسخة الجديدة واحفظ كلمة المرور بأمان.</string>

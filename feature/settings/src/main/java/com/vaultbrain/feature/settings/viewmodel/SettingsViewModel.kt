@@ -12,6 +12,7 @@ import com.vaultbrain.shared.database.dao.AuditLogDao
 import com.vaultbrain.shared.database.entity.AuditLogEntity
 import com.vaultbrain.core.security.AuthManager
 import com.vaultbrain.sync.drive.DriveBackupManager
+import com.vaultbrain.sync.drive.PortableNemoryBackupManager
 import com.vaultbrain.core.ai.llm.AiCapabilityManager
 import com.vaultbrain.core.ai.llm.OnDeviceModelStatus as PrivateAiStatus
 import com.vaultbrain.core.ai.llm.CloudConsentStore
@@ -75,6 +76,7 @@ class SettingsViewModel @Inject constructor(
     private val authManager: AuthManager,
     private val auditLogDao: AuditLogDao,
     private val driveBackupManager: DriveBackupManager,
+    private val portableNemoryBackupManager: PortableNemoryBackupManager,
     private val featureGate: FeatureGate,
     private val billingManager: BillingManager,
     private val aiCapabilityManager: AiCapabilityManager,
@@ -277,18 +279,44 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun exportCrossPlatformBackup(uri: Uri, passphrase: String) {
+        if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(backupInProgress = true)
+            val result = portableNemoryBackupManager.exportToUri(uri, passphrase.toCharArray())
+            _uiState.value = _uiState.value.copy(
+                backupInProgress = false,
+                toastMessage = result.fold(
+                    onSuccess = { count -> "Exported $count items (iOS compatible)" },
+                    onFailure = { it.message ?: "Backup failed" }
+                )
+            )
+        }
+    }
+
     fun importPortableBackup(uri: Uri, passphrase: String) {
         if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(backupInProgress = true)
-            val result = driveBackupManager.importFromUri(uri, passphrase.toCharArray())
-            _uiState.value = _uiState.value.copy(
-                backupInProgress = false,
-                toastMessage = result.fold(
-                    onSuccess = { "Backup restored. Close and reopen Nemory now." },
-                    onFailure = { it.message ?: "Restore failed" }
+            if (portableNemoryBackupManager.isCrossPlatformArchive(uri)) {
+                val result = portableNemoryBackupManager.importFromUri(uri, passphrase.toCharArray())
+                _uiState.value = _uiState.value.copy(
+                    backupInProgress = false,
+                    toastMessage = result.fold(
+                        onSuccess = { count -> "Imported $count items from portable backup" },
+                        onFailure = { it.message ?: "Restore failed" }
+                    )
                 )
-            )
+            } else {
+                val result = driveBackupManager.importFromUri(uri, passphrase.toCharArray())
+                _uiState.value = _uiState.value.copy(
+                    backupInProgress = false,
+                    toastMessage = result.fold(
+                        onSuccess = { "Backup restored. Close and reopen Nemory now." },
+                        onFailure = { it.message ?: "Restore failed" }
+                    )
+                )
+            }
         }
     }
 

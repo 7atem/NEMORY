@@ -58,6 +58,9 @@ object PortableNemoryBackupCodec {
         encodeDefaults = true
     }
 
+    fun isPortableArchive(headerBytes: ByteArray): Boolean =
+        headerBytes.size >= MAGIC.size && headerBytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
+
     fun encrypt(archive: PortableBackupArchive, passphrase: CharArray): ByteArray {
         check(!DecoySessionState.isDecoy.value) { "Backup export is unavailable in Decoy Mode." }
         require(passphrase.size >= MIN_PASSPHRASE_LENGTH) {
