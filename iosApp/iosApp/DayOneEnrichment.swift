@@ -67,13 +67,40 @@ final class PhotoLibraryScanner: ObservableObject {
     @Published var isAuthorized: Bool = false
     @Published var isAccessDenied: Bool = false
     @Published var isLimitedAccess: Bool = false
+    @Published var scannedHistoryCount: Int = 0
+    @Published var hasMoreToScan: Bool = false
 
+    private static let scannedIdsKey = "nemory_scanned_photo_ids"
     private let bridge = IosVaultBridge.shared
     private var scanCancelled = false
     private var scanTask: Task<Void, Never>?
+    private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
 
     init() {
         checkAuthorization()
+        scannedHistoryCount = loadScannedIds().count
+    }
+
+    private func loadScannedIds() -> Set<String> {
+        guard !DecoySessionState.shared.isDecoy else { return [] }
+        let saved = UserDefaults.standard.stringArray(forKey: Self.scannedIdsKey) ?? []
+        return Set(saved)
+    }
+
+    private func persistScannedIds(_ ids: Set<String>) {
+        guard !DecoySessionState.shared.isDecoy else { return }
+        let capped = Array(ids.prefix(5000))
+        UserDefaults.standard.set(capped, forKey: Self.scannedIdsKey)
+        scannedHistoryCount = capped.count
+    }
+
+    func resetScanHistory() {
+        guard !isScanning else { return }
+        UserDefaults.standard.removeObject(forKey: Self.scannedIdsKey)
+        scannedHistoryCount = 0
+        hasMoreToScan = false
+        candidates = []
+        statusMessage = String(localized: "Scan history cleared. Ready for a fresh scan.")
     }
 
     func checkAuthorization() {
@@ -117,7 +144,7 @@ final class PhotoLibraryScanner: ObservableObject {
         return isAuthorized
     }
 
-    func startScan(limit: Int = 40) {
+    func startScan(limit: Int = 60) {
         guard !isScanning else { return }
         scanTask?.cancel()
         scanTask = Task { [weak self] in
@@ -131,7 +158,23 @@ final class PhotoLibraryScanner: ObservableObject {
         statusMessage = String(localized: "Stopping scan…")
     }
 
-    func scanRecentPhotos(limit: Int = 40) async {
+    private func beginBackgroundGraceWindow() {
+        endBackgroundGraceWindow()
+        backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "NemoryPhotoScan") { [weak self] in
+            Task { @MainActor in
+                self?.cancelScan()
+                self?.endBackgroundGraceWindow()
+            }
+        }
+    }
+
+    private func endBackgroundGraceWindow() {
+        guard backgroundTaskID != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTaskID)
+        backgroundTaskID = .invalid
+    }
+
+    func scanRecentPhotos(limit: Int = 60) async {
         guard !DecoySessionState.shared.isDecoy else {
             self.candidates = []
             self.statusMessage = ""
@@ -158,9 +201,13 @@ final class PhotoLibraryScanner: ObservableObject {
         isScanning = true
         scanCancelled = false
         scanProgress = 0
-        candidates = []
-        statusMessage = String(localized: "Collecting recent screenshots and photos…")
+        statusMessage = String(localized: "Collecting unscanned screenshots and photos…")
+        beginBackgroundGraceWindow()
+
+        var scannedIds = loadScannedIds()
         defer {
+            persistScannedIds(scannedIds)
+            endBackgroundGraceWindow()
             isScanning = false
             scanCancelled = false
             scanTask = nil
@@ -169,10 +216,13 @@ final class PhotoLibraryScanner: ObservableObject {
         // Let SwiftUI render the scanning state and Stop button before PhotoKit work starts.
         await Task.yield()
 
-        // Collect assets off the main thread: prioritize Screenshots smart album first, then recent Camera Roll.
-        let scanBatch: [(asset: PHAsset, isScreenshot: Bool)] = await Task.detached(priority: .utility) {
+        let alreadyScannedSnapshot = scannedIds
+
+        // Collect unscanned assets off the main thread: prioritize Screenshots smart album first, then recent Camera Roll.
+        let batchResult: (items: [(asset: PHAsset, isScreenshot: Bool)], hasMore: Bool) = await Task.detached(priority: .utility) {
             var collected: [(PHAsset, Bool)] = []
             var seenIds = Set<String>()
+            var foundExtra = false
 
             let screenshotAlbums = PHAssetCollection.fetchAssetCollections(
                 with: .smartAlbum,
@@ -183,41 +233,50 @@ final class PhotoLibraryScanner: ObservableObject {
                 let ssOptions = PHFetchOptions()
                 ssOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
                 ssOptions.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
-                ssOptions.fetchLimit = min(25, limit)
                 let ssAssets = PHAsset.fetchAssets(in: screenshotsAlbum, options: ssOptions)
-                ssAssets.enumerateObjects { asset, _, _ in
-                    if seenIds.insert(asset.localIdentifier).inserted {
-                        collected.append((asset, true))
+                ssAssets.enumerateObjects { asset, _, stop in
+                    let id = asset.localIdentifier
+                    if alreadyScannedSnapshot.contains(id) || !seenIds.insert(id).inserted { return }
+                    if collected.count >= min(35, limit) {
+                        foundExtra = true
+                        stop.pointee = true
+                        return
                     }
+                    collected.append((asset, true))
                 }
             }
 
             if collected.count < limit {
                 let recentOptions = PHFetchOptions()
                 recentOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-                recentOptions.fetchLimit = limit
                 let recentAssets = PHAsset.fetchAssets(with: .image, options: recentOptions)
                 recentAssets.enumerateObjects { asset, _, stop in
+                    let id = asset.localIdentifier
+                    if alreadyScannedSnapshot.contains(id) || !seenIds.insert(id).inserted { return }
                     if collected.count >= limit {
+                        foundExtra = true
                         stop.pointee = true
                         return
                     }
-                    if seenIds.insert(asset.localIdentifier).inserted {
-                        let isSS = asset.mediaSubtypes.contains(.photoScreenshot)
-                        collected.append((asset, isSS))
-                    }
+                    let isSS = asset.mediaSubtypes.contains(.photoScreenshot)
+                    collected.append((asset, isSS))
                 }
             }
-            return collected
+            return (collected, foundExtra)
         }.value
 
         if scanCancelled || Task.isCancelled {
-            statusMessage = String(localized: "Scan stopped.")
+            statusMessage = String(localized: "Scan paused — progress saved.")
             return
         }
 
+        let scanBatch = batchResult.items
+        hasMoreToScan = batchResult.hasMore
+
         if scanBatch.isEmpty {
-            if isDemoMode {
+            if !scannedIds.isEmpty {
+                self.statusMessage = String(localized: "All photos in your library have been scanned.")
+            } else if isDemoMode {
                 self.candidates = demoDiscoveredCandidates()
                 self.statusMessage = String(localized: "Found 3 demo candidate documents ready for ingestion")
             } else if isLimitedAccess {
@@ -230,6 +289,7 @@ final class PhotoLibraryScanner: ObservableObject {
 
         let total = scanBatch.count
         var loadedImagesCount = 0
+        var newCandidatesCount = 0
 
         for (index, entry) in scanBatch.enumerated() {
             if scanCancelled || Task.isCancelled { break }
@@ -259,30 +319,42 @@ final class PhotoLibraryScanner: ObservableObject {
 
             if let text = ocrText {
                 loadedImagesCount += 1
+                scannedIds.insert(assetId)
+                if loadedImagesCount % 5 == 0 {
+                    persistScannedIds(scannedIds)
+                }
                 if let doc = analyzeOcrForDocument(
                     id: assetId,
                     text: text,
                     isScreenshot: isScreenshot,
                     creationDate: creationDate
-                ) {
+                ), !candidates.contains(where: { $0.id == doc.id }) {
                     candidates.append(doc)
+                    newCandidatesCount += 1
                 }
             }
         }
 
         scanProgress = 1.0
+        if scanCancelled || Task.isCancelled {
+            hasMoreToScan = true
+            self.statusMessage = String(localized: "Scan paused after \(loadedImagesCount) photos — tap Scan to continue.")
+            return
+        }
 
         if candidates.isEmpty {
-            if scanCancelled || Task.isCancelled {
-                self.statusMessage = String(localized: "Scan stopped.")
-            } else if isDemoMode {
+            if isDemoMode {
                 self.candidates = demoDiscoveredCandidates()
                 self.statusMessage = String(localized: "Found 3 demo candidate documents ready for ingestion")
             } else if loadedImagesCount == 0 {
                 self.statusMessage = String(localized: "Could not load images from Photos (check iCloud connection or Photos permission).")
+            } else if hasMoreToScan {
+                self.statusMessage = String(localized: "Scanned \(loadedImagesCount) photos — no documents yet. Tap to scan older photos.")
             } else {
                 self.statusMessage = String(localized: "Scanned \(loadedImagesCount) photos — no document text detected.")
             }
+        } else if hasMoreToScan {
+            self.statusMessage = String(localized: "Found \(newCandidatesCount) new documents in \(loadedImagesCount) photos. Tap to scan more.")
         } else {
             self.statusMessage = String(localized: "Discovered \(candidates.count) document candidates from \(loadedImagesCount) photos")
         }
@@ -1487,8 +1559,16 @@ struct DayOneHubView: View {
                 } label: {
                     HStack {
                         Image(systemName: "photo.stack.fill")
-                        Text(photosScanner.isScanning ? LocalizedStringKey("Scanning Photos…") : LocalizedStringKey("Scan Camera Roll for Documents"))
-                            .font(.subheadline.weight(.semibold))
+                        Group {
+                            if photosScanner.isScanning {
+                                Text("Scanning Photos…")
+                            } else if photosScanner.hasMoreToScan {
+                                Text("Scan Next Batch of Photos")
+                            } else {
+                                Text("Scan Camera Roll for Documents")
+                            }
+                        }
+                        .font(.subheadline.weight(.semibold))
                         Spacer()
                         if photosScanner.isScanning {
                             ProgressView()
@@ -1526,6 +1606,21 @@ struct DayOneHubView: View {
             Text(photosScanner.statusMessage)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+
+            if !photosScanner.isScanning && photosScanner.scannedHistoryCount > 0 {
+                HStack {
+                    Text("\(photosScanner.scannedHistoryCount) photos checked so far")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Reset History") {
+                        photosScanner.resetScanHistory()
+                    }
+                    .font(.caption2.weight(.semibold))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                }
+            }
 
             if photosScanner.isAccessDenied {
                 Button {

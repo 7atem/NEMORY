@@ -6307,6 +6307,106 @@
           }
         }
       }
+    },
+    "Scan history cleared. Ready for a fresh scan.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم مسح سجل الفحص. جاهز لفحص جديد."
+          }
+        }
+      }
+    },
+    "Collecting unscanned screenshots and photos…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ جمع لقطات الشاشة والصور غير المفحوصة…"
+          }
+        }
+      }
+    },
+    "Scan paused — progress saved.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم إيقاف الفحص مؤقتًا — تم حفظ التقدم."
+          }
+        }
+      }
+    },
+    "All photos in your library have been scanned.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم فحص جميع الصور في مكتبتك."
+          }
+        }
+      }
+    },
+    "Scan paused after %lld photos — tap Scan to continue.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف الفحص بعد %lld صور — اضغط فحص للمتابعة."
+          }
+        }
+      }
+    },
+    "Scanned %lld photos — no documents yet. Tap to scan older photos.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم فحص %lld صور — لا توجد مستندات بعد. اضغط لفحص الصور الأقدم."
+          }
+        }
+      }
+    },
+    "Found %lld new documents in %lld photos. Tap to scan more.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم العثور على %1 مستندات جديدة في %2 صور. اضغط لفحص المزيد."
+          }
+        }
+      }
+    },
+    "Scan Next Batch of Photos": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فحص الدفعة التالية من الصور"
+          }
+        }
+      }
+    },
+    "%lld photos checked so far": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم فحص %lld صور حتى الآن"
+          }
+        }
+      }
+    },
+    "Reset History": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة تعيين السجل"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
