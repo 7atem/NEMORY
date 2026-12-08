@@ -68,7 +68,21 @@ final class DocumentIntelligenceService: @unchecked Sendable {
 
     private func recognizeTextBlocks(cgImage: CGImage, orientation: UIImage.Orientation) async -> [TextBlock] {
         await withCheckedContinuation { continuation in
+            final class ResumeGuard: @unchecked Sendable {
+                private let lock = NSLock()
+                private var resumed = false
+                func tryResume() -> Bool {
+                    lock.lock()
+                    defer { lock.unlock() }
+                    if resumed { return false }
+                    resumed = true
+                    return true
+                }
+            }
+            let guardObj = ResumeGuard()
+
             let request = VNRecognizeTextRequest { request, error in
+                guard guardObj.tryResume() else { return }
                 guard error == nil, let observations = request.results as? [VNRecognizedTextObservation] else {
                     continuation.resume(returning: [])
                     return
@@ -99,11 +113,18 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             if #available(iOS 16.0, *) {
                 request.automaticallyDetectsLanguage = true
             }
+            request.recognitionLanguages = ["en-US", "ar-SA"]
 
             let cgOrientation = cgImageOrientation(from: orientation)
             let handler = VNImageRequestHandler(cgImage: cgImage, orientation: cgOrientation, options: [:])
             DispatchQueue.global(qos: .userInitiated).async {
-                try? handler.perform([request])
+                do {
+                    try handler.perform([request])
+                } catch {
+                    if guardObj.tryResume() {
+                        continuation.resume(returning: [])
+                    }
+                }
             }
         }
     }

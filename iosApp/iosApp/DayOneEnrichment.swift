@@ -641,26 +641,44 @@ final class BatchFilesImporter: ObservableObject {
             let title = url.deletingPathExtension().lastPathComponent
 
             if ext == "pdf" {
-                if let doc = PDFDocument(url: url) {
+                let extracted: (text: String, thumb: UIImage)? = await Task.detached(priority: .userInitiated) {
+                    guard let doc = PDFDocument(url: url) else { return nil }
                     let pageCount = doc.pageCount
-                    let text = (0..<min(3, pageCount)).compactMap { doc.page(at: $0)?.string }.joined(separator: "\n")
-                    let thumb = doc.page(at: 0)?.thumbnail(of: CGSize(width: 800, height: 1000), for: .mediaBox) ?? UIImage()
-
-                    let lens = inferLensFromText(text.isEmpty ? title : text)
-                    if await saveImportedFile(title: title, text: text, thumbnail: thumb, lens: lens, source: "FILES_PDF") {
+                    var text = (0..<min(3, pageCount))
+                        .compactMap { doc.page(at: $0)?.string }
+                        .joined(separator: "\n")
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                    let thumb = doc.page(at: 0)?.thumbnail(of: CGSize(width: 1000, height: 1400), for: .mediaBox) ?? UIImage()
+                    if text.count < 15 {
+                        // Scanned PDF without embedded text layer: run bilingual Vision OCR on page 1.
+                        let ocr = PhotoLibraryScanner.performFastOcr(on: thumb)
+                        if !ocr.isEmpty { text = ocr }
+                    }
+                    return (text, thumb)
+                }.value
+                if let extracted {
+                    let lens = inferLensFromText(extracted.text.isEmpty ? title : extracted.text)
+                    if await saveImportedFile(title: title, text: extracted.text, thumbnail: extracted.thumb, lens: lens, source: "FILES_PDF") {
                         successCount += 1
                     }
                 }
-            } else if ["jpg", "jpeg", "png", "heic"].contains(ext) {
-                if let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
-                    let text = PhotoLibraryScanner.shared.performFastOcr(on: image)
-                    let lens = inferLensFromText(text.isEmpty ? title : text)
-                    if await saveImportedFile(title: title, text: text, thumbnail: image, lens: lens, source: "FILES_IMAGE") {
+            } else if ["jpg", "jpeg", "png", "heic", "webp"].contains(ext) {
+                let extracted: (text: String, image: UIImage)? = await Task.detached(priority: .userInitiated) {
+                    guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { return nil }
+                    let text = PhotoLibraryScanner.performFastOcr(on: image)
+                    return (text, image)
+                }.value
+                if let extracted {
+                    let lens = inferLensFromText(extracted.text.isEmpty ? title : extracted.text)
+                    if await saveImportedFile(title: title, text: extracted.text, thumbnail: extracted.image, lens: lens, source: "FILES_IMAGE") {
                         successCount += 1
                     }
                 }
             } else if ["txt", "csv", "json"].contains(ext) {
-                if let text = try? String(contentsOf: url, encoding: .utf8) {
+                let text: String? = await Task.detached(priority: .userInitiated) {
+                    try? String(contentsOf: url, encoding: .utf8)
+                }.value
+                if let text {
                     let lens = inferLensFromText(text)
                     let thumb = DocumentCardRenderer.renderCard(
                         title: title,
@@ -681,13 +699,17 @@ final class BatchFilesImporter: ObservableObject {
 
     private func inferLensFromText(_ text: String) -> String {
         let lower = text.lowercased()
-        if lower.contains("flight") || lower.contains("airline") || lower.contains("hotel") || lower.contains("booking") {
+        if lower.contains("flight") || lower.contains("airline") || lower.contains("hotel") || lower.contains("booking") ||
+            lower.contains("رحلة") || lower.contains("طيران") || lower.contains("فندق") || lower.contains("حجز") {
             return "TRAVEL"
-        } else if lower.contains("doctor") || lower.contains("clinic") || lower.contains("health") || lower.contains("prescription") {
+        } else if lower.contains("doctor") || lower.contains("clinic") || lower.contains("health") || lower.contains("prescription") ||
+            lower.contains("طبيب") || lower.contains("عيادة") || lower.contains("وصفة") || lower.contains("مستشفى") || lower.contains("تحليل") {
             return "HEALTH"
-        } else if lower.contains("tax") || lower.contains("invoice") || lower.contains("receipt") || lower.contains("payment") || lower.contains("total") {
+        } else if lower.contains("tax") || lower.contains("invoice") || lower.contains("receipt") || lower.contains("payment") || lower.contains("total") ||
+            lower.contains("فاتورة") || lower.contains("إيصال") || lower.contains("الإجمالي") || lower.contains("ضريبة") || lower.contains("تحويل") {
             return "MONEY"
-        } else if lower.contains("passport") || lower.contains("visa") || lower.contains("license") || lower.contains("contract") || lower.contains("lease") {
+        } else if lower.contains("passport") || lower.contains("visa") || lower.contains("license") || lower.contains("contract") || lower.contains("lease") ||
+            lower.contains("جواز") || lower.contains("هوية") || lower.contains("تأشيرة") || lower.contains("رخصة") || lower.contains("عقد") || lower.contains("تأمين") {
             return "BUREAUCRACY"
         }
         return "GENERAL"
@@ -1063,7 +1085,11 @@ final class ContactsLifeAdminScanner: ObservableObject {
 
     func checkAuthorization() {
         let status = CNContactStore.authorizationStatus(for: .contacts)
-        self.isAuthorized = (status == .authorized)
+        if #available(iOS 18.0, *) {
+            self.isAuthorized = (status == .authorized || status == .limited)
+        } else {
+            self.isAuthorized = (status == .authorized)
+        }
     }
 
     func scanLifeAdminContacts() async {
@@ -1073,10 +1099,11 @@ final class ContactsLifeAdminScanner: ObservableObject {
             return
         }
         let isDemoMode = UserDefaults.standard.bool(forKey: "nemory_demo_mode")
+        checkAuthorization()
         if !isAuthorized {
             let granted = (try? await store.requestAccess(for: .contacts)) ?? false
-            self.isAuthorized = granted
-            guard granted else {
+            checkAuthorization()
+            guard granted || isAuthorized else {
                 if isDemoMode {
                     self.contacts = demoContacts()
                     self.statusMessage = String(localized: "Demo Life Directory loaded (Contacts access not granted)")
@@ -1089,45 +1116,57 @@ final class ContactsLifeAdminScanner: ObservableObject {
         }
 
         isScanning = true
-        statusMessage = "Searching contacts for doctors, insurers, landlords…"
+        statusMessage = String(localized: "Searching contacts for doctors, insurers, landlords…")
         defer { isScanning = false }
 
-        let keys = [
-            CNContactGivenNameKey,
-            CNContactFamilyNameKey,
-            CNContactOrganizationNameKey,
-            CNContactJobTitleKey,
-            CNContactPhoneNumbersKey,
-            CNContactEmailAddressesKey
-        ] as [CNKeyDescriptor]
+        let scanResult: Result<[LifeAdminContact], Error> = await Task.detached(priority: .userInitiated) {
+            let bgStore = CNContactStore()
+            let keys: [CNKeyDescriptor] = [
+                CNContactGivenNameKey as CNKeyDescriptor,
+                CNContactFamilyNameKey as CNKeyDescriptor,
+                CNContactOrganizationNameKey as CNKeyDescriptor,
+                CNContactJobTitleKey as CNKeyDescriptor,
+                CNContactPhoneNumbersKey as CNKeyDescriptor,
+                CNContactEmailAddressesKey as CNKeyDescriptor
+            ]
+            let request = CNContactFetchRequest(keysToFetch: keys)
+            var found: [LifeAdminContact] = []
+            let adminKeywords = [
+                "dr.", "dr ", "doctor", "dentist", "clinic", "hospital", "insurance",
+                "landlord", "realtor", "accountant", "cpa", "mechanic", "pharmacy",
+                "lawyer", "attorney", "bank", "plumber", "electrician",
+                "دكتور", "د.", "طبيب", "عيادة", "مستشفى", "صيدلية", "تأمين",
+                "محامي", "محاسب", "عقار", "مالك", "ميكانيكي", "بنك", "صيانة"
+            ]
+            do {
+                try bgStore.enumerateContacts(with: request) { contact, _ in
+                    let fullName = "\(contact.givenName) \(contact.familyName)".trimmingCharacters(in: .whitespaces)
+                    let org = contact.organizationName
+                    let job = contact.jobTitle
+                    let searchable = "\(fullName) \(org) \(job)".lowercased()
 
-        let request = CNContactFetchRequest(keysToFetch: keys)
-        var results: [LifeAdminContact] = []
-
-        let adminKeywords = ["dr", "doctor", "dentist", "clinic", "hospital", "insurance", "landlord", "realtor", "accountant", "cpa", "mechanic", "pharmacy"]
-
-        do {
-            try store.enumerateContacts(with: request) { contact, _ in
-                let fullName = "\(contact.givenName) \(contact.familyName)".trimmingCharacters(in: .whitespaces)
-                let org = contact.organizationName
-                let job = contact.jobTitle
-                let searchable = "\(fullName) \(org) \(job)".lowercased()
-
-                if adminKeywords.contains(where: { searchable.contains($0) }) {
-                    let phone = contact.phoneNumbers.first?.value.stringValue
-                    let email = contact.emailAddresses.first?.value as String?
-                    let role = !job.isEmpty ? job : (!org.isEmpty ? org : "Life Admin")
-                    results.append(LifeAdminContact(
-                        id: contact.identifier,
-                        name: fullName.isEmpty ? org : fullName,
-                        role: role,
-                        phone: phone,
-                        email: email,
-                        organization: org.isEmpty ? nil : org
-                    ))
+                    if adminKeywords.contains(where: { searchable.contains($0) }) {
+                        let phone = contact.phoneNumbers.first?.value.stringValue
+                        let email = contact.emailAddresses.first?.value as String?
+                        let role = !job.isEmpty ? job : (!org.isEmpty ? org : "Life Admin")
+                        found.append(LifeAdminContact(
+                            id: contact.identifier,
+                            name: fullName.isEmpty ? org : fullName,
+                            role: role,
+                            phone: phone,
+                            email: email,
+                            organization: org.isEmpty ? nil : org
+                        ))
+                    }
                 }
+                return .success(found)
+            } catch {
+                return .failure(error)
             }
+        }.value
 
+        switch scanResult {
+        case .success(let results):
             if results.isEmpty {
                 if isDemoMode {
                     self.contacts = demoContacts()
@@ -1140,7 +1179,7 @@ final class ContactsLifeAdminScanner: ObservableObject {
                 self.contacts = results
                 self.statusMessage = "Discovered \(results.count) Life Admin contact\(results.count == 1 ? "" : "s")"
             }
-        } catch {
+        case .failure:
             self.contacts = []
             self.statusMessage = String(localized: "Unable to read contacts.")
         }

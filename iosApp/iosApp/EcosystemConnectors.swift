@@ -73,6 +73,8 @@ final class RemindersConnector: NSObject, ObservableObject {
 
     /// Exports a document alert / due date into the native Apple Reminders app with an alarm.
     func createReminder(title: String, dueDate: Date, notes: String? = nil, priority: Int = 1) async -> Bool {
+        guard !DecoySessionState.shared.isDecoy else { return false }
+        checkAuthorization()
         if !isAuthorized {
             let granted = await requestAccess()
             guard granted else { return false }
@@ -105,6 +107,8 @@ final class RemindersConnector: NSObject, ObservableObject {
 
     /// Fetches pending reminders from Apple Reminders matching life admin keywords.
     func fetchLifeAdminReminders() async -> [ImportedReminder] {
+        guard !DecoySessionState.shared.isDecoy else { return [] }
+        checkAuthorization()
         if !isAuthorized {
             let granted = await requestAccess()
             guard granted else { return [] }
@@ -123,7 +127,12 @@ final class RemindersConnector: NSObject, ObservableObject {
                     return
                 }
 
-                let adminKeywords = ["bill", "pay", "renew", "passport", "visa", "license", "doctor", "dentist", "tax", "car", "insurance", "flight", "warranty"]
+                let adminKeywords = [
+                    "bill", "pay", "renew", "passport", "visa", "license", "doctor",
+                    "dentist", "tax", "car", "insurance", "flight", "warranty",
+                    "فاتورة", "دفع", "تجديد", "جواز", "تأشيرة", "رخصة", "طبيب",
+                    "دكتور", "ضريبة", "سيارة", "تأمين", "رحلة", "ضمان"
+                ]
                 let filtered = reminders.filter { r in
                     let lower = r.title.lowercased()
                     return adminKeywords.contains { lower.contains($0) }
@@ -171,6 +180,7 @@ final class WatchBridge: NSObject, WCSessionDelegate, ObservableObject, @uncheck
 
     /// Syncs urgent life admin alerts and recent documents to Apple Watch glance/complication.
     func syncVaultToWatch(urgentCount: Int, expiringSoonTitles: [String], todayTotalSpent: String? = nil) {
+        guard !DecoySessionState.shared.isDecoy else { return }
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated else { return }
