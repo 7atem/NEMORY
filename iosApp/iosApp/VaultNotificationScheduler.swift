@@ -24,9 +24,9 @@ enum VaultNotificationScheduler {
         let pendingAlert = alertDate.flatMap { $0 > now ? $0 : nil }
         guard pendingExpiry != nil || pendingAlert != nil else { return }
 
-        let center = UNUserNotificationCenter.current()
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             guard granted, !DecoySessionState.shared.isDecoy else { return }
+            let center = UNUserNotificationCenter.current()
             if let fireDate = pendingExpiry {
                 schedule(
                     center: center,

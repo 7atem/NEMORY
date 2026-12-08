@@ -300,7 +300,7 @@ struct VaultListView: View {
 
 // MARK: - Vault Card Row
 
-private struct VaultCardRow: View {
+struct VaultCardRow: View {
     let item: VaultItemSummary
 
     var body: some View {

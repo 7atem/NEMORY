@@ -53,9 +53,9 @@ final class VaultBackupManager: ObservableObject {
     @Published var isBusy: Bool = false
     @Published var statusMessage: String?
 
-    private static let magic = Data("NMRYBK01".utf8) // 8 bytes
-    private static let saltLength = 16
-    private static let pbkdf2Iterations: UInt32 = 210_000
+    private nonisolated static let magic = Data("NMRYBK01".utf8) // 8 bytes
+    private nonisolated static let saltLength = 16
+    private nonisolated static let pbkdf2Iterations: UInt32 = 210_000
     private let bridge = IosVaultBridge.shared
 
     enum BackupError: LocalizedError {
@@ -90,7 +90,7 @@ final class VaultBackupManager: ObservableObject {
         statusMessage = String(localized: "Preparing encrypted backup…")
         defer { isBusy = false }
 
-        let summaries: [VaultItemSummary] = await withCheckedContinuation { continuation in
+        let itemIds: [String] = await withCheckedContinuation { continuation in
             final class Once: @unchecked Sendable {
                 private let lock = NSLock()
                 private var done = false
@@ -104,21 +104,47 @@ final class VaultBackupManager: ObservableObject {
             let once = Once()
             bridge.startObservingItems { loaded in
                 if once.claim() {
-                    continuation.resume(returning: loaded)
+                    continuation.resume(returning: loaded.map { $0.id })
                 }
             }
         }
 
+        struct DetailSnapshot: Sendable {
+            let title: String
+            let summary: String?
+            let userNotes: String?
+            let rawOcrText: String?
+            let parsedMetadataJson: String
+            let lensTags: [String]
+            let primaryLensId: String
+            let expiryDateMillis: Int64
+            let capturedImageUri: String?
+        }
+
         var payloads: [BackupItemPayload] = []
-        for summary in summaries {
-            let detail: VaultItemDetail? = await withCheckedContinuation { continuation in
-                bridge.loadItemDetail(id: summary.id) { loaded in
-                    continuation.resume(returning: loaded)
+        for itemId in itemIds {
+            let snapshot: DetailSnapshot? = await withCheckedContinuation { continuation in
+                bridge.loadItemDetail(id: itemId) { loaded in
+                    guard let detail = loaded else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    let snap = DetailSnapshot(
+                        title: detail.title,
+                        summary: detail.summary,
+                        userNotes: detail.userNotes,
+                        rawOcrText: detail.rawOcrText,
+                        parsedMetadataJson: detail.parsedMetadataJson,
+                        lensTags: detail.lensTags,
+                        primaryLensId: detail.primaryLensId ?? detail.lensTags.first ?? "GENERAL",
+                        expiryDateMillis: detail.expiryDateMillis,
+                        capturedImageUri: detail.capturedImageUri
+                    )
+                    continuation.resume(returning: snap)
                 }
             }
-            guard let detail else { continue }
-            let metaJson = detail.parsedMetadataJson
-            let imagePath = detail.capturedImageUri
+            guard let snapshot else { continue }
+            let imagePath = snapshot.capturedImageUri
 
             let imageBase64: String? = await Task.detached(priority: .userInitiated) {
                 guard let path = imagePath, !path.isEmpty,
@@ -129,14 +155,14 @@ final class VaultBackupManager: ObservableObject {
             }.value
 
             payloads.append(BackupItemPayload(
-                title: detail.title,
-                summary: detail.summary,
-                userNotes: detail.userNotes,
-                rawOcrText: detail.rawOcrText,
-                parsedMetadataJson: metaJson,
-                lensTags: detail.lensTags,
-                primaryLensId: detail.primaryLensId ?? detail.lensTags.first ?? "GENERAL",
-                expiryDateMillis: detail.expiryDateMillis,
+                title: snapshot.title,
+                summary: snapshot.summary,
+                userNotes: snapshot.userNotes,
+                rawOcrText: snapshot.rawOcrText,
+                parsedMetadataJson: snapshot.parsedMetadataJson,
+                lensTags: snapshot.lensTags,
+                primaryLensId: snapshot.primaryLensId,
+                expiryDateMillis: snapshot.expiryDateMillis,
                 imageBase64: imageBase64
             ))
         }

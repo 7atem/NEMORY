@@ -108,7 +108,6 @@ struct RealVaultLensView: View {
 
     private var filtered: [VaultItemSummary] {
         items.filter { item in
-            item.primaryLensId?.uppercased() == lensId ||
             item.lensTags.contains { $0.uppercased() == lensId }
         }
     }
