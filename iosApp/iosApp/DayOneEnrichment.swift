@@ -70,6 +70,7 @@ final class PhotoLibraryScanner: ObservableObject {
 
     private let bridge = IosVaultBridge.shared
     private var scanCancelled = false
+    private var scanTask: Task<Void, Never>?
 
     init() {
         checkAuthorization()
@@ -116,11 +117,21 @@ final class PhotoLibraryScanner: ObservableObject {
         return isAuthorized
     }
 
-    func cancelScan() {
-        scanCancelled = true
+    func startScan(limit: Int = 40) {
+        guard !isScanning else { return }
+        scanTask?.cancel()
+        scanTask = Task { [weak self] in
+            await self?.scanRecentPhotos(limit: limit)
+        }
     }
 
-    func scanRecentPhotos(limit: Int = 60) async {
+    func cancelScan() {
+        scanCancelled = true
+        scanTask?.cancel()
+        statusMessage = String(localized: "Stopping scan…")
+    }
+
+    func scanRecentPhotos(limit: Int = 40) async {
         guard !DecoySessionState.shared.isDecoy else {
             self.candidates = []
             self.statusMessage = ""
@@ -152,10 +163,14 @@ final class PhotoLibraryScanner: ObservableObject {
         defer {
             isScanning = false
             scanCancelled = false
+            scanTask = nil
         }
 
+        // Let SwiftUI render the scanning state and Stop button before PhotoKit work starts.
+        await Task.yield()
+
         // Collect assets off the main thread: prioritize Screenshots smart album first, then recent Camera Roll.
-        let scanBatch: [(asset: PHAsset, isScreenshot: Bool)] = await Task.detached(priority: .userInitiated) {
+        let scanBatch: [(asset: PHAsset, isScreenshot: Bool)] = await Task.detached(priority: .utility) {
             var collected: [(PHAsset, Bool)] = []
             var seenIds = Set<String>()
 
@@ -168,7 +183,7 @@ final class PhotoLibraryScanner: ObservableObject {
                 let ssOptions = PHFetchOptions()
                 ssOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
                 ssOptions.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
-                ssOptions.fetchLimit = min(40, limit)
+                ssOptions.fetchLimit = min(25, limit)
                 let ssAssets = PHAsset.fetchAssets(in: screenshotsAlbum, options: ssOptions)
                 ssAssets.enumerateObjects { asset, _, _ in
                     if seenIds.insert(asset.localIdentifier).inserted {
@@ -196,6 +211,11 @@ final class PhotoLibraryScanner: ObservableObject {
             return collected
         }.value
 
+        if scanCancelled || Task.isCancelled {
+            statusMessage = String(localized: "Scan stopped.")
+            return
+        }
+
         if scanBatch.isEmpty {
             if isDemoMode {
                 self.candidates = demoDiscoveredCandidates()
@@ -215,21 +235,27 @@ final class PhotoLibraryScanner: ObservableObject {
             if scanCancelled || Task.isCancelled { break }
             scanProgress = Double(index) / Double(total)
             statusMessage = String(localized: "Scanning photo \(index + 1) of \(total)…")
+            await Task.yield()
 
             let asset = entry.asset
             let isScreenshot = entry.isScreenshot
             let assetId = asset.localIdentifier
             let creationDate = asset.creationDate
 
-            let ocrText: String? = await Task.detached(priority: .userInitiated) {
+            let ocrText: String? = await Task.detached(priority: .utility) {
+                guard !Task.isCancelled else { return nil }
                 guard let image = await Self.loadImage(
                     for: asset,
-                    targetSize: CGSize(width: 1200, height: 1600)
+                    targetSize: CGSize(width: 900, height: 1200),
+                    fastDelivery: true
                 ) else {
                     return nil
                 }
+                guard !Task.isCancelled else { return nil }
                 return Self.performFastOcr(on: image)
             }.value
+
+            if scanCancelled || Task.isCancelled { break }
 
             if let text = ocrText {
                 loadedImagesCount += 1
@@ -247,7 +273,9 @@ final class PhotoLibraryScanner: ObservableObject {
         scanProgress = 1.0
 
         if candidates.isEmpty {
-            if isDemoMode {
+            if scanCancelled || Task.isCancelled {
+                self.statusMessage = String(localized: "Scan stopped.")
+            } else if isDemoMode {
                 self.candidates = demoDiscoveredCandidates()
                 self.statusMessage = String(localized: "Found 3 demo candidate documents ready for ingestion")
             } else if loadedImagesCount == 0 {
@@ -260,43 +288,95 @@ final class PhotoLibraryScanner: ObservableObject {
         }
     }
 
-    private nonisolated static func loadImage(for asset: PHAsset, targetSize: CGSize) async -> UIImage? {
-        await withCheckedContinuation { continuation in
-            let options = PHImageRequestOptions()
-            options.isSynchronous = false
-            options.deliveryMode = .highQualityFormat
-            options.resizeMode = .fast
-            options.isNetworkAccessAllowed = true
+    private nonisolated static func loadImage(
+        for asset: PHAsset,
+        targetSize: CGSize,
+        fastDelivery: Bool = false,
+        timeoutSeconds: Double = 5.0
+    ) async -> UIImage? {
+        final class RequestState: @unchecked Sendable {
+            private let lock = NSLock()
+            private var resumed = false
+            private var requestID: PHImageRequestID = PHInvalidImageRequestID
+            private var continuation: CheckedContinuation<UIImage?, Never>?
 
-            final class ResumeGuard: @unchecked Sendable {
-                private let lock = NSLock()
-                private var resumed = false
-                func tryResume() -> Bool {
-                    lock.lock()
-                    defer { lock.unlock() }
-                    if resumed { return false }
-                    resumed = true
-                    return true
+            @discardableResult
+            func attach(continuation: CheckedContinuation<UIImage?, Never>) -> Bool {
+                lock.lock()
+                if resumed {
+                    lock.unlock()
+                    continuation.resume(returning: nil)
+                    return false
+                }
+                self.continuation = continuation
+                lock.unlock()
+                return true
+            }
+
+            func setRequestID(_ id: PHImageRequestID) {
+                lock.lock()
+                let alreadyDone = resumed
+                if !alreadyDone { requestID = id }
+                lock.unlock()
+                if alreadyDone && id != PHInvalidImageRequestID {
+                    PHImageManager.default().cancelImageRequest(id)
                 }
             }
-            let guardObj = ResumeGuard()
 
-            PHImageManager.default().requestImage(
-                for: asset,
-                targetSize: targetSize,
-                contentMode: .aspectFit,
-                options: options
-            ) { image, info in
-                let isDegraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
-                let isCancelled = (info?[PHImageCancelledKey] as? Bool) ?? false
-                let hasError = info?[PHImageErrorKey] != nil
-                if isDegraded && !isCancelled && !hasError {
+            func finish(with image: UIImage?) {
+                lock.lock()
+                guard !resumed else {
+                    lock.unlock()
                     return
                 }
-                if guardObj.tryResume() {
-                    continuation.resume(returning: image)
+                resumed = true
+                let cont = continuation
+                continuation = nil
+                let id = requestID
+                requestID = PHInvalidImageRequestID
+                lock.unlock()
+
+                if image == nil && id != PHInvalidImageRequestID {
+                    PHImageManager.default().cancelImageRequest(id)
+                }
+                cont?.resume(returning: image)
+            }
+        }
+
+        let state = RequestState()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard state.attach(continuation: continuation) else { return }
+
+                let options = PHImageRequestOptions()
+                options.isSynchronous = false
+                options.deliveryMode = fastDelivery ? .fastFormat : .highQualityFormat
+                options.resizeMode = .fast
+                options.isNetworkAccessAllowed = true
+
+                let reqID = PHImageManager.default().requestImage(
+                    for: asset,
+                    targetSize: targetSize,
+                    contentMode: .aspectFit,
+                    options: options
+                ) { image, info in
+                    let isDegraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
+                    let isCancelled = (info?[PHImageCancelledKey] as? Bool) ?? false
+                    let hasError = info?[PHImageErrorKey] != nil
+                    if !fastDelivery && isDegraded && !isCancelled && !hasError {
+                        return
+                    }
+                    state.finish(with: image)
+                }
+                state.setRequestID(reqID)
+
+                // Hard timeout so stalled iCloud Photos requests never hang the scanner.
+                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeoutSeconds) {
+                    state.finish(with: nil)
                 }
             }
+        } onCancel: {
+            state.finish(with: nil)
         }
     }
 
@@ -305,22 +385,23 @@ final class PhotoLibraryScanner: ObservableObject {
     }
 
     nonisolated static func performFastOcr(on image: UIImage) -> String {
-        guard let cgImage = image.cgImage else { return "" }
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = true
-        request.automaticallyDetectsLanguage = true
-        request.recognitionLanguages = ["en-US", "ar-SA"]
+        autoreleasepool {
+            guard let cgImage = image.cgImage else { return "" }
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = .accurate
+            request.usesLanguageCorrection = false
+            request.recognitionLanguages = ["en-US", "ar-SA"]
 
-        let orientation = cgImageOrientation(from: image.imageOrientation)
-        let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
-        do {
-            try handler.perform([request])
-            guard let observations = request.results else { return "" }
-            let lines = observations.compactMap { $0.topCandidates(1).first?.string }
-            return lines.joined(separator: "\n")
-        } catch {
-            return ""
+            let orientation = cgImageOrientation(from: image.imageOrientation)
+            let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
+            do {
+                try handler.perform([request])
+                guard let observations = request.results else { return "" }
+                let lines = observations.compactMap { $0.topCandidates(1).first?.string }
+                return lines.joined(separator: "\n")
+            } catch {
+                return ""
+            }
         }
     }
 
@@ -1402,9 +1483,7 @@ struct DayOneHubView: View {
 
             HStack(spacing: 10) {
                 Button {
-                    Task {
-                        await photosScanner.scanRecentPhotos()
-                    }
+                    photosScanner.startScan()
                 } label: {
                     HStack {
                         Image(systemName: "photo.stack.fill")

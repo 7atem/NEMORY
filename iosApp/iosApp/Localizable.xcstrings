@@ -6287,6 +6287,26 @@
           }
         }
       }
+    },
+    "Stopping scan…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ إيقاف الفحص…"
+          }
+        }
+      }
+    },
+    "Scan stopped.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم إيقاف الفحص."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
