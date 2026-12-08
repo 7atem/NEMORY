@@ -403,16 +403,37 @@ class VaultRepository(private val database: SharedVaultDatabase) {
         alertDateMillis: Long? = null,
         evidenceCoordinatesJson: String? = null,
     ): String {
+        val cleanTitle = title.trim().ifEmpty { "Scanned Document" }
+        val cleanSummary = summary?.trim()?.takeIf { it.isNotEmpty() } ?: "Document stored in Nemory Vault"
+        val cleanOcr = rawOcrText?.trim()?.takeIf { it.isNotEmpty() }
+        val normalizedNewOcr = cleanOcr?.let(::normalizeForDedup)
+
+        // Prevent duplicate imports (e.g., same receipt imported via Camera Roll and Files or repeated restore).
+        val active = items.getActive()
+        val duplicate = active.firstOrNull { existing ->
+            val existingOcr = existing.rawOcrText?.let(::normalizeForDedup)
+            if (normalizedNewOcr != null && normalizedNewOcr.length >= 40 && existingOcr != null) {
+                existingOcr == normalizedNewOcr
+            } else {
+                existing.title.equals(cleanTitle, ignoreCase = true) &&
+                    existing.summary.equals(cleanSummary, ignoreCase = true) &&
+                    existing.sourceType == source
+            }
+        }
+        if (duplicate != null) {
+            return duplicate.id
+        }
+
         val now = currentTimeMillis()
-        val id = "ios-item-$now"
+        val id = "ios-item-$now-${active.size}"
         val effectiveLens = primaryLensId ?: lensTags.firstOrNull() ?: "MONEY"
         val tags = if (lensTags.isEmpty()) listOf(effectiveLens) else lensTags
         items.insert(
             VaultItemEntity(
                 id = id,
-                title = title.trim().ifEmpty { "Scanned Document" },
-                summary = summary?.trim()?.takeIf { it.isNotEmpty() } ?: "Document stored in Nemory Vault",
-                rawOcrText = rawOcrText?.trim()?.takeIf { it.isNotEmpty() },
+                title = cleanTitle,
+                summary = cleanSummary,
+                rawOcrText = cleanOcr,
                 sourceType = source,
                 capturedImageUri = capturedImageUri,
                 parsedMetadata = parsedMetadataJson.trim().ifEmpty { "{}" },
@@ -425,6 +446,9 @@ class VaultRepository(private val database: SharedVaultDatabase) {
         )
         return id
     }
+
+    private fun normalizeForDedup(text: String): String =
+        text.trim().lowercase().replace(Regex("\\s+"), " ")
 
     /** Updates extracted intelligence on an item (OCR text, parsed metadata JSON, evidence coordinates). */
     suspend fun updateExtractedIntelligence(

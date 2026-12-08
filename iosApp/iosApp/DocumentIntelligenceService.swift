@@ -111,7 +111,8 @@ final class DocumentIntelligenceService: @unchecked Sendable {
                                 width: visionRect.size.width,
                                 height: visionRect.size.height
                             )
-                            let text = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let raw = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let text = Self.normalizeArabicNumerals(raw)
                             if !text.isEmpty {
                                 blocks.append(TextBlock(text: text, normalizedRect: uikitRect, confidence: candidate.confidence))
                             }
@@ -465,6 +466,28 @@ final class DocumentIntelligenceService: @unchecked Sendable {
 
         let confidence = min(0.97, Float(top.value) / 12.0 + 0.55)
         return (lens, docType, confidence)
+    }
+
+    /// Converts Arabic-Indic (٠-٩) and Extended Arabic-Indic (۰-۹) numerals plus Arabic decimal/thousands
+    /// separators into ASCII equivalents so amount, date, expiry, IBAN, and ID extractors handle Arabic documents.
+    nonisolated static func normalizeArabicNumerals(_ input: String) -> String {
+        var scalars = String.UnicodeScalarView()
+        scalars.reserveCapacity(input.unicodeScalars.count)
+        for scalar in input.unicodeScalars {
+            switch scalar.value {
+            case 0x0660...0x0669:
+                scalars.append(UnicodeScalar(0x30 + (scalar.value - 0x0660))!)
+            case 0x06F0...0x06F9:
+                scalars.append(UnicodeScalar(0x30 + (scalar.value - 0x06F0))!)
+            case 0x066B: // Arabic decimal separator ٫
+                scalars.append(UnicodeScalar(0x2E)!) // '.'
+            case 0x066C: // Arabic thousands separator ٬
+                scalars.append(UnicodeScalar(0x2C)!) // ','
+            default:
+                scalars.append(scalar)
+            }
+        }
+        return String(scalars)
     }
 
     private func isUiChromeNoise(_ text: String) -> Bool {

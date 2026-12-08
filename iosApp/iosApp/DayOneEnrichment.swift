@@ -624,16 +624,18 @@ final class PhotoLibraryScanner: ObservableObject {
     }
 
     private func extractPrice(from text: String) -> String? {
+        let normalized = DocumentIntelligenceService.normalizeArabicNumerals(text)
         let pattern = #"(?:(?:\$|€|£|USD|EUR|GBP|SAR|AED|EGP)\s*[0-9]+(?:[.,][0-9]{2})?|[0-9]+(?:[.,][0-9]{2})\s*(?:USD|EUR|GBP|SAR|AED|EGP|ر\.س|د\.إ|ج\.م))"#
-        if let match = text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) {
-            return String(text[match]).trimmingCharacters(in: .whitespaces)
+        if let match = normalized.range(of: pattern, options: [.regularExpression, .caseInsensitive]) {
+            return String(normalized[match]).trimmingCharacters(in: .whitespaces)
         }
         return nil
     }
 
     private func extractDate(from text: String) -> String? {
-        if let match = text.range(of: #"\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})\b"#, options: [.regularExpression]) {
-            return String(text[match])
+        let normalized = DocumentIntelligenceService.normalizeArabicNumerals(text)
+        if let match = normalized.range(of: #"\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})\b"#, options: [.regularExpression]) {
+            return String(normalized[match])
         }
         return nil
     }
