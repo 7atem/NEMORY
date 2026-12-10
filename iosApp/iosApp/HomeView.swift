@@ -497,6 +497,14 @@ struct HomeView: View {
             .onOpenURL { url in
                 handleIncomingURL(url)
             }
+            .onReceive(NotificationCenter.default.publisher(for: .nemoryOpenCapture)) { _ in
+                guard !DecoySessionState.shared.isDecoy else { return }
+                showingCaptureSheet = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .nemoryOpenBrain)) { _ in
+                guard !DecoySessionState.shared.isDecoy else { return }
+                navigateToBrain = true
+            }
             .onChange(of: lockManager.isDecoyMode) { _, isDecoy in
                 if isDecoy {
                     items = []

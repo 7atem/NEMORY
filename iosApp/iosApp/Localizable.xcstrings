@@ -7407,6 +7407,76 @@
           }
         }
       }
+    },
+    "Today Across Your Hubs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اليوم عبر مراكزك"
+          }
+        }
+      }
+    },
+    "Monthly Spend": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإنفاق الشهري"
+          }
+        }
+      }
+    },
+    "%lld docs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld مستندات"
+          }
+        }
+      }
+    },
+    "Today's Steps": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خطوات اليوم"
+          }
+        }
+      }
+    },
+    "Scan document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح مستند"
+          }
+        }
+      }
+    },
+    "Scan Document in Nemory": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح مستند في Nemory"
+          }
+        }
+      }
+    },
+    "Quick Scan": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسح سريع"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

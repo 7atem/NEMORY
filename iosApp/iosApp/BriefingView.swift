@@ -8,8 +8,23 @@ import shared
 struct BriefingView: View {
     private let bridge = IosVaultBridge.shared
 
+    @StateObject private var spending = SpendingAnalyticsEngine.shared
+    @StateObject private var trips = TripClusteringEngine.shared
+    @StateObject private var deliveries = DeliveriesTrackerEngine.shared
+    @StateObject private var health = HealthKitConnector.shared
+
     @State private var snapshot: BriefingSnapshot?
     @State private var didLoad = false
+    @State private var showingCaptureSheet = false
+
+    private var hasCrossHubSignals: Bool {
+        !DecoySessionState.shared.isDecoy && (
+            spending.hasRealData
+            || trips.activeTrip != nil
+            || !deliveries.activeDeliveries.isEmpty
+            || health.isAuthorized
+        )
+    }
 
     var body: some View {
         Group {
@@ -25,6 +40,85 @@ struct BriefingView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .padding(.vertical, 4)
+                    }
+
+                    if hasCrossHubSignals {
+                        Section("Today Across Your Hubs") {
+                            if spending.hasRealData {
+                                NavigationLink {
+                                    FinancialAnalyticsHubView()
+                                } label: {
+                                    Label {
+                                        HStack {
+                                            Text("Monthly Spend")
+                                            Spacer()
+                                            Text(spending.currentMonthTotal)
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(.green)
+                                        }
+                                    } icon: {
+                                        Image(systemName: "chart.pie.fill")
+                                            .foregroundStyle(.green)
+                                    }
+                                }
+                            }
+                            if let activeTrip = trips.activeTrip {
+                                NavigationLink {
+                                    TravelTripHubView()
+                                } label: {
+                                    Label {
+                                        HStack {
+                                            Text(activeTrip.destination)
+                                                .lineLimit(1)
+                                            Spacer()
+                                            Text("\(activeTrip.flightItems.count + activeTrip.lodgingItems.count + activeTrip.identityItems.count) docs")
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(.blue)
+                                        }
+                                    } icon: {
+                                        Image(systemName: "airplane.circle.fill")
+                                            .foregroundStyle(.blue)
+                                    }
+                                }
+                            }
+                            if let nextPkg = deliveries.activeDeliveries.first {
+                                NavigationLink {
+                                    DeliveriesTrackerHubView()
+                                } label: {
+                                    Label {
+                                        HStack {
+                                            Text(nextPkg.title)
+                                                .lineLimit(1)
+                                            Spacer()
+                                            Text(nextPkg.status.rawValue)
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(.orange)
+                                        }
+                                    } icon: {
+                                        Image(systemName: "box.truck.fill")
+                                            .foregroundStyle(.orange)
+                                    }
+                                }
+                            }
+                            if health.isAuthorized {
+                                NavigationLink {
+                                    HealthHubView()
+                                } label: {
+                                    Label {
+                                        HStack {
+                                            Text("Today's Steps")
+                                            Spacer()
+                                            Text("\(health.todaySteps)")
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(.red)
+                                        }
+                                    } icon: {
+                                        Image(systemName: "heart.fill")
+                                            .foregroundStyle(.red)
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     if !snapshot.recentItems.isEmpty {
@@ -101,10 +195,42 @@ struct BriefingView: View {
             }
         }
         .navigationTitle("Briefing")
-        .refreshable { reload() }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showingCaptureSheet = true
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                }
+                .accessibilityLabel("Scan document")
+            }
+        }
+        .sheet(isPresented: $showingCaptureSheet, onDismiss: {
+            reload()
+            Task { await refreshCrossHubs() }
+        }) {
+            CaptureSheet()
+        }
+        .refreshable {
+            reload()
+            await refreshCrossHubs()
+        }
+        .task {
+            await refreshCrossHubs()
+        }
         .onAppear {
             guard !didLoad else { return }
             reload()
+        }
+    }
+
+    private func refreshCrossHubs() async {
+        guard !DecoySessionState.shared.isDecoy else { return }
+        await spending.loadFromVault()
+        await trips.loadFromVault()
+        await deliveries.loadFromVault()
+        if health.isAuthorized {
+            await health.fetchLatestVitals()
         }
     }
 

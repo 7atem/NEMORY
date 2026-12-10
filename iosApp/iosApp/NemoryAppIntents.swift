@@ -3,6 +3,28 @@ import AppIntents
 import shared
 import UIKit
 
+extension Notification.Name {
+    static let nemoryOpenCapture = Notification.Name("nemoryOpenCapture")
+    static let nemoryOpenBrain = Notification.Name("nemoryOpenBrain")
+}
+
+// MARK: - 0. Quick Scan Document Intent (iPhone 16 Pro Action Button + Siri)
+
+struct QuickScanDocumentIntent: AppIntent {
+    static var title: LocalizedStringResource { "Scan Document in Nemory" }
+    static var description: IntentDescription { IntentDescription("Opens Nemory straight to document capture for receipts, boarding passes, prescriptions, and IDs.") }
+    static var openAppWhenRun: Bool { true }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard !DecoySessionState.shared.isDecoy else {
+            return .result(dialog: "Open Nemory to capture a document.")
+        }
+        NotificationCenter.default.post(name: .nemoryOpenCapture, object: nil)
+        return .result(dialog: "Opening Nemory capture.")
+    }
+}
+
 // MARK: - 1. Show Flight Gate Pass Intent
 
 struct ShowGatePassIntent: AppIntent {
@@ -15,14 +37,23 @@ struct ShowGatePassIntent: AppIntent {
         guard !DecoySessionState.shared.isDecoy else {
             return .result(dialog: "No active boarding passes found.")
         }
+        await TripClusteringEngine.shared.loadFromVault()
+        guard let flight = TripClusteringEngine.shared.activeTrip?.flightItems.first else {
+            return .result(dialog: "No saved boarding passes found in your vault yet. Scan a flight pass to enable Gate Pass.")
+        }
+        let flightNo = flight.flightNumber ?? flight.title
+        let origin = flight.originCode ?? "DEP"
+        let destination = flight.destinationCode ?? "ARR"
+        let gate = flight.gate ?? "—"
+        let seat = flight.seat ?? "—"
         LiveActivityManager.shared.startFlightLiveActivity(
-            flightNumber: "EK 203",
-            origin: "DXB",
-            destination: "JFK",
-            gate: "B22",
-            seat: "14A"
+            flightNumber: flightNo,
+            origin: origin,
+            destination: destination,
+            gate: gate,
+            seat: seat
         )
-        return .result(dialog: "Showing your Emirates Flight EK 203 boarding pass for Gate B22, Seat 14A.")
+        return .result(dialog: "Showing your \(flightNo) boarding pass (\(origin) to \(destination), Gate \(gate), Seat \(seat)).")
     }
 }
 
@@ -38,23 +69,52 @@ struct LogMedicationDoseIntent: AppIntent {
         guard !DecoySessionState.shared.isDecoy else {
             return .result(dialog: "Open Nemory to log a medication dose.")
         }
-        // Haptic feedback & logging
+        let firstHealthId: (id: String, title: String)? = await withCheckedContinuation { continuation in
+            final class Once: @unchecked Sendable {
+                private let lock = NSLock()
+                private var done = false
+                func claim() -> Bool {
+                    lock.lock(); defer { lock.unlock() }
+                    if done { return false }
+                    done = true
+                    return true
+                }
+            }
+            let once = Once()
+            IosVaultBridge.shared.startObservingItems { loaded in
+                if once.claim() {
+                    let med = loaded.first { $0.lensTags.contains("HEALTH") }
+                    continuation.resume(returning: med.map { ($0.id, $0.title) })
+                }
+            }
+        }
+        if let firstHealthId {
+            let fmt = DateFormatter()
+            fmt.dateFormat = "yyyy-MM-dd"
+            let doseKey = "nemory_dose_\(firstHealthId.id)_\(fmt.string(from: Date()))"
+            UserDefaults.standard.set(true, forKey: doseKey)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            return .result(dialog: "Logged today's dose for \(firstHealthId.title) in Nemory.")
+        }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-        return .result(dialog: "Logged your daily medication dose in Nemory. Stay healthy!")
+        return .result(dialog: "No saved prescriptions found yet. Add a medication in the Health Hub first.")
     }
 }
 
-// MARK: - 3. Track Amazon Package Delivery Intent
+// MARK: - 3. Track Package Delivery Intent
 
 struct TrackDeliveryIntent: AppIntent {
     static var title: LocalizedStringResource { "Track Package Delivery" }
-    static var description: IntentDescription { IntentDescription("Checks the arrival estimate for your incoming Amazon or carrier order.") }
+    static var description: IntentDescription { IntentDescription("Checks the arrival estimate for your incoming order.") }
     static var openAppWhenRun: Bool { false }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard !DecoySessionState.shared.isDecoy,
-              let active = DeliveriesTrackerEngine.shared.activeDeliveries.first else {
+        guard !DecoySessionState.shared.isDecoy else {
+            return .result(dialog: "No active deliveries found in your vault.")
+        }
+        await DeliveriesTrackerEngine.shared.loadFromVault()
+        guard let active = DeliveriesTrackerEngine.shared.activeDeliveries.first else {
             return .result(dialog: "No active deliveries found in your vault.")
         }
 
@@ -77,7 +137,8 @@ struct SearchVaultIntent: AppIntent {
         guard !DecoySessionState.shared.isDecoy else {
             return .result(dialog: "Open Nemory to search.")
         }
-        return .result(dialog: "Searching Nemory vault for \"\(query)\".")
+        NotificationCenter.default.post(name: .nemoryOpenBrain, object: nil)
+        return .result(dialog: "Opening Nemory Brain for \"\(query)\".")
     }
 }
 
@@ -85,6 +146,17 @@ struct SearchVaultIntent: AppIntent {
 
 struct NemoryShortcutsProvider: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: QuickScanDocumentIntent(),
+            phrases: [
+                "Scan document in \(.applicationName)",
+                "Capture receipt in \(.applicationName)",
+                "Quick scan with \(.applicationName)"
+            ],
+            shortTitle: "Quick Scan",
+            systemImageName: "doc.viewfinder.fill"
+        )
+
         AppShortcut(
             intent: ShowGatePassIntent(),
             phrases: [
@@ -111,7 +183,7 @@ struct NemoryShortcutsProvider: AppShortcutsProvider {
             intent: TrackDeliveryIntent(),
             phrases: [
                 "Track my package in \(.applicationName)",
-                "Where is my Amazon order in \(.applicationName)",
+                "Where is my package in \(.applicationName)",
                 "Check delivery in \(.applicationName)"
             ],
             shortTitle: "Track Delivery",
