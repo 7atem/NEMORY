@@ -973,12 +973,13 @@ struct VaultItemDetailView: View {
                 ) {
                     if let detectedExpiry {
                         let expiryMs = Int64(detectedExpiry.timeIntervalSince1970 * 1000)
-                        bridge.setItemDates(id: itemId, expiryMillis: expiryMs, alertMillis: detail?.alertDateMillis ?? 0) {
+                        let existingAlertMs = detail?.secondaryAlertDateMillis ?? 0
+                        bridge.setItemDates(id: itemId, expiryMillis: expiryMs, alertMillis: existingAlertMs) {
                             VaultNotificationScheduler.syncAlerts(
                                 itemId: itemId,
                                 expiryDate: detectedExpiry,
-                                alertDate: (detail?.alertDateMillis ?? 0) > 0
-                                    ? Date(timeIntervalSince1970: TimeInterval(detail?.alertDateMillis ?? 0) / 1000.0)
+                                alertDate: existingAlertMs > 0
+                                    ? Date(timeIntervalSince1970: TimeInterval(existingAlertMs) / 1000.0)
                                     : nil
                             )
                             isAnalyzingItem = false
