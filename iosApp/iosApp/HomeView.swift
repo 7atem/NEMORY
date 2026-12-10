@@ -362,7 +362,12 @@ struct HomeView: View {
                         .padding(.horizontal, 20)
                     }
 
-                    // Clean Grouped Life Hubs List
+                    // Clean Grouped Life Hubs List (with live real-data badges)
+                    let moneyCount = items.filter { $0.lensTags.contains("MONEY") }.count
+                    let travelCount = items.filter { $0.lensTags.contains("TRAVEL") }.count
+                    let healthCount = items.filter { $0.lensTags.contains("HEALTH") }.count
+                    let activeDeliveriesCount = DeliveriesTrackerEngine.shared.activeDeliveries.count
+
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Life Hubs")
                             .font(.headline)
@@ -375,7 +380,8 @@ struct HomeView: View {
                                     title: "Import & Photos Scan",
                                     subtitle: "Photos, screenshots, PDFs & starter packs",
                                     icon: "sparkles.rectangle.stack.fill",
-                                    tint: .purple
+                                    tint: .purple,
+                                    badge: items.isEmpty ? String(localized: "Start") : nil
                                 )
                             }
                             Divider().padding(.leading, 56)
@@ -385,7 +391,8 @@ struct HomeView: View {
                                     title: "Finance & Spend",
                                     subtitle: "Spending, warranties & CSV export",
                                     icon: "chart.pie.fill",
-                                    tint: .green
+                                    tint: .green,
+                                    badge: moneyCount > 0 ? "\(moneyCount)" : nil
                                 )
                             }
                             Divider().padding(.leading, 56)
@@ -395,7 +402,8 @@ struct HomeView: View {
                                     title: "Travel & Trips",
                                     subtitle: "Trip binders & boarding passes",
                                     icon: "airplane.circle.fill",
-                                    tint: .blue
+                                    tint: .blue,
+                                    badge: travelCount > 0 ? "\(travelCount)" : nil
                                 )
                             }
                             Divider().padding(.leading, 56)
@@ -405,7 +413,10 @@ struct HomeView: View {
                                     title: "Health & Medical",
                                     subtitle: "Vitals, prescriptions & records",
                                     icon: "heart.text.square.fill",
-                                    tint: .red
+                                    tint: .red,
+                                    badge: health.isAuthorized && health.todaySteps > 0
+                                        ? "\(health.todaySteps)"
+                                        : (healthCount > 0 ? "\(healthCount)" : nil)
                                 )
                             }
                             Divider().padding(.leading, 56)
@@ -415,7 +426,8 @@ struct HomeView: View {
                                     title: "Deliveries",
                                     subtitle: "Order tracking & arrivals",
                                     icon: "box.truck.fill",
-                                    tint: .orange
+                                    tint: .orange,
+                                    badge: activeDeliveriesCount > 0 ? "\(activeDeliveriesCount)" : nil
                                 )
                             }
                             Divider().padding(.leading, 56)
@@ -425,7 +437,8 @@ struct HomeView: View {
                                     title: "Apple Ecosystem",
                                     subtitle: "Calendar, Reminders, Watch & Notes",
                                     icon: "antenna.radiowaves.left.and.right",
-                                    tint: .teal
+                                    tint: .teal,
+                                    badge: (calendar.isAuthorized || health.isAuthorized) ? String(localized: "Synced") : nil
                                 )
                             }
                         }
@@ -776,6 +789,35 @@ struct HomeView: View {
                 .padding(.vertical, 4)
             }
             .buttonStyle(.plain)
+
+            if !health.isAuthorized || !calendar.isAuthorized {
+                Button {
+                    Task {
+                        if !health.isAuthorized {
+                            await health.requestAuthorization()
+                        }
+                        if !calendar.isAuthorized {
+                            _ = await calendar.requestAccess()
+                            _ = await reminders.requestAccess()
+                        }
+                        AutoEcosystemSyncManager.shared.syncIfNeeded(force: true)
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "bolt.fill")
+                            .font(.caption.weight(.bold))
+                        Text("Connect All Apple Services (1 Tap)")
+                            .font(.caption.weight(.bold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+            }
         }
         .padding(14)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18))
@@ -899,6 +941,7 @@ private struct HomeHubRow: View {
     let subtitle: LocalizedStringKey
     let icon: String
     let tint: Color
+    var badge: String? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -919,6 +962,15 @@ private struct HomeHubRow: View {
             }
 
             Spacer()
+
+            if let badge, !badge.isEmpty {
+                Text(badge)
+                    .font(.caption2.weight(.bold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(tint.opacity(0.15), in: Capsule())
+                    .foregroundStyle(tint)
+            }
 
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))

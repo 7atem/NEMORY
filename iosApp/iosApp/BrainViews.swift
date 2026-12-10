@@ -12,6 +12,7 @@ struct BrainView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var messages: [BrainMessage] = []
+    @State private var vaultItems: [VaultItemSummary] = []
     @State private var draft = ""
     @State private var didStartObserving = false
     @State private var isThinking = false
@@ -19,14 +20,34 @@ struct BrainView: View {
     @FocusState private var inputFocused: Bool
     @Environment(\.layoutDirection) private var layoutDirection
 
-    // Localized: the chip shows the question and tapping sends the same text to Brain.
-    private let suggestions = [
-        String(localized: "What are my upcoming flights & documents?"),
-        String(localized: "Expiring documents & renewals"),
-        String(localized: "Life admin reminders & calendar"),
-        String(localized: "Recent receipts & spend"),
-        String(localized: "Collections overview")
-    ]
+    // Dynamically tailored to what's actually in the user's vault (lowest effort 1-tap questions)
+    private var suggestions: [String] {
+        guard !DecoySessionState.shared.isDecoy, !vaultItems.isEmpty else {
+            return [
+                String(localized: "What are my upcoming flights & documents?"),
+                String(localized: "Expiring documents & renewals"),
+                String(localized: "Life admin reminders & calendar"),
+                String(localized: "Recent receipts & spend"),
+                String(localized: "Collections overview")
+            ]
+        }
+        var dynamic: [String] = []
+        if vaultItems.contains(where: { $0.lensTags.contains("MONEY") }) {
+            dynamic.append(String(localized: "Recent receipts & spend"))
+        }
+        if vaultItems.contains(where: { $0.lensTags.contains("TRAVEL") }) {
+            dynamic.append(String(localized: "What are my upcoming flights & documents?"))
+        }
+        if vaultItems.contains(where: { $0.lensTags.contains("HEALTH") }) {
+            dynamic.append(String(localized: "List my prescriptions & medical records"))
+        }
+        dynamic.append(String(localized: "Expiring documents & renewals"))
+        if let newest = vaultItems.first, !newest.title.isEmpty {
+            let shortTitle = String(newest.title.prefix(28))
+            dynamic.append(String(localized: "Summarize \"\(shortTitle)\""))
+        }
+        return Array(dynamic.prefix(5))
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -210,6 +231,11 @@ struct BrainView: View {
             bridge.startObservingBrainMessages { loaded in
                 messages = loaded
             }
+            if !DecoySessionState.shared.isDecoy {
+                bridge.startObservingItems { loaded in
+                    vaultItems = loaded
+                }
+            }
         }
     }
 
@@ -260,6 +286,14 @@ private struct MessageBubble: View {
                                 lineWidth: 0.5
                             )
                     )
+                    .contextMenu {
+                        Button {
+                            UIPasteboard.general.string = message.text
+                            UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        } label: {
+                            Label("Copy Answer", systemImage: "doc.on.doc")
+                        }
+                    }
                     .foregroundStyle(message.role == "user" ? .white : .primary)
                     .shadow(color: Color.black.opacity(message.role == "user" ? 0.08 : 0.03), radius: 4, y: 2)
 

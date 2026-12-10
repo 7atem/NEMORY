@@ -7477,6 +7477,56 @@
           }
         }
       }
+    },
+    "Connect All Apple Services (1 Tap)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ربط جميع خدمات Apple (بضغطة واحدة)"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابدأ"
+          }
+        }
+      }
+    },
+    "List my prescriptions & medical records": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعرض روشتاتي وسجلاتي الطبية"
+          }
+        }
+      }
+    },
+    "Summarize \"%@\"": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لخّص \"%@\""
+          }
+        }
+      }
+    },
+    "Copy Answer": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ الإجابة"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
