@@ -487,11 +487,6 @@ struct DeliveriesTrackerHubView: View {
                 engine.loadDemoPreview()
             } else {
                 await engine.loadFromVault()
-                if UIPasteboard.general.hasStrings,
-                   let clip = UIPasteboard.general.string,
-                   DeliveriesTrackerEngine.looksLikeOrderClipboard(clip) {
-                    detectedClipboardOrder = clip
-                }
             }
         }
         .refreshable {

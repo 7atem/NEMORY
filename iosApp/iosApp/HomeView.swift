@@ -457,7 +457,6 @@ struct HomeView: View {
                 .readableWidth()
             }
             .refreshable {
-                clipboard.checkClipboard()
                 bridge.loadBriefing { snapshot in
                     briefing = snapshot
                     pulse.refresh(
@@ -547,7 +546,6 @@ struct HomeView: View {
                 }
             }
             .onAppear {
-                clipboard.checkClipboard()
                 startObserversIfNeeded()
             }
         }

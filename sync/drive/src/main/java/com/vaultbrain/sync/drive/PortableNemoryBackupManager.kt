@@ -2,6 +2,7 @@ package com.vaultbrain.sync.drive
 
 import android.content.Context
 import android.net.Uri
+import android.util.Base64
 import com.vaultbrain.core.common.security.DecoySessionState
 import com.vaultbrain.core.database.repository.VaultRepository
 import com.vaultbrain.shared.model.SourceType
@@ -10,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
 import java.io.IOException
 import java.util.UUID
 
@@ -39,6 +41,7 @@ class PortableNemoryBackupManager(
             val activeItems = vaultRepository.getActive()
                 .filter { !it.isArchived && !it.isStealth }
             val payloadItems = activeItems.map { item ->
+                val imageB64 = readPlainImageBase64(item.capturedImageUri)
                 PortableBackupItem(
                     title = item.title,
                     summary = item.summary,
@@ -48,7 +51,7 @@ class PortableNemoryBackupManager(
                     lensTags = item.lensTags.toList(),
                     primaryLensId = item.primaryLensId ?: item.lensTags.firstOrNull() ?: "GENERAL",
                     expiryDateMillis = item.expiryDate ?: 0L,
-                    imageBase64 = null
+                    imageBase64 = imageB64
                 )
             }
             val archive = PortableBackupArchive(
@@ -85,6 +88,7 @@ class PortableNemoryBackupManager(
                     json.decodeFromString<Map<String, String>>(item.parsedMetadataJson)
                 }.getOrDefault(emptyMap())
                 val tags = item.lensTags.ifEmpty { listOf(item.primaryLensId) }
+                val restoredImagePath = writeRestoredImage(item.imageBase64)
                 val vaultItem = VaultItem(
                     id = UUID.randomUUID().toString(),
                     title = item.title,
@@ -95,6 +99,7 @@ class PortableNemoryBackupManager(
                     lensTags = tags.toSet(),
                     primaryLensId = item.primaryLensId,
                     expiryDate = item.expiryDateMillis.takeIf { it > 0L },
+                    capturedImageUri = restoredImagePath,
                     sourceType = SourceType.MANUAL,
                     createdAt = now,
                     updatedAt = now
@@ -108,5 +113,30 @@ class PortableNemoryBackupManager(
         } finally {
             passphrase.fill('\u0000')
         }
+    }
+
+    private fun readPlainImageBase64(uriOrPath: String?): String? {
+        if (uriOrPath.isNullOrBlank()) return null
+        return runCatching {
+            val file = File(uriOrPath.removePrefix("file://"))
+            if (!file.exists() || !file.isFile || file.length() > 12L * 1024L * 1024L) return null
+            val bytes = file.readBytes()
+            val isJpeg = bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()
+            val isPng = bytes.size >= 4 && bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte()
+            if (!isJpeg && !isPng) return null
+            Base64.encodeToString(bytes, Base64.NO_WRAP)
+        }.getOrNull()
+    }
+
+    private fun writeRestoredImage(imageBase64: String?): String? {
+        if (imageBase64.isNullOrBlank()) return null
+        return runCatching {
+            val bytes = Base64.decode(imageBase64, Base64.DEFAULT)
+            if (bytes.isEmpty() || bytes.size > 16 * 1024 * 1024) return null
+            val dir = File(context.noBackupFilesDir, "vault_media").apply { mkdirs() }
+            val outFile = File(dir, "portable-restore-${UUID.randomUUID()}.jpg")
+            outFile.writeBytes(bytes)
+            outFile.absolutePath
+        }.getOrNull()
     }
 }

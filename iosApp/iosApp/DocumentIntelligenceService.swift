@@ -327,6 +327,34 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         #endif
     }
 
+    /// Fast, synchronous text-only classification entry point shared by PhotoLibraryScanner,
+    /// BatchFilesImporter, and Email import so every ingestion path uses the same whole-word,
+    /// Arabic-proclitic, Tier-1 disambiguation, and currency rules.
+    func classifyTextOnly(_ rawText: String) -> (lens: String, docType: String, confidence: Float) {
+        let normalized = normalizeArabicIndicDigits(rawText)
+        let lines = normalized
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let blocks = lines.map { TextBlock(text: $0, normalizedRect: .zero) }
+        let fullText = lines.joined(separator: "\n")
+        let lower = fullText.lowercased()
+
+        let (amount, _) = extractTotalAmount(from: blocks)
+        let (_, expiry, _, _) = extractDates(from: blocks)
+        let (flight, seat, gate, route, _) = extractTravelDetails(from: blocks)
+        let (doctor, medication, _, _) = extractHealthDetails(from: blocks)
+
+        return classifyDocument(
+            fullText: fullText,
+            lower: lower,
+            hasAmount: amount != nil,
+            hasTravel: flight != nil || route != nil || seat != nil || gate != nil,
+            hasHealth: doctor != nil || medication != nil,
+            hasExpiry: expiry != nil
+        )
+    }
+
     private func normalizeArabic(_ text: String) -> String {
         var out = ""
         out.reserveCapacity(text.count)

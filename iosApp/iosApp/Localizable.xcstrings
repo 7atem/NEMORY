@@ -7677,6 +7677,36 @@
           }
         }
       }
+    },
+    "Unable to Save Document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر حفظ المستند"
+          }
+        }
+      }
+    },
+    "Could not prepare the image file. Please try saving again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر تجهيز ملف الصورة. يرجى المحاولة مرة أخرى."
+          }
+        }
+      }
+    },
+    "Could not save this document to your vault. Please try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر حفظ هذا المستند في خزنتك. يرجى المحاولة مرة أخرى."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

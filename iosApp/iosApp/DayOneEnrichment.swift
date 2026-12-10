@@ -584,105 +584,43 @@ final class PhotoLibraryScanner: ObservableObject {
         let lower = trimmed.lowercased()
         let fallbackDate = creationDate?.formatted(date: .abbreviated, time: .omitted)
 
-        let moneyKeywords = [
-            "total", "subtotal", "tax", "vat", "invoice", "receipt", "order", "payment",
-            "paid", "amount", "balance", "transfer", "iban", "visa", "mastercard", "mada",
-            "apple pay", "instapay", "bill", "statement", "warranty", "subscription",
-            "فاتورة", "إيصال", "الإجمالي", "المجموع", "ضريبة", "المبلغ", "المدفوع",
-            "تحويل", "بنك", "حساب", "دفع", "طلب", "ريال", "جنيه", "درهم", "دينار"
-        ]
-        let travelKeywords = [
-            "flight", "boarding", "gate", "seat", "airline", "pnr", "booking", "reservation",
-            "hotel", "check-in", "check-out", "itinerary", "etkt", "terminal", "airport",
-            "رحلة", "طيران", "تذكرة", "بوابة", "مقعد", "فندق", "حجز", "مسافر", "مطار"
-        ]
-        let healthKeywords = [
-            "rx", "clinic", "dr.", "doctor", "prescription", "capsule", "tablet", "pharmacy",
-            "hospital", "lab", "diagnosis", "patient", "medical", "blood", "dosage",
-            "عيادة", "مستشفى", "صيدلية", "وصفة", "دواء", "تحليل", "مريض", "طبيب", "دكتور", "تقرير طبي"
-        ]
-        let bureaucracyKeywords = [
-            "passport", "national id", "driver", "license", "visa", "permit", "contract",
-            "lease", "agreement", "policy", "insurance", "certificate", "registration",
-            "expiry", "expires", "valid until",
-            "جواز", "هوية", "بطاقة", "رخصة", "تأشيرة", "إقامة", "عقد", "إيجار", "تأمين", "شهادة", "وثيقة", "انتهاء"
-        ]
-
-        func matchesAny(_ words: [String]) -> Bool {
-            words.contains { lower.contains($0) }
-        }
-
+        let classified = DocumentIntelligenceService.shared.classifyTextOnly(trimmed)
         let detectedDate = extractDate(from: trimmed) ?? fallbackDate
         let detectedAmount = extractPrice(from: trimmed)
 
-        if matchesAny(travelKeywords) {
-            var meta: [(String, String)] = [("Document Type", "Travel Document"), ("Lens", "TRAVEL")]
-            if let dt = detectedDate { meta.append(("Date", dt)) }
-            if let amt = detectedAmount { meta.append(("Amount", amt)) }
-            return DiscoveredDocument(
-                id: id,
-                assetLocalIdentifier: id,
-                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Travel Document")),
-                category: "Travel",
-                lens: "TRAVEL",
-                detectedDate: detectedDate,
-                detectedAmount: detectedAmount,
-                rawOcrText: trimmed,
-                metadata: meta,
-                isSelected: true
-            )
-        } else if matchesAny(healthKeywords) {
-            var meta: [(String, String)] = [("Document Type", "Medical Document"), ("Lens", "HEALTH")]
-            if let dt = detectedDate { meta.append(("Date", dt)) }
-            if let amt = detectedAmount { meta.append(("Amount", amt)) }
-            return DiscoveredDocument(
-                id: id,
-                assetLocalIdentifier: id,
-                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Medical Document")),
-                category: "Health",
-                lens: "HEALTH",
-                detectedDate: detectedDate,
-                detectedAmount: detectedAmount,
-                rawOcrText: trimmed,
-                metadata: meta,
-                isSelected: true
-            )
-        } else if matchesAny(bureaucracyKeywords) {
-            var meta: [(String, String)] = [("Document Type", "Official Document"), ("Lens", "BUREAUCRACY")]
-            if let dt = detectedDate { meta.append(("Date", dt)) }
-            return DiscoveredDocument(
-                id: id,
-                assetLocalIdentifier: id,
-                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Official Document")),
-                category: "Document",
-                lens: "BUREAUCRACY",
-                detectedDate: detectedDate,
-                detectedAmount: detectedAmount,
-                rawOcrText: trimmed,
-                metadata: meta,
-                isSelected: true
-            )
-        } else if matchesAny(moneyKeywords) || detectedAmount != nil {
-            var meta: [(String, String)] = [("Document Type", "Receipt / Bill"), ("Lens", "MONEY")]
+        if classified.lens != "GENERAL" && classified.lens != "MEDIA" {
+            var meta: [(String, String)] = [
+                ("Document Type", classified.docType),
+                ("Lens", classified.lens)
+            ]
             if let amt = detectedAmount { meta.append(("Total Amount", amt)) }
             if let dt = detectedDate { meta.append(("Date", dt)) }
+
+            let category: String
+            switch classified.lens {
+            case "TRAVEL": category = "Travel"
+            case "HEALTH": category = "Health"
+            case "BUREAUCRACY": category = "Document"
+            default: category = "Receipt"
+            }
+
             return DiscoveredDocument(
                 id: id,
                 assetLocalIdentifier: id,
-                title: extractMerchantOrTitle(from: trimmed, fallback: String(localized: "Receipt / Bill")),
-                category: "Receipt",
-                lens: "MONEY",
+                title: extractMerchantOrTitle(from: trimmed, fallback: classified.docType),
+                category: category,
+                lens: classified.lens,
                 detectedDate: detectedDate,
                 detectedAmount: detectedAmount,
                 rawOcrText: trimmed,
                 metadata: meta,
                 isSelected: true
             )
-        } else if isScreenshot && trimmed.count >= 40 && matchesAny([
+        } else if isScreenshot && trimmed.count >= 40 && [
             "confirmation", "reference", "ref #", "order #", "booking", "account", "policy",
             "member id", "serial", "tracking", "shipment", "delivered", "appointment",
             "رقم الطلب", "رقم المرجع", "تأكيد", "شحنة", "موعد", "حساب"
-        ]) {
+        ].contains(where: { lower.contains($0) }) {
             var meta: [(String, String)] = [("Document Type", "Document Screenshot"), ("Lens", "GENERAL")]
             if let dt = detectedDate { meta.append(("Date", dt)) }
             return DiscoveredDocument(
@@ -1072,21 +1010,7 @@ final class BatchFilesImporter: ObservableObject {
     }
 
     private func inferLensFromText(_ text: String) -> String {
-        let lower = text.lowercased()
-        if lower.contains("flight") || lower.contains("airline") || lower.contains("hotel") || lower.contains("booking") ||
-            lower.contains("رحلة") || lower.contains("طيران") || lower.contains("فندق") || lower.contains("حجز") {
-            return "TRAVEL"
-        } else if lower.contains("doctor") || lower.contains("clinic") || lower.contains("health") || lower.contains("prescription") ||
-            lower.contains("طبيب") || lower.contains("عيادة") || lower.contains("وصفة") || lower.contains("مستشفى") || lower.contains("تحليل") {
-            return "HEALTH"
-        } else if lower.contains("tax") || lower.contains("invoice") || lower.contains("receipt") || lower.contains("payment") || lower.contains("total") ||
-            lower.contains("فاتورة") || lower.contains("إيصال") || lower.contains("الإجمالي") || lower.contains("ضريبة") || lower.contains("تحويل") {
-            return "MONEY"
-        } else if lower.contains("passport") || lower.contains("visa") || lower.contains("license") || lower.contains("contract") || lower.contains("lease") ||
-            lower.contains("جواز") || lower.contains("هوية") || lower.contains("تأشيرة") || lower.contains("رخصة") || lower.contains("عقد") || lower.contains("تأمين") {
-            return "BUREAUCRACY"
-        }
-        return "GENERAL"
+        DocumentIntelligenceService.shared.classifyTextOnly(text).lens
     }
 
     private func saveImportedFile(

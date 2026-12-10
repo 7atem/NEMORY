@@ -21,6 +21,7 @@ struct CaptureReviewView: View {
     @State private var isExpiryEnabled: Bool = false
     @State private var expiryDate: Date = Date()
     @State private var isSaving = false
+    @State private var saveErrorMessage: String? = nil
     @State private var showingDiscardConfirm = false
     @State private var selectedCollectionId: String? = nil
     @State private var collections: [CollectionSummary] = []
@@ -80,6 +81,14 @@ struct CaptureReviewView: View {
             }
             .navigationTitle("Review Document")
             .navigationBarTitleDisplayMode(.inline)
+            .alert("Unable to Save Document", isPresented: Binding(
+                get: { saveErrorMessage != nil },
+                set: { if !$0 { saveErrorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) { saveErrorMessage = nil }
+            } message: {
+                Text(saveErrorMessage ?? "")
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Discard", role: .destructive) {
@@ -359,7 +368,7 @@ struct CaptureReviewView: View {
             guard let tempPath else {
                 isSaving = false
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
-                onCancel()
+                saveErrorMessage = String(localized: "Could not prepare the image file. Please try saving again.")
                 return
             }
 
@@ -394,7 +403,7 @@ struct CaptureReviewView: View {
                         onSaveCompleted()
                     } else {
                         UINotificationFeedbackGenerator().notificationOccurred(.error)
-                        onCancel()
+                        saveErrorMessage = String(localized: "Could not save this document to your vault. Please try again.")
                     }
                 }
             }
