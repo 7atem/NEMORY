@@ -1,6 +1,7 @@
 import SwiftUI
+import ImageIO
 
-/// Small async thumbnail for captured images in list rows.
+/// Async memory-safe thumbnail for captured images in list rows and cards.
 struct CaptureThumbnail: View {
     let path: String?
     @State private var image: UIImage?
@@ -16,7 +17,7 @@ struct CaptureThumbnail: View {
                 Rectangle().fill(Color(.secondarySystemBackground))
             }
         }
-        .frame(width: 44, height: 44)
+        .frame(minWidth: 44, minHeight: 44)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay {
             if path != nil && image == nil && !didFail {
@@ -33,10 +34,20 @@ struct CaptureThumbnail: View {
         image = nil
         didFail = false
         guard let path else { return }
-        // Files live in app-private storage; downsample off the main actor to avoid full-res decodes.
+        // Downsample via ImageIO without decoding the full-res bitmap into memory.
         let loaded: UIImage? = await Task.detached(priority: .userInitiated) {
-            guard let full = UIImage(contentsOfFile: path) else { return nil }
-            return full.preparingThumbnail(of: CGSize(width: 116, height: 116)) ?? full
+            let url = URL(fileURLWithPath: path)
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 280
+            ]
+            guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+                return nil
+            }
+            return UIImage(cgImage: cgImage)
         }.value
         guard !Task.isCancelled else { return }
         if let loaded {

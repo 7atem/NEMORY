@@ -96,53 +96,21 @@ final class SpendingAnalyticsEngine: ObservableObject {
         isLoading = true
         defer { isLoading = false }
 
-        let moneySummaries: [(id: String, createdAt: Int64)] = await withCheckedContinuation { continuation in
-            final class Once: @unchecked Sendable {
-                private let lock = NSLock()
-                private var done = false
-                func claim() -> Bool {
-                    lock.lock(); defer { lock.unlock() }
-                    if done { return false }
-                    done = true
-                    return true
-                }
-            }
-            let once = Once()
-            bridge.startObservingItems { loaded in
-                if once.claim() {
-                    let filtered = loaded
-                        .filter { $0.lensTags.contains("MONEY") }
-                        .map { ($0.id, $0.createdAtMillis) }
-                    continuation.resume(returning: filtered)
-                }
-            }
-        }
-
-        guard !moneySummaries.isEmpty else {
-            clear()
-            return
-        }
-
-        var snapshots: [MoneyItemSnapshot] = []
-        for entry in moneySummaries {
-            let snap: MoneyItemSnapshot? = await withCheckedContinuation { continuation in
-                bridge.loadItemDetail(id: entry.id) { detail in
-                    guard let detail else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-                    continuation.resume(returning: MoneyItemSnapshot(
+        let snapshots: [MoneyItemSnapshot] = await withCheckedContinuation { continuation in
+            bridge.loadItemsWithDetails(lensTag: "MONEY") { details in
+                let mapped = details.map { detail in
+                    MoneyItemSnapshot(
                         id: detail.id,
                         title: detail.title,
                         summary: detail.summary,
                         rawOcrText: detail.rawOcrText,
                         parsedMetadataJson: detail.parsedMetadataJson,
-                        createdAtMillis: entry.createdAt,
+                        createdAtMillis: detail.createdAtMillis,
                         expiryDateMillis: detail.expiryDateMillis
-                    ))
+                    )
                 }
+                continuation.resume(returning: mapped)
             }
-            if let snap { snapshots.append(snap) }
         }
 
         guard !snapshots.isEmpty else {

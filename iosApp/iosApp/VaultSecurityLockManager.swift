@@ -31,9 +31,15 @@ final class VaultSecurityLockManager: ObservableObject {
     func setDecoyMode(_ enabled: Bool) {
         if enabled {
             DecoySessionState.shared.enterDecoyMode()
+            IosVaultBridge.shared.clearForDecoyMode()
             ClipboardWatcher.shared.dismiss()
             CalendarConnector.shared.upcomingEvents = []
             HealthKitConnector.shared.resetVitals()
+            LiveActivityManager.shared.stopAllActivities()
+            SpendingAnalyticsEngine.shared.clear()
+            TripClusteringEngine.shared.clear()
+            DeliveriesTrackerEngine.shared.clear()
+            WatchBridge.shared.syncVaultToWatch(urgentCount: 0, expiringSoonTitles: [])
         } else {
             DecoySessionState.shared.exitDecoyMode()
         }

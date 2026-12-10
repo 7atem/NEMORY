@@ -288,7 +288,7 @@ interface VaultItemDao {
     @Query("SELECT * FROM vault_items WHERE needs_review = 1 ORDER BY created_at DESC")
     fun observeNeedsReview(): Flow<List<VaultItemEntity>>
 
-    @Query("SELECT * FROM vault_items WHERE expiry_date IS NOT NULL AND expiry_date > :now ORDER BY expiry_date ASC LIMIT :limit")
+    @Query("SELECT * FROM vault_items WHERE is_archived = 0 AND is_stealth = 0 AND expiry_date IS NOT NULL AND expiry_date > :now ORDER BY expiry_date ASC LIMIT :limit")
     suspend fun getExpiringSoon(now: Long, limit: Int): List<VaultItemEntity>
 
     @Query("SELECT * FROM vault_items WHERE is_archived = 0 AND is_stealth = 0 AND expiry_date IS NOT NULL AND expiry_date <= :limitTime ORDER BY is_pinned DESC, created_at DESC")
@@ -303,7 +303,7 @@ interface VaultItemDao {
     @Query("""
         SELECT vault_items.* FROM vault_items 
         INNER JOIN vault_items_fts ON vault_items.rowid = vault_items_fts.docid 
-        WHERE vault_items_fts MATCH :query 
+        WHERE vault_items_fts MATCH :query AND vault_items.is_archived = 0 AND vault_items.is_stealth = 0
         ORDER BY vault_items.created_at DESC
     """)
     suspend fun searchFts(query: String): List<VaultItemEntity>
@@ -311,7 +311,7 @@ interface VaultItemDao {
     @Query("""
         SELECT vault_items.* FROM vault_items 
         INNER JOIN vault_items_fts ON vault_items.rowid = vault_items_fts.docid 
-        WHERE vault_items_fts MATCH :query 
+        WHERE vault_items_fts MATCH :query AND vault_items.is_archived = 0 AND vault_items.is_stealth = 0
         ORDER BY vault_items.created_at DESC
     """)
     fun observeSearchFts(query: String): Flow<List<VaultItemEntity>>

@@ -310,24 +310,19 @@ struct DynamicIslandFlightView: View {
                     Text(manager.activeOrigin)
                         .font(.system(size: 24, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white)
-                    Text("Dubai")
-                        .font(.system(size: 10, weight: .medium))
+                    Text("ORIGIN")
+                        .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.white.opacity(0.6))
                 }
 
                 Spacer()
 
-                VStack(spacing: 3) {
-                    Text("13h 45m")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.5))
-                    HStack(spacing: 3) {
-                        Rectangle().fill(Color.white.opacity(0.3)).frame(width: 25, height: 1)
-                        Image(systemName: "airplane")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.cyan)
-                        Rectangle().fill(Color.white.opacity(0.3)).frame(width: 25, height: 1)
-                    }
+                HStack(spacing: 3) {
+                    Rectangle().fill(Color.white.opacity(0.3)).frame(width: 25, height: 1)
+                    Image(systemName: "airplane")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.cyan)
+                    Rectangle().fill(Color.white.opacity(0.3)).frame(width: 25, height: 1)
                 }
 
                 Spacer()
@@ -336,8 +331,8 @@ struct DynamicIslandFlightView: View {
                     Text(manager.activeDestination)
                         .font(.system(size: 24, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white)
-                    Text("New York")
-                        .font(.system(size: 10, weight: .medium))
+                    Text("DESTINATION")
+                        .font(.system(size: 9, weight: .bold))
                         .foregroundStyle(.white.opacity(0.6))
                 }
             }

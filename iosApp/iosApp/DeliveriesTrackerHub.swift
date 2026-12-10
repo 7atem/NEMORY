@@ -70,22 +70,20 @@ final class DeliveriesTrackerEngine: ObservableObject {
         isLoading = true
         defer { isLoading = false }
 
-        let allEntries: [(id: String, createdAt: Int64)] = await withCheckedContinuation { continuation in
-            final class Once: @unchecked Sendable {
-                private let lock = NSLock()
-                private var done = false
-                func claim() -> Bool {
-                    lock.lock(); defer { lock.unlock() }
-                    if done { return false }
-                    done = true
-                    return true
+        let snapshots: [DeliveryItemSnapshot] = await withCheckedContinuation { continuation in
+            bridge.loadItemsWithDetails(lensTag: nil) { details in
+                let mapped = details.map { detail in
+                    DeliveryItemSnapshot(
+                        id: detail.id,
+                        title: detail.title,
+                        summary: detail.summary,
+                        rawOcrText: detail.rawOcrText,
+                        parsedMetadataJson: detail.parsedMetadataJson,
+                        createdAtMillis: detail.createdAtMillis,
+                        expiryDateMillis: detail.expiryDateMillis
+                    )
                 }
-            }
-            let once = Once()
-            bridge.startObservingItems { loaded in
-                if once.claim() {
-                    continuation.resume(returning: loaded.map { ($0.id, $0.createdAtMillis) })
-                }
+                continuation.resume(returning: mapped)
             }
         }
 
@@ -95,25 +93,7 @@ final class DeliveriesTrackerEngine: ObservableObject {
         let dateFmt = DateFormatter()
         dateFmt.dateStyle = .medium
 
-        for entry in allEntries {
-            let snap: DeliveryItemSnapshot? = await withCheckedContinuation { continuation in
-                bridge.loadItemDetail(id: entry.id) { detail in
-                    guard let detail else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-                    continuation.resume(returning: DeliveryItemSnapshot(
-                        id: detail.id,
-                        title: detail.title,
-                        summary: detail.summary,
-                        rawOcrText: detail.rawOcrText,
-                        parsedMetadataJson: detail.parsedMetadataJson,
-                        createdAtMillis: entry.createdAt,
-                        expiryDateMillis: detail.expiryDateMillis
-                    ))
-                }
-            }
-            guard let snap else { continue }
+        for snap in snapshots {
             let meta = Self.parseMetadata(snap.parsedMetadataJson)
             let blob = "\(snap.title) \(meta["Document Type"] ?? "") \(snap.summary ?? "") \(snap.rawOcrText?.prefix(300) ?? "")".lowercased()
 

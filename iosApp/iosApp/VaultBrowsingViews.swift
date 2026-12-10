@@ -217,7 +217,7 @@ struct VaultItemDetailView: View {
                                     }
                                 }
 
-                                if isTravelDoc && isDemoMode {
+                                if isTravelDoc {
                                     Button {
                                         showingGatePassSheet = true
                                     } label: {

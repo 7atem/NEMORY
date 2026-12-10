@@ -17,8 +17,8 @@ struct QuickScanDocumentIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard !DecoySessionState.shared.isDecoy else {
-            return .result(dialog: "Open Nemory to capture a document.")
+        guard !DecoySessionState.shared.isDecoy, !VaultSecurityLockManager.shared.isLocked else {
+            return .result(dialog: "Unlock Nemory to capture a document.")
         }
         NotificationCenter.default.post(name: .nemoryOpenCapture, object: nil)
         return .result(dialog: "Opening Nemory capture.")
@@ -34,8 +34,8 @@ struct ShowGatePassIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard !DecoySessionState.shared.isDecoy else {
-            return .result(dialog: "No active boarding passes found.")
+        guard !DecoySessionState.shared.isDecoy, !VaultSecurityLockManager.shared.isLocked else {
+            return .result(dialog: "Unlock Nemory to access your boarding pass.")
         }
         await TripClusteringEngine.shared.loadFromVault()
         guard let flight = TripClusteringEngine.shared.activeTrip?.flightItems.first else {
@@ -66,26 +66,13 @@ struct LogMedicationDoseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard !DecoySessionState.shared.isDecoy else {
-            return .result(dialog: "Open Nemory to log a medication dose.")
+        guard !DecoySessionState.shared.isDecoy, !VaultSecurityLockManager.shared.isLocked else {
+            return .result(dialog: "Unlock Nemory to log a medication dose.")
         }
         let firstHealthId: (id: String, title: String)? = await withCheckedContinuation { continuation in
-            final class Once: @unchecked Sendable {
-                private let lock = NSLock()
-                private var done = false
-                func claim() -> Bool {
-                    lock.lock(); defer { lock.unlock() }
-                    if done { return false }
-                    done = true
-                    return true
-                }
-            }
-            let once = Once()
-            IosVaultBridge.shared.startObservingItems { loaded in
-                if once.claim() {
-                    let med = loaded.first { $0.lensTags.contains("HEALTH") }
-                    continuation.resume(returning: med.map { ($0.id, $0.title) })
-                }
+            IosVaultBridge.shared.loadItemsWithDetails(lensTag: "HEALTH") { loaded in
+                let med = loaded.first
+                continuation.resume(returning: med.map { ($0.id, $0.title) })
             }
         }
         if let firstHealthId {
@@ -110,8 +97,8 @@ struct TrackDeliveryIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard !DecoySessionState.shared.isDecoy else {
-            return .result(dialog: "No active deliveries found in your vault.")
+        guard !DecoySessionState.shared.isDecoy, !VaultSecurityLockManager.shared.isLocked else {
+            return .result(dialog: "Unlock Nemory to check your deliveries.")
         }
         await DeliveriesTrackerEngine.shared.loadFromVault()
         guard let active = DeliveriesTrackerEngine.shared.activeDeliveries.first else {
@@ -134,10 +121,10 @@ struct SearchVaultIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard !DecoySessionState.shared.isDecoy else {
-            return .result(dialog: "Open Nemory to search.")
+        guard !DecoySessionState.shared.isDecoy, !VaultSecurityLockManager.shared.isLocked else {
+            return .result(dialog: "Unlock Nemory to search your vault.")
         }
-        NotificationCenter.default.post(name: .nemoryOpenBrain, object: nil)
+        NotificationCenter.default.post(name: .nemoryOpenBrain, object: nil, userInfo: ["query": query])
         return .result(dialog: "Opening Nemory Brain for \"\(query)\".")
     }
 }

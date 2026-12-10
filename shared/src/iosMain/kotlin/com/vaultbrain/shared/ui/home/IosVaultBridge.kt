@@ -10,9 +10,11 @@ import com.vaultbrain.shared.database.getSharedVaultDatabase
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import platform.Foundation.*
@@ -25,7 +27,76 @@ import platform.posix.memcpy
 object IosVaultBridge {
     private val database by lazy { getSharedVaultDatabase() }
     private val repository by lazy { VaultRepository(database) }
-    private val scope = MainScope()
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        NSLog("Nemory IosVaultBridge coroutine error: %@", throwable.message ?: "unknown")
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + exceptionHandler)
+
+    private inline fun launchGuardedWrite(
+        crossinline onDone: () -> Unit,
+        crossinline block: suspend () -> Unit,
+    ) {
+        scope.launch {
+            if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+                onDone()
+                return@launch
+            }
+            try {
+                block()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                NSLog("Nemory IosVaultBridge write error: %@", e.message ?: "unknown")
+            } finally {
+                onDone()
+            }
+        }
+    }
+
+    /**
+     * Immediately wipes all cached vault snapshots, cancels per-key observers, and broadcasts
+     * empty lists to every active SwiftUI listener when entering Decoy Mode.
+     */
+    fun clearForDecoyMode() {
+        scope.launch {
+            latestItems = emptyList()
+            latestArchived = emptyList()
+            latestCollections = emptyList()
+            latestBrainMessages = emptyList()
+            searchObservers.values.forEach { it.cancel() }
+            searchObservers.clear()
+            itemCollectionObservers.values.forEach { it.cancel() }
+            itemCollectionObservers.clear()
+            collectionItemObservers.values.forEach { it.cancel() }
+            collectionItemObservers.clear()
+            itemListeners.toList().forEach { it(emptyList()) }
+            archivedListeners.toList().forEach { it(emptyList()) }
+            collectionListeners.toList().forEach { it(emptyList()) }
+            brainListeners.toList().forEach { it(emptyList()) }
+        }
+    }
+
+    /**
+     * One-shot batch loader for active item details (optionally filtered by [lensTag]).
+     * Eliminates listener leaks and N+1 loadItemDetail loops across Life Hubs, Backup, and App Intents.
+     */
+    fun loadItemsWithDetails(lensTag: String?, onResult: (List<VaultItemDetail>) -> Unit) {
+        scope.launch {
+            if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
+                onResult(emptyList())
+                return@launch
+            }
+            try {
+                val list = repository.getActiveItemDetails(lensTag)
+                onResult(if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else list)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                NSLog("Nemory IosVaultBridge loadItemsWithDetails error: %@", e.message ?: "unknown")
+                onResult(emptyList())
+            }
+        }
+    }
 
     private var observing = false
     private var latestItems: List<VaultItemSummary>? = null
@@ -50,18 +121,12 @@ object IosVaultBridge {
         }
     }
 
-    fun addSampleItem(onDone: () -> Unit) {
-        scope.launch {
-            repository.addSampleItem()
-            onDone()
-        }
+    fun addSampleItem(onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.addSampleItem()
     }
 
-    fun deleteItem(id: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.deleteItem(id)
-            onDone()
-        }
+    fun deleteItem(id: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.deleteItem(id)
     }
 
     // region Search, archive, notes
@@ -105,32 +170,20 @@ object IosVaultBridge {
         }
     }
 
-    fun archiveItem(id: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.archiveItem(id)
-            onDone()
-        }
+    fun archiveItem(id: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.archiveItem(id)
     }
 
-    fun unarchiveItem(id: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.unarchiveItem(id)
-            onDone()
-        }
+    fun unarchiveItem(id: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.unarchiveItem(id)
     }
 
-    fun setItemPinned(id: String, pinned: Boolean, onDone: () -> Unit) {
-        scope.launch {
-            repository.setItemPinned(id, pinned)
-            onDone()
-        }
+    fun setItemPinned(id: String, pinned: Boolean, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.setItemPinned(id, pinned)
     }
 
-    fun updateItemNotes(id: String, notes: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.updateItemNotes(id, notes)
-            onDone()
-        }
+    fun updateItemNotes(id: String, notes: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.updateItemNotes(id, notes)
     }
 
     fun saveUserNotes(id: String, notes: String, onDone: () -> Unit) {
@@ -138,19 +191,13 @@ object IosVaultBridge {
     }
 
     /** Sets or clears dates; pass 0 millis to clear a date. */
-    fun setItemDates(id: String, expiryMillis: Long, alertMillis: Long, onDone: () -> Unit) {
-        scope.launch {
-            repository.setItemDates(id, expiryMillis, alertMillis)
-            onDone()
-        }
+    fun setItemDates(id: String, expiryMillis: Long, alertMillis: Long, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.setItemDates(id, expiryMillis, alertMillis)
     }
 
     /** Updates title and summary; a blank summary clears it. */
-    fun updateItemCore(id: String, title: String, summary: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.updateItemCore(id, title, summary)
-            onDone()
-        }
+    fun updateItemCore(id: String, title: String, summary: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.updateItemCore(id, title, summary)
     }
 
     /** Updates extracted intelligence on an existing item. */
@@ -163,43 +210,31 @@ object IosVaultBridge {
         summary: String?,
         title: String?,
         onDone: () -> Unit
-    ) {
-        scope.launch {
-            repository.updateExtractedIntelligence(
-                id = id,
-                parsedMetadataJson = parsedMetadataJson,
-                rawOcrText = rawOcrText,
-                evidenceCoordinatesJson = evidenceCoordinatesJson,
-                primaryLensId = primaryLensId,
-                summary = summary,
-                title = title
-            )
-            onDone()
-        }
+    ) = launchGuardedWrite(onDone) {
+        repository.updateExtractedIntelligence(
+            id = id,
+            parsedMetadataJson = parsedMetadataJson,
+            rawOcrText = rawOcrText,
+            evidenceCoordinatesJson = evidenceCoordinatesJson,
+            primaryLensId = primaryLensId,
+            summary = summary,
+            title = title
+        )
     }
 
     /** Sets a single metadata key-value pair on an item. */
-    fun setMetadataField(id: String, key: String, value: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.setMetadataField(id, key, value)
-            onDone()
-        }
+    fun setMetadataField(id: String, key: String, value: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.setMetadataField(id, key, value)
     }
 
     /** Removes a single metadata key from an item. */
-    fun removeMetadataField(id: String, key: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.removeMetadataField(id, key)
-            onDone()
-        }
+    fun removeMetadataField(id: String, key: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.removeMetadataField(id, key)
     }
 
     /** Attaches capture coordinates to an item. */
-    fun setItemLocation(id: String, latitude: Double, longitude: Double, locationName: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.setItemLocation(id, latitude, longitude, locationName)
-            onDone()
-        }
+    fun setItemLocation(id: String, latitude: Double, longitude: Double, locationName: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.setItemLocation(id, latitude, longitude, locationName)
     }
 
     // endregion
@@ -229,32 +264,20 @@ object IosVaultBridge {
         }
     }
 
-    fun createCollection(name: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.createCollection(name)
-            onDone()
-        }
+    fun createCollection(name: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.createCollection(name)
     }
 
-    fun renameCollection(id: String, name: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.renameCollection(id, name)
-            onDone()
-        }
+    fun renameCollection(id: String, name: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.renameCollection(id, name)
     }
 
-    fun deleteCollection(id: String, onDone: () -> Unit) {
-        scope.launch {
-            repository.deleteCollection(id)
-            onDone()
-        }
+    fun deleteCollection(id: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.deleteCollection(id)
     }
 
-    fun setCollectionPinned(id: String, pinned: Boolean, onDone: () -> Unit) {
-        scope.launch {
-            repository.setCollectionPinned(id, pinned)
-            onDone()
-        }
+    fun setCollectionPinned(id: String, pinned: Boolean, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.setCollectionPinned(id, pinned)
     }
 
     // endregion
@@ -295,11 +318,8 @@ object IosVaultBridge {
     }
 
     /** Adds or removes [itemId] from [collectionId]. */
-    fun setItemInCollection(itemId: String, collectionId: String, member: Boolean, onDone: () -> Unit) {
-        scope.launch {
-            repository.setItemInCollection(itemId = itemId, collectionId = collectionId, member = member)
-            onDone()
-        }
+    fun setItemInCollection(itemId: String, collectionId: String, member: Boolean, onDone: () -> Unit) = launchGuardedWrite(onDone) {
+        repository.setItemInCollection(itemId = itemId, collectionId = collectionId, member = member)
     }
 
     // endregion
@@ -313,8 +333,15 @@ object IosVaultBridge {
             return
         }
         scope.launch {
-            val detail = repository.getItemDetail(id)
-            onResult(if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) null else detail)
+            try {
+                val detail = repository.getItemDetail(id)
+                onResult(if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) null else detail)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                NSLog("Nemory IosVaultBridge loadItemDetail error: %@", e.message ?: "unknown")
+                onResult(null)
+            }
         }
     }
 
@@ -452,10 +479,12 @@ object IosVaultBridge {
             try {
                 val storedPath = withContext(Dispatchers.Default) {
                     val nsData = NSData.dataWithContentsOfFile(tempPath)
-                    if (nsData == null || nsData.length.toInt() == 0) return@withContext null
-                    val bytes = ByteArray(nsData.length.toInt())
+                    val rawPtr = nsData?.bytes
+                    val byteLen = nsData?.length ?: 0u
+                    if (rawPtr == null || byteLen == 0uL || byteLen > Int.MAX_VALUE.toULong()) return@withContext null
+                    val bytes = ByteArray(byteLen.toInt())
                     bytes.usePinned { pinned ->
-                        memcpy(pinned.addressOf(0), nsData.bytes, nsData.length)
+                        memcpy(pinned.addressOf(0), rawPtr, byteLen)
                     }
                     val now = com.vaultbrain.shared.util.currentTimeMillis()
                     val suffix = NSUUID().UUIDString.take(8)
@@ -508,10 +537,12 @@ object IosVaultBridge {
                 val now = com.vaultbrain.shared.util.currentTimeMillis()
                 val storedPath = withContext(Dispatchers.Default) {
                     val nsData = NSData.dataWithContentsOfFile(tempPath)
-                    if (nsData == null || nsData.length.toInt() == 0) return@withContext null
-                    val bytes = ByteArray(nsData.length.toInt())
+                    val rawPtr = nsData?.bytes
+                    val byteLen = nsData?.length ?: 0u
+                    if (rawPtr == null || byteLen == 0uL || byteLen > Int.MAX_VALUE.toULong()) return@withContext null
+                    val bytes = ByteArray(byteLen.toInt())
                     bytes.usePinned { pinned ->
-                        memcpy(pinned.addressOf(0), nsData.bytes, nsData.length)
+                        memcpy(pinned.addressOf(0), rawPtr, byteLen)
                     }
                     val suffix = NSUUID().UUIDString.take(8)
                     val fileName = "capture-$now-$suffix.jpg"

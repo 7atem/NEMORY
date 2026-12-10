@@ -227,8 +227,8 @@ struct HealthHubView: View {
                     vitalsMetricGrid
                 }
 
-                // Live Air Quality & UV Radar (zero-effort real live feed)
-                if airQuality.snapshot != nil || isDemoMode {
+                // Live Air Quality & UV Radar (Demo preview only — avoids showing NYC AQI to global users)
+                if isDemoMode {
                     liveAirQualityCard
                 }
 
@@ -237,13 +237,15 @@ struct HealthHubView: View {
                     medicalSubscriptionsSection
                 }
 
-                // FDA Drug Safety & Recall Verification (real live OpenFDA check)
-                if !prescriptions.isEmpty || isDemoMode {
+                // FDA Drug Safety & Recall Verification (Demo preview only — avoids claiming 4 verified meds)
+                if isDemoMode {
                     fdaSafetyVerificationCard
                 }
 
-                // Editable Emergency Medical ID & Insurance Card
-                emergencyMedicalProfileSection
+                // Editable Emergency Medical ID & Insurance Card (hidden in Decoy Mode)
+                if !DecoySessionState.shared.isDecoy {
+                    emergencyMedicalProfileSection
+                }
 
                 // Real Health Vault Records
                 if !isDemoMode {
@@ -296,26 +298,26 @@ struct HealthHubView: View {
         .task(id: isDemoMode) {
             if isDemoMode {
                 loadDemoPrescriptions()
+                await airQuality.fetchAirQuality()
+                await fdaSafety.checkDrugSafety()
             } else {
                 await loadPrescriptionsFromVault()
             }
             if health.isAuthorized {
                 await health.fetchLatestVitals()
             }
-            await airQuality.fetchAirQuality()
-            await fdaSafety.checkDrugSafety()
         }
         .refreshable {
             if isDemoMode {
                 loadDemoPrescriptions()
+                await airQuality.fetchAirQuality()
+                await fdaSafety.checkDrugSafety()
             } else {
                 await loadPrescriptionsFromVault()
             }
             if health.isAuthorized {
                 await health.fetchLatestVitals()
             }
-            await airQuality.fetchAirQuality()
-            await fdaSafety.checkDrugSafety()
         }
     }
 
@@ -362,25 +364,20 @@ struct HealthHubView: View {
             return
         }
 
-        let healthIds: [(id: String, createdAt: Int64)] = await withCheckedContinuation { continuation in
-            final class Once: @unchecked Sendable {
-                private let lock = NSLock()
-                private var done = false
-                func claim() -> Bool {
-                    lock.lock(); defer { lock.unlock() }
-                    if done { return false }
-                    done = true
-                    return true
+        let snapshots: [HealthItemSnapshot] = await withCheckedContinuation { continuation in
+            bridge.loadItemsWithDetails(lensTag: "HEALTH") { details in
+                let mapped = details.map { detail in
+                    HealthItemSnapshot(
+                        id: detail.id,
+                        title: detail.title,
+                        summary: detail.summary,
+                        rawOcrText: detail.rawOcrText,
+                        parsedMetadataJson: detail.parsedMetadataJson,
+                        createdAtMillis: detail.createdAtMillis,
+                        expiryDateMillis: detail.expiryDateMillis
+                    )
                 }
-            }
-            let once = Once()
-            bridge.startObservingItems { loaded in
-                if once.claim() {
-                    let filtered = loaded
-                        .filter { $0.lensTags.contains("HEALTH") }
-                        .map { ($0.id, $0.createdAtMillis) }
-                    continuation.resume(returning: filtered)
-                }
+                continuation.resume(returning: mapped)
             }
         }
 
@@ -391,25 +388,7 @@ struct HealthHubView: View {
         todayKeyFmt.dateFormat = "yyyy-MM-dd"
         let todayStamp = todayKeyFmt.string(from: now)
 
-        for entry in healthIds {
-            let snap: HealthItemSnapshot? = await withCheckedContinuation { continuation in
-                bridge.loadItemDetail(id: entry.id) { detail in
-                    guard let detail else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-                    continuation.resume(returning: HealthItemSnapshot(
-                        id: detail.id,
-                        title: detail.title,
-                        summary: detail.summary,
-                        rawOcrText: detail.rawOcrText,
-                        parsedMetadataJson: detail.parsedMetadataJson,
-                        createdAtMillis: entry.createdAt,
-                        expiryDateMillis: detail.expiryDateMillis
-                    ))
-                }
-            }
-            guard let snap else { continue }
+        for snap in snapshots {
             let meta = Self.parseMetadata(snap.parsedMetadataJson)
             let blob = "\(snap.title) \(meta["Document Type"] ?? "") \(meta["Medication"] ?? "") \(snap.summary ?? "")".lowercased()
 

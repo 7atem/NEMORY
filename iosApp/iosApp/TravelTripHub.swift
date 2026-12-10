@@ -2,6 +2,7 @@ import SwiftUI
 import shared
 import UIKit
 import MapKit
+import CoreImage.CIFilterBuiltins
 
 // MARK: - Models
 
@@ -123,56 +124,30 @@ final class TripClusteringEngine: ObservableObject {
         isLoading = true
         defer { isLoading = false }
 
-        let relevantSummaries: [(id: String, createdAt: Int64, lensTags: [String])] = await withCheckedContinuation { continuation in
-            final class Once: @unchecked Sendable {
-                private let lock = NSLock()
-                private var done = false
-                func claim() -> Bool {
-                    lock.lock(); defer { lock.unlock() }
-                    if done { return false }
-                    done = true
-                    return true
-                }
-            }
-            let once = Once()
-            bridge.startObservingItems { loaded in
-                if once.claim() {
-                    let filtered = loaded.filter { item in
-                        if item.lensTags.contains("TRAVEL") { return true }
-                        let lower = item.title.lowercased()
-                        return lower.contains("passport") || lower.contains("visa") || lower.contains("جواز") || lower.contains("تأشيرة")
-                    }.map { ($0.id, $0.createdAtMillis, $0.lensTags) }
-                    continuation.resume(returning: filtered)
-                }
-            }
-        }
-
-        guard !relevantSummaries.isEmpty else {
-            clear()
-            return
-        }
-
-        var snapshots: [TravelItemSnapshot] = []
-        for entry in relevantSummaries {
-            let snap: TravelItemSnapshot? = await withCheckedContinuation { continuation in
-                bridge.loadItemDetail(id: entry.id) { detail in
-                    guard let detail else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-                    continuation.resume(returning: TravelItemSnapshot(
+        let snapshots: [TravelItemSnapshot] = await withCheckedContinuation { continuation in
+            bridge.loadItemsWithDetails(lensTag: nil) { details in
+                let mapped = details.compactMap { detail -> TravelItemSnapshot? in
+                    let lower = detail.title.lowercased()
+                    let isTravelOrId = detail.lensTags.contains("TRAVEL")
+                        || detail.primaryLensId == "TRAVEL"
+                        || lower.contains("passport")
+                        || lower.contains("visa")
+                        || lower.contains("جواز")
+                        || lower.contains("تأشيرة")
+                    guard isTravelOrId else { return nil }
+                    return TravelItemSnapshot(
                         id: detail.id,
                         title: detail.title,
                         summary: detail.summary,
                         rawOcrText: detail.rawOcrText,
                         parsedMetadataJson: detail.parsedMetadataJson,
                         lensTags: detail.lensTags,
-                        createdAtMillis: entry.createdAt,
+                        createdAtMillis: detail.createdAtMillis,
                         expiryDateMillis: detail.expiryDateMillis
-                    ))
+                    )
                 }
+                continuation.resume(returning: mapped)
             }
-            if let snap { snapshots.append(snap) }
         }
 
         guard !snapshots.isEmpty else {
@@ -1503,12 +1478,21 @@ struct GatePassModalView: View {
                     .padding(.vertical, 12)
                     .background(Color(.secondarySystemBackground))
 
-                    // High-Contrast Scannable Reference
-                    VStack(spacing: 8) {
-                        Image(systemName: "barcode.viewfinder")
-                            .font(.system(size: 90))
-                            .foregroundStyle(.black)
-                        Text(flightItem.barcodePayload ?? flightItem.refCode ?? flightItem.title)
+                    // High-Contrast Real Scannable QR Code (CoreImage)
+                    VStack(spacing: 10) {
+                        let payload = flightItem.barcodePayload ?? flightItem.refCode ?? flightItem.title
+                        if let qrImage = Self.generateQRCode(from: payload) {
+                            Image(uiImage: qrImage)
+                                .interpolation(.none)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 150, height: 150)
+                        } else {
+                            Image(systemName: "qrcode")
+                                .font(.system(size: 90))
+                                .foregroundStyle(.black)
+                        }
+                        Text(payload)
                             .scaledFont(size: 10, weight: .bold, design: .monospaced)
                             .foregroundStyle(.black.opacity(0.8))
                             .lineLimit(2)
@@ -1516,7 +1500,7 @@ struct GatePassModalView: View {
                             .padding(.horizontal, 16)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 24)
+                    .padding(.vertical, 20)
                     .background(Color.white)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 22))
@@ -1534,5 +1518,16 @@ struct GatePassModalView: View {
                 UIScreen.main.brightness = previous
             }
         }
+    }
+
+    private static func generateQRCode(from string: String) -> UIImage? {
+        let context = CIContext()
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(string.utf8)
+        filter.correctionLevel = "M"
+        guard let outputImage = filter.outputImage else { return nil }
+        let scaled = outputImage.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
+        guard let cgimg = context.createCGImage(scaled, from: scaled.extent) else { return nil }
+        return UIImage(cgImage: cgimg)
     }
 }

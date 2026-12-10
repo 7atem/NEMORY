@@ -90,25 +90,6 @@ final class VaultBackupManager: ObservableObject {
         statusMessage = String(localized: "Preparing encrypted backup…")
         defer { isBusy = false }
 
-        let itemIds: [String] = await withCheckedContinuation { continuation in
-            final class Once: @unchecked Sendable {
-                private let lock = NSLock()
-                private var done = false
-                func claim() -> Bool {
-                    lock.lock(); defer { lock.unlock() }
-                    if done { return false }
-                    done = true
-                    return true
-                }
-            }
-            let once = Once()
-            bridge.startObservingItems { loaded in
-                if once.claim() {
-                    continuation.resume(returning: loaded.map { $0.id })
-                }
-            }
-        }
-
         struct DetailSnapshot: Sendable {
             let title: String
             let summary: String?
@@ -121,15 +102,10 @@ final class VaultBackupManager: ObservableObject {
             let capturedImageUri: String?
         }
 
-        var payloads: [BackupItemPayload] = []
-        for itemId in itemIds {
-            let snapshot: DetailSnapshot? = await withCheckedContinuation { continuation in
-                bridge.loadItemDetail(id: itemId) { loaded in
-                    guard let detail = loaded else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-                    let snap = DetailSnapshot(
+        let snapshots: [DetailSnapshot] = await withCheckedContinuation { continuation in
+            bridge.loadItemsWithDetails(lensTag: nil) { details in
+                let mapped = details.map { detail in
+                    DetailSnapshot(
                         title: detail.title,
                         summary: detail.summary,
                         userNotes: detail.userNotes,
@@ -140,10 +116,13 @@ final class VaultBackupManager: ObservableObject {
                         expiryDateMillis: detail.expiryDateMillis,
                         capturedImageUri: detail.capturedImageUri
                     )
-                    continuation.resume(returning: snap)
                 }
+                continuation.resume(returning: mapped)
             }
-            guard let snapshot else { continue }
+        }
+
+        var payloads: [BackupItemPayload] = []
+        for snapshot in snapshots {
             let imagePath = snapshot.capturedImageUri
 
             let imageBase64: String? = await Task.detached(priority: .userInitiated) {

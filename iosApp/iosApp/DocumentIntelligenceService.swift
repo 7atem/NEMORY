@@ -327,14 +327,39 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         #endif
     }
 
+    private func normalizeArabic(_ text: String) -> String {
+        var out = ""
+        out.reserveCapacity(text.count)
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case 0x064B...0x065F, 0x0670, 0x0640: // tashkeel & tatweel
+                continue
+            case 0x0622, 0x0623, 0x0625: // آ أ إ -> ا
+                out.append("\u{0627}")
+            case 0x0649: // ى -> ي
+                out.append("\u{064A}")
+            case 0x0629: // ة -> ه
+                out.append("\u{0647}")
+            default:
+                out.unicodeScalars.append(scalar)
+            }
+        }
+        return out
+    }
+
     private func matchesWord(_ text: String, _ word: String) -> Bool {
-        let escaped = NSRegularExpression.escapedPattern(for: word)
-        // Use ASCII word boundaries for Latin words; whitespace/punctuation boundaries for Arabic.
         let isLatin = word.unicodeScalars.allSatisfy { $0.isASCII }
-        let pattern = isLatin
-            ? "(?i)(?:^|[^a-z0-9])\(escaped)(?:$|[^a-z0-9])"
-            : "(?:^|[\\s\\p{P}])\(escaped)(?:$|[\\s\\p{P}])"
-        return text.range(of: pattern, options: .regularExpression) != nil
+        if isLatin {
+            let escaped = NSRegularExpression.escapedPattern(for: word)
+            let pattern = "(?i)(?:^|[^a-z0-9])\(escaped)(?:$|[^a-z0-9])"
+            return text.range(of: pattern, options: .regularExpression) != nil
+        }
+        // Normalize Arabic orthography and allow optional proclitics + definite article (ال / بال / لل / وال / فال / كال)
+        let normText = normalizeArabic(text)
+        let normWord = normalizeArabic(word)
+        let escaped = NSRegularExpression.escapedPattern(for: normWord)
+        let pattern = "(?:^|[\\s\\p{P}])(?:[وفبكل]?ال|[وفبكل])?\(escaped)(?:$|[\\s\\p{P}])"
+        return normText.range(of: pattern, options: .regularExpression) != nil
     }
 
     private func matchesAnyWord(_ text: String, _ words: [String]) -> Bool {
@@ -373,30 +398,41 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             return ("TRAVEL", "Flight Ticket", 0.91)
         }
 
+        // Check Travel Visa BEFORE Passport (real visas almost always mention "Passport No."),
+        // and exclude Visa credit/debit cards.
+        let isPaymentCard = matchesAnyWord(lower, ["credit card", "debit card", "mastercard", "contactless", "card ending", "pin entry", "visa debit", "visa credit"])
+            || lower.range(of: #"visa\s*\*+\d{4}"#, options: .regularExpression) != nil
+        if !isPaymentCard && matchesAnyWord(lower, ["visa", "تأشيرة"]) && matchesAnyWord(lower, ["entry", "passport", "embassy", "consulate", "schengen", "valid", "expiry", "سفر", "دخول", "إقامة"]) {
+            return ("TRAVEL", "Visa", 0.92)
+        }
         if matchesAnyWord(lower, ["passport", "جواز سفر"]) {
             return ("BUREAUCRACY", "Passport", 0.95)
-        }
-        if matchesAnyWord(lower, ["visa", "تأشيرة"]) && matchesAnyWord(lower, ["entry", "passport", "embassy", "valid", "expiry", "سفر", "دخول", "إقامة"]) {
-            return ("TRAVEL", "Visa", 0.92)
         }
         if matchesAnyWord(lower, ["national id", "iqama", "identity card", "driving license", "driver's license", "driver license", "بطاقة رقم قومي", "هوية وطنية", "رخصة قيادة", "إقامة"]) {
             let docType = matchesAnyWord(lower, ["license", "رخصة"]) ? "Driver's License" : "ID Card"
             return ("BUREAUCRACY", docType, 0.93)
         }
-        if matchesAnyWord(lower, ["insurance policy", "policy number", "policy #", "بوليصة تأمين", "وثيقة تأمين"]) ||
-            (matchesAnyWord(lower, ["insurance", "تأمين"]) && matchesAnyWord(lower, ["policy", "coverage", "premium", "claim", "vehicle", "car", "medical", "وثيقة", "تغطية"])) {
-            return ("BUREAUCRACY", "Insurance Policy", 0.92)
-        }
 
+        // Check Prescriptions & Lab Results BEFORE generic insurance+medical so clinic bills/Rx aren't shadowed.
         let isPrescription = matchesAnyWord(lower, ["prescription", "rx", "وصفة طبية", "روشتة"]) ||
             (hasHealth && matchesAnyWord(lower, ["tablet", "capsule", "dosage", "pharmacy", "refill", "daily", "صيدلية", "دواء", "قرص"]))
         if isPrescription {
             return ("HEALTH", "Prescription", 0.93)
         }
 
-        let isLabResult = matchesAnyWord(lower, ["lab result", "laboratory", "blood test", "pathology", "radiology", "x-ray", "mri", "ultrasound", "hemoglobin", "cholesterol", "glucose", "تحليل", "مختبر", "معمل", "أشعة", "تقرير طبي"])
+        let isLabResult = matchesAnyWord(lower, ["lab result", "laboratory", "blood test", "pathology", "radiology", "x-ray", "mri", "ultrasound", "hemoglobin", "cholesterol", "glucose", "hba1c", "cbc", "tsh", "reference range", "تحليل", "مختبر", "معمل", "أشعة", "تقرير طبي", "صورة دم"])
         if isLabResult {
             return ("HEALTH", "Lab Result", 0.91)
+        }
+
+        if matchesAnyWord(lower, ["insurance policy", "policy number", "policy #", "بوليصة تأمين", "وثيقة تأمين"]) ||
+            (matchesAnyWord(lower, ["insurance", "تأمين"]) && matchesAnyWord(lower, ["policy", "coverage", "premium", "claim", "vehicle", "car", "medical", "وثيقة", "تغطية"])) {
+            return ("BUREAUCRACY", "Insurance Policy", 0.92)
+        }
+
+        let isDelivery = matchesAnyWord(lower, ["tracking number", "out for delivery", "order confirmed", "order confirmation", "shipment", "aramex", "smsa", "bosta", "dhl", "fedex", "ups", "شحنة", "طرد", "رقم التتبع", "توصيل"])
+        if isDelivery {
+            return ("MONEY", "Order Confirmation", 0.90)
         }
 
         // Tier 2: Whole-word weighted scoring across all 5 lenses + shared KMP KeywordDictionary
@@ -418,8 +454,9 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             "fawry", "vodafone cash", "iban", "bank statement", "salary", "payroll", "installment",
             "order summary", "order confirmed", "tracking number", "shipped", "delivery", "amazon", "noon",
             "talabat", "uber", "careem", "subscription", "electricity", "water bill", "utility", "warranty", "refund",
-            "فاتورة", "إيصال", "ضريبة", "المجموع", "الإجمالي", "المبلغ", "تحويل", "رصيد", "حساب بنكي",
-            "كهرباء", "مياه", "اشتراك", "قسط", "ضمان", "شحن", "طلب"
+            "فاتورة", "إيصال", "ضريبة", "المجموع", "الإجمالي", "المبلغ", "تحويل", "حوالة", "تم التحويل",
+            "إنستا باي", "انستاباي", "فوري", "فودافون كاش", "عملية ناجحة", "رصيد", "حساب بنكي",
+            "كهرباء", "مياه", "اشتراك", "قسط", "ضمان", "شحن", "طلب", "جنيه", "ريال", "درهم", "دينار"
         ]
         let healthWords = [
             "doctor", "clinic", "hospital", "patient", "pharmacy", "medical", "diagnosis", "dosage",
@@ -564,8 +601,8 @@ final class DocumentIntelligenceService: @unchecked Sendable {
     }
 
     private func extractTotalAmount(from blocks: [TextBlock]) -> (String?, CGRect?) {
-        // Regex for amounts with currency
-        let amountPattern = #"(?:total|amount|due|balance|net|sum|paid|مجموع|المبلغ|الاجمالي)?\s*[:=]?\s*([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE)?\s*([0-9]{1,3}(?:[,\.][0-9]{3})*(?:[,\.][0-9]{2}))\s*([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE)?"#
+        // Supports decimals AND whole-number amounts (e.g. EGP 1,500 / 250 ج.م / $45 / SAR 300)
+        let amountPattern = #"(?:total|amount|due|balance|net|sum|paid|مجموع|المبلغ|الإجمالي|الاجمالي|المدفوع|صافي)?\s*[:=]?\s*([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE)?\s*([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{2}))\s*([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE|ر\.س|د\.إ|ج\.م|جنيه|ريال|درهم)?"#
         guard let regex = try? NSRegularExpression(pattern: amountPattern, options: [.caseInsensitive]) else {
             return (nil, nil)
         }
@@ -577,11 +614,17 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             for m in matches {
                 let matchedText = nsString.substring(with: m.range)
                 if matchedText.rangeOfCharacter(from: .decimalDigits) != nil {
-                    // Check if it's near "total" keyword
-                    let isTotalLine = b.text.lowercased().contains("total") ||
-                                      b.text.lowercased().contains("due") ||
-                                      b.text.lowercased().contains("amount") ||
-                                      b.text.contains("المجموع")
+                    let low = b.text.lowercased()
+                    let isTotalLine = low.contains("total") ||
+                                      low.contains("due") ||
+                                      low.contains("amount") ||
+                                      low.contains("paid") ||
+                                      b.text.contains("المجموع") ||
+                                      b.text.contains("الإجمالي") ||
+                                      b.text.contains("الاجمالي") ||
+                                      b.text.contains("المبلغ") ||
+                                      b.text.contains("المدفوع") ||
+                                      b.text.contains("صافي")
                     if isTotalLine {
                         return (matchedText.trimmingCharacters(in: .whitespacesAndNewlines), b.normalizedRect)
                     }
@@ -589,8 +632,8 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             }
         }
 
-        // Fallback: require an explicit currency symbol/code so bare ratings or version numbers (e.g., 4.85) never trigger MONEY
-        let strictCurrencyPattern = #"(?:([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE)\s*[0-9]{1,3}(?:[,\.][0-9]{3})*(?:[,\.][0-9]{2})|[0-9]{1,3}(?:[,\.][0-9]{3})*(?:[,\.][0-9]{2})\s*([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE|ر\.س|د\.إ|ج\.م))"#
+        // Fallback: require an explicit currency symbol/code (supports both whole numbers and decimals)
+        let strictCurrencyPattern = #"(?:([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE)\s*[0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?\s*([$€£¥₹]|SAR|AED|EGP|USD|EUR|GBP|LE|ر\.س|د\.إ|ج\.م|جنيه|ريال|درهم))"#
         if let strictRegex = try? NSRegularExpression(pattern: strictCurrencyPattern, options: [.caseInsensitive]) {
             for b in blocks.reversed() {
                 let nsString = b.text as NSString
@@ -785,7 +828,17 @@ final class DocumentIntelligenceService: @unchecked Sendable {
                 gate = ns.substring(with: m.range(at: 1))
             }
             if route == nil, let m = routeRegex?.firstMatch(in: b.text, range: NSRange(location: 0, length: len)), m.numberOfRanges >= 3 {
-                route = "\(ns.substring(with: m.range(at: 1))) → \(ns.substring(with: m.range(at: 2)))"
+                let c1 = ns.substring(with: m.range(at: 1))
+                let c2 = ns.substring(with: m.range(at: 2))
+                let nonAirportCodes: Set<String> = [
+                    "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN",
+                    "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+                    "USD", "EUR", "GBP", "EGP", "SAR", "AED", "KWD", "QAR", "BHD", "OMR", "JPY", "CAD", "AUD",
+                    "TAX", "VAT", "PIN", "CVV", "ATM", "POS", "PDF", "JPG", "PNG", "SMS", "OTP", "REF"
+                ]
+                if c1 != c2 && !nonAirportCodes.contains(c1) && !nonAirportCodes.contains(c2) {
+                    route = "\(c1) → \(c2)"
+                }
             }
         }
         return (flight, seat, gate, route, flightRect)

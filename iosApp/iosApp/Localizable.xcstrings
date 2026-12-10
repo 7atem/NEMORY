@@ -7537,6 +7537,146 @@
           }
         }
       }
+    },
+    "Ready to discover documents": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جاهز لاكتشاف المستندات"
+          }
+        }
+      }
+    },
+    "Searching contacts for doctors, insurers, landlords…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ البحث في جهات الاتصال عن الأطباء وشركات التأمين…"
+          }
+        }
+      }
+    },
+    "REMINDER": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تذكير"
+          }
+        }
+      }
+    },
+    "Delivered": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم التوصيل"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حسناً"
+          }
+        }
+      }
+    },
+    "Unsupported": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير مدعوم"
+          }
+        }
+      }
+    },
+    "Synced with Apple Health": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت المزامنة مع Apple Health"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعديل"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ربط"
+          }
+        }
+      }
+    },
+    "Unlock Nemory to capture a document.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح قفل Nemory لمسح مستند."
+          }
+        }
+      }
+    },
+    "Unlock Nemory to access your boarding pass.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح قفل Nemory للوصول إلى بطاقة الصعود."
+          }
+        }
+      }
+    },
+    "Unlock Nemory to log a medication dose.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح قفل Nemory لتسجيل جرعة الدواء."
+          }
+        }
+      }
+    },
+    "Unlock Nemory to check your deliveries.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح قفل Nemory لمتابعة شحناتك."
+          }
+        }
+      }
+    },
+    "Unlock Nemory to search your vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح قفل Nemory للبحث في خزنتك."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -170,11 +170,10 @@ class MainActivity : FragmentActivity() {
                     val hasSeenOnboarding = com.vaultbrain.core.common.OnboardingState.hasSeenOnboarding(this@MainActivity)
                     VaultBrainNavGraph(
                         windowWidthSizeClass = windowSize.widthSizeClass,
-                        startDestination = if (hasSeenOnboarding) {
-                            // PIN gate disabled at the owner's request; go straight to Today.
-                            com.vaultbrain.app.navigation.Screen.Home.route
-                        } else {
-                            com.vaultbrain.app.navigation.Screen.Onboarding.route
+                        startDestination = when {
+                            !hasSeenOnboarding -> com.vaultbrain.app.navigation.Screen.Onboarding.route
+                            authManager.isPinSet -> com.vaultbrain.app.navigation.Screen.AuthGate.route
+                            else -> com.vaultbrain.app.navigation.Screen.Home.route
                         },
                         destinationAfterUnlock = shortcutDestination(intent),
                         launchRequestId = navigationRequest

@@ -46,12 +46,26 @@ class VaultRepository(private val database: SharedVaultDatabase) {
         }
     }
 
-    private fun sanitizeFtsQuery(query: String): String? {
-        val tokens = query.trim().split(Regex("\\s+"))
-            .map { it.replace(Regex("[^\\p{L}\\p{N}_]"), "") }
+    private fun sanitizeFtsQuery(query: String, useOr: Boolean = false): String? {
+        // Explicit Unicode ranges (Kotlin/Native on iOS does not honor \p{L}/\p{N}).
+        val nonWord = Regex("[^A-Za-z0-9_\\u00C0-\\u024F\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF]")
+        val stopwords = setOf(
+            "what", "are", "my", "the", "and", "for", "with", "about", "from", "this", "that",
+            "list", "show", "tell", "me", "find", "summarize", "summary", "in", "of", "to", "is",
+            "do", "i", "have", "any", "did", "was", "on", "at", "all", "your", "please",
+            "ما", "هي", "هو", "في", "من", "على", "عن", "هل", "اعرض", "لخص", "كل"
+        )
+        val rawTokens = query.trim().split(Regex("\\s+"))
+            .map { it.replace(nonWord, "") }
             .filter { it.isNotEmpty() }
-        if (tokens.isEmpty()) return null
-        return tokens.joinToString(" AND ") { "\"$it\"" }
+        if (rawTokens.isEmpty()) return null
+        val filtered = if (useOr) {
+            rawTokens.filter { it.length >= 2 && it.lowercase() !in stopwords }.ifEmpty { rawTokens }
+        } else {
+            rawTokens
+        }
+        val joiner = if (useOr) " OR " else " AND "
+        return filtered.joinToString(joiner) { "\"$it\"*" }
     }
 
     suspend fun archiveItem(id: String) {
@@ -210,85 +224,126 @@ class VaultRepository(private val database: SharedVaultDatabase) {
 
     /**
      * Local, offline responder: answers about the vault itself using live data.
+     * Supports English & Arabic intents, lens filtering, safe JSON metadata parsing,
+     * and stopword-stripped OR FTS fallback.
      * Returns the reply text plus the vault item ids it referenced.
      */
     suspend fun brainReply(query: String): Pair<String, List<String>> {
-        val active = items.getActive()
-        val archived = items.getArchived()
+        val active = items.getActive().filter { !it.isStealth }
+        val archived = items.getArchived().filter { !it.isStealth }
         val q = query.trim().lowercase()
 
-        fun titles(list: List<VaultItemEntity>, limit: Int = 3) =
-            list.take(limit).map { "• ${it.title}" }
+        fun formatItemLine(item: VaultItemEntity): String {
+            val metaClean = parseMetadataMap(item.parsedMetadata)
+                .filterKeys { !it.startsWith("ai_") && !it.startsWith("enrichment_") }
+                .entries
+                .take(3)
+                .joinToString(" | ") { "${it.key}: ${it.value}" }
+            val extra = when {
+                metaClean.isNotBlank() -> "\n  $metaClean"
+                !item.summary.isNullOrBlank() -> "\n  ${item.summary}"
+                else -> ""
+            }
+            return "• ${item.title}$extra"
+        }
+
+        fun titles(list: List<VaultItemEntity>, limit: Int = 5) =
+            list.take(limit).map { formatItemLine(it) }
+
+        fun byLens(lens: String) = active.filter { entity ->
+            entity.primaryLensId == lens || parseLensTags(entity.lensTags).contains(lens)
+        }
 
         return when {
             q.isEmpty() ->
-                "Ask me about your vault — try \"how many items\", \"latest\", \"collections\" or any keyword." to emptyList()
-            q in setOf("hi", "hello", "hey", "salam", "مرحبا") ->
+                "Ask me about your vault — try \"how many items\", \"expiring soon\", \"recent receipts\", or any keyword." to emptyList()
+
+            q in setOf("hi", "hello", "hey", "salam", "مرحبا", "اهلا", "أهلا", "السلام عليكم") ->
                 "Hello! I'm your local Nemory brain — fully offline. Ask me about what's in your vault." to emptyList()
 
-            q.contains("how many") || q.contains("count") || q.contains("total") ->
+            q.contains("how many") || q.contains("item count") || q.contains("كم عنصر") || q.contains("عدد العناصر") ->
                 "You have ${active.size} active item${if (active.size == 1) "" else "s"}" +
                     " and ${archived.size} archived." to emptyList()
 
-            q.contains("latest") || q.contains("recent") || q.contains("new") -> {
-                val fresh = active.sortedByDescending { it.createdAt }.take(3)
-                if (fresh.isEmpty()) "Your vault is empty — capture something first." to emptyList()
-                else "Your latest items:\n" + titles(fresh).joinToString("\n") to fresh.map { it.id }
-            }
-
-            q.contains("collection") -> {
+            q.contains("collection") || q.contains("folder") || q.contains("مجلد") || q.contains("مجموعات") -> {
                 val cols = database.personalCollectionDao().getActiveRows()
                 if (cols.isEmpty()) "You haven't created any collections yet." to emptyList()
                 else "Your collections:\n" + cols.take(5)
                     .joinToString("\n") { "• ${it.name} (${it.itemCount})" } to emptyList()
             }
 
-            q.contains("expir") || q.contains("deadline") -> {
+            q.contains("expir") || q.contains("deadline") || q.contains("renewal") || q.contains("ينتهي") || q.contains("انتهاء") || q.contains("تجديد") -> {
                 val soon = items.getExpiringSoon(currentTimeMillis(), 5)
                 if (soon.isEmpty()) "Nothing is expiring soon. Set expiry dates on items and I'll track them." to emptyList()
                 else "Expiring soon:\n" + titles(soon).joinToString("\n") to soon.map { it.id }
             }
 
-            q.contains("photo") || q.contains("camera") || q.contains("picture") || q.contains("image") -> {
-                val captured = active.count { it.sourceType == SourceType.CAMERA }
-                val gallery = active.count { it.sourceType == SourceType.GALLERY }
-                "You have $captured camera capture${if (captured == 1) "" else "s"} and " +
-                    "$gallery gallery import${if (gallery == 1) "" else "s"} in the vault." to emptyList()
+            q.contains("spend") || q.contains("receipt") || q.contains("invoice") || q.contains("bill") || q.contains("مصاريف") || q.contains("فواتير") || q.contains("إيصالات") -> {
+                val money = byLens("MONEY")
+                if (money.isEmpty()) "No receipts or financial items saved yet." to emptyList()
+                else "Financial records (${money.size}):\n" + titles(money).joinToString("\n") to money.take(5).map { it.id }
             }
 
-            q.contains("archive") ->
+            q.contains("flight") || q.contains("trip") || q.contains("travel") || q.contains("boarding") || q.contains("hotel") || q.contains("رحلات") || q.contains("سفر") || q.contains("طيران") -> {
+                val travel = byLens("TRAVEL")
+                if (travel.isEmpty()) "No travel or flight documents saved yet." to emptyList()
+                else "Travel & flight documents (${travel.size}):\n" + titles(travel).joinToString("\n") to travel.take(5).map { it.id }
+            }
+
+            q.contains("prescription") || q.contains("medical") || q.contains("health") || q.contains("medication") || q.contains("روشت") || q.contains("دواء") || q.contains("طبي") -> {
+                val health = byLens("HEALTH")
+                if (health.isEmpty()) "No health or prescription records saved yet." to emptyList()
+                else "Health & medical records (${health.size}):\n" + titles(health).joinToString("\n") to health.take(5).map { it.id }
+            }
+
+            q.contains("latest") || q.contains("recent items") || q.contains("الأحدث") -> {
+                val fresh = active.sortedByDescending { it.createdAt }.take(5)
+                if (fresh.isEmpty()) "Your vault is empty — capture something first." to emptyList()
+                else "Your latest items:\n" + titles(fresh).joinToString("\n") to fresh.map { it.id }
+            }
+
+            q.contains("archive") || q.contains("الأرشيف") ->
                 "${archived.size} item${if (archived.size == 1) "" else "s"} archived right now." to emptyList()
 
             else -> {
-                val sanitized = sanitizeFtsQuery(q)
-                val matches = if (sanitized != null) items.searchFts(sanitized) else emptyList()
-                val visible = matches.filter { !it.isArchived }.take(3)
-                when {
-                    visible.isNotEmpty() -> {
-                        val details = visible.map { item ->
-                            val metaClean = if (item.parsedMetadata.isNotBlank() && item.parsedMetadata != "{}") {
-                                val pairs = item.parsedMetadata
-                                    .trim('{', '}')
-                                    .split(',')
-                                    .mapNotNull {
-                                        val parts = it.split(':')
-                                        if (parts.size == 2) "${parts[0].trim('"', ' ')}: ${parts[1].trim('"', ' ')}" else null
-                                    }
-                                if (pairs.isNotEmpty()) "\n  " + pairs.take(3).joinToString(" | ") else ""
-                            } else if (!item.summary.isNullOrBlank()) {
-                                "\n  ${item.summary}"
-                            } else ""
-                            "• ${item.title}$metaClean"
-                        }.joinToString("\n")
-                        "Here's what I found for \"$query\":\n$details" to visible.map { it.id }
+                val strictQuery = sanitizeFtsQuery(q, useOr = false)
+                var visible = if (strictQuery != null) items.searchFts(strictQuery).filter { !it.isArchived && !it.isStealth } else emptyList()
+                if (visible.isEmpty()) {
+                    val orQuery = sanitizeFtsQuery(q, useOr = true)
+                    if (orQuery != null) {
+                        visible = items.searchFts(orQuery).filter { !it.isArchived && !it.isStealth }
                     }
-                    else ->
-                        "I searched your vault for \"$query\" and found nothing. " +
-                            "Try searching by store name, amount, or keyword from the document." to emptyList()
+                }
+                if (visible.isEmpty()) {
+                    // Fallback substring match across title, summary, notes, and metadata for quoted/Arabic queries
+                    val tokens = q.split(Regex("\\s+")).filter { it.length >= 2 }
+                    visible = active.filter { item ->
+                        val hay = "${item.title} ${item.summary.orEmpty()} ${item.userNotes.orEmpty()} ${item.parsedMetadata}".lowercase()
+                        tokens.any { hay.contains(it) }
+                    }
+                }
+                val top = visible.take(5)
+                if (top.isNotEmpty()) {
+                    "Here's what I found for \"$query\":\n" + titles(top).joinToString("\n") to top.map { it.id }
+                } else {
+                    "I searched your vault for \"$query\" and found nothing. " +
+                        "Try searching by store name, amount, or keyword from the document." to emptyList()
                 }
             }
         }
     }
+
+    private fun parseMetadataMap(json: String): Map<String, String> = runCatching {
+        val trimmed = json.trim()
+        if (trimmed.isEmpty() || trimmed == "{}") return emptyMap()
+        val element = Json.parseToJsonElement(trimmed)
+        if (element is JsonObject) {
+            element.mapNotNull { (k, v) ->
+                val str = (v as? JsonPrimitive)?.content ?: v.toString()
+                if (str.isNotBlank()) k to str else null
+            }.toMap()
+        } else emptyMap()
+    }.getOrDefault(emptyMap())
 
     // endregion
 
@@ -318,33 +373,51 @@ class VaultRepository(private val database: SharedVaultDatabase) {
 
     // endregion
 
-    /** Loads full detail for one item, or null if it no longer exists. */
+    /** Loads full detail for one item, or null if it no longer exists or is stealth. */
     suspend fun getItemDetail(id: String): VaultItemDetail? =
-        items.getById(id)?.let { entity ->
-            VaultItemDetail(
-                id = entity.id,
-                title = entity.title,
-                summary = entity.summary,
-                rawOcrText = entity.rawOcrText,
-                sourceTypeName = entity.sourceType.name,
-                lensTags = parseLensTags(entity.lensTags),
-                createdAtMillis = entity.createdAt,
-                updatedAtMillis = entity.updatedAt,
-                capturedImageUri = entity.capturedImageUri,
-                userNotes = entity.userNotes,
-                isArchived = entity.isArchived,
-                isPinned = entity.isPinned,
-                expiryDateMillis = entity.expiryDate ?: 0,
-                secondaryAlertDateMillis = entity.secondaryAlertDate ?: 0,
-                locationName = entity.locationName,
-                latitude = entity.captureLatitude ?: Double.NaN,
-                longitude = entity.captureLongitude ?: Double.NaN,
-                parsedMetadataJson = entity.parsedMetadata,
-                primaryLensId = entity.primaryLensId ?: parseLensTags(entity.lensTags).firstOrNull(),
-                aiClassificationName = entity.aiClassification?.name,
-                evidenceCoordinatesJson = entity.customFields,
-            )
+        items.getById(id)?.takeIf { !it.isStealth }?.toDetail()
+
+    /**
+     * Batch-loads all active (non-archived, non-stealth) item details in a single SQLite query,
+     * optionally filtered to a single lens tag (e.g. "MONEY", "TRAVEL", "HEALTH").
+     * Eliminates N+1 bridge round-trips across iOS Life Hubs and Backup.
+     */
+    suspend fun getActiveItemDetails(lensTag: String? = null): List<VaultItemDetail> {
+        val active = items.getActive().filter { !it.isStealth }
+        val filtered = if (lensTag.isNullOrBlank()) {
+            active
+        } else {
+            active.filter { entity ->
+                entity.primaryLensId == lensTag || parseLensTags(entity.lensTags).contains(lensTag)
+            }
         }
+        return filtered.map { it.toDetail() }
+    }
+
+    private fun com.vaultbrain.shared.database.entity.VaultItemEntity.toDetail(): VaultItemDetail =
+        VaultItemDetail(
+            id = id,
+            title = title,
+            summary = summary,
+            rawOcrText = rawOcrText,
+            sourceTypeName = sourceType.name,
+            lensTags = parseLensTags(lensTags),
+            createdAtMillis = createdAt,
+            updatedAtMillis = updatedAt,
+            capturedImageUri = capturedImageUri,
+            userNotes = userNotes,
+            isArchived = isArchived,
+            isPinned = isPinned,
+            expiryDateMillis = expiryDate ?: 0,
+            secondaryAlertDateMillis = secondaryAlertDate ?: 0,
+            locationName = locationName,
+            latitude = captureLatitude ?: Double.NaN,
+            longitude = captureLongitude ?: Double.NaN,
+            parsedMetadataJson = parsedMetadata,
+            primaryLensId = primaryLensId ?: parseLensTags(lensTags).firstOrNull(),
+            aiClassificationName = aiClassification?.name,
+            evidenceCoordinatesJson = customFields,
+        )
 
     /** Sets or clears expiry/alert dates. A 0 millis means "clear". */
     suspend fun setItemDates(id: String, expiryMillis: Long, alertMillis: Long) {
@@ -484,17 +557,17 @@ class VaultRepository(private val database: SharedVaultDatabase) {
     suspend fun setMetadataField(id: String, key: String, value: String) {
         val existing = items.getById(id) ?: return
         val currentJson = existing.parsedMetadata.trim().ifEmpty { "{}" }
-        val updatedJson = try {
+        val updatedJson = runCatching {
             val element = Json.parseToJsonElement(currentJson)
             if (element is JsonObject) {
                 val map = element.toMutableMap()
                 map[key] = JsonPrimitive(value)
                 JsonObject(map).toString()
             } else {
-                "{\"$key\":\"$value\"}"
+                JsonObject(mapOf(key to JsonPrimitive(value))).toString()
             }
-        } catch (e: Exception) {
-            "{\"$key\":\"$value\"}"
+        }.getOrElse {
+            JsonObject(mapOf(key to JsonPrimitive(value))).toString()
         }
         items.update(existing.copy(parsedMetadata = updatedJson, updatedAt = currentTimeMillis()))
     }
@@ -542,9 +615,8 @@ class VaultRepository(private val database: SharedVaultDatabase) {
         )
     }
 
-    private fun serializeLensTags(tags: List<String>): String {
-        return tags.joinToString(separator = ",", prefix = "[", postfix = "]") { "\"$it\"" }
-    }
+    private fun serializeLensTags(tags: List<String>): String =
+        JsonArray(tags.map { JsonPrimitive(it) }).toString()
 
     private fun parseLensTags(json: String): List<String> = runCatching {
         val element = Json.parseToJsonElement(json)

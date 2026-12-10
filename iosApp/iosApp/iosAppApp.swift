@@ -15,6 +15,7 @@ struct iosAppApp: App {
             ZStack {
                 HomeView()
                     .blur(radius: (scenePhase != .active && lockManager.isPrivacyBlurEnabled) ? 18 : 0)
+                    .accessibilityHidden(lockManager.isLocked)
 
                 if lockManager.isLocked {
                     VaultLockOverlayView(lockManager: lockManager)
@@ -24,12 +25,14 @@ struct iosAppApp: App {
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .background {
                     lockManager.lockIfEnabled()
-                } else if newPhase == .active {
+                } else if newPhase == .active, !lockManager.isLocked {
                     AutoEcosystemSyncManager.shared.syncIfNeeded()
                 }
             }
             .onAppear {
-                AutoEcosystemSyncManager.shared.syncIfNeeded()
+                if !lockManager.isLocked {
+                    AutoEcosystemSyncManager.shared.syncIfNeeded()
+                }
             }
         }
     }

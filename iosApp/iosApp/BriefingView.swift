@@ -272,6 +272,7 @@ private struct BriefingItemRow: View {
     var body: some View {
         HStack(spacing: 10) {
             CaptureThumbnail(path: item.capturedImageUri)
+                .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
                     .font(.headline)

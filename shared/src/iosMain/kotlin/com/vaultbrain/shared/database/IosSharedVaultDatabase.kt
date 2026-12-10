@@ -33,34 +33,32 @@ fun getSharedVaultDatabase(): SharedVaultDatabase {
     // Prevent local vault database from being uploaded to iCloud Backup.
     documentDirectory.setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
 
-    val dbDirPath = "${documentDirectory.path}/nemory_db"
     val protectionAttrs = mapOf<Any?, Any?>(
         NSFileProtectionKey to NSFileProtectionComplete
     )
-    if (!fileManager.fileExistsAtPath(dbDirPath)) {
-        fileManager.createDirectoryAtPath(
-            dbDirPath,
-            withIntermediateDirectories = true,
-            attributes = protectionAttrs,
-            error = null
-        )
-    } else {
-        fileManager.setAttributes(protectionAttrs, ofItemAtPath = dbDirPath, error = null)
+    // Protect the Documents directory itself so SQLite-created -wal/-shm files inherit NSFileProtectionComplete on first launch.
+    documentDirectory.path?.let { docsPath ->
+        fileManager.setAttributes(protectionAttrs, ofItemAtPath = docsPath, error = null)
     }
 
-    // Keep existing database path for backwards compatibility and harden its file protection.
     val dbPath = "${documentDirectory.path}/shared_vault.db"
-    listOf(dbPath, "$dbPath-wal", "$dbPath-shm").forEach { path ->
-        if (fileManager.fileExistsAtPath(path)) {
-            fileManager.setAttributes(protectionAttrs, ofItemAtPath = path, error = null)
+    fun applyProtection() {
+        listOf(dbPath, "$dbPath-wal", "$dbPath-shm").forEach { path ->
+            if (fileManager.fileExistsAtPath(path)) {
+                fileManager.setAttributes(protectionAttrs, ofItemAtPath = path, error = null)
+            }
         }
     }
+    applyProtection()
 
-    return Room.databaseBuilder<SharedVaultDatabase>(
+    val db = Room.databaseBuilder<SharedVaultDatabase>(
         name = dbPath,
         factory = { SharedVaultDatabaseConstructor.initialize() },
     )
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.Default)
         .build()
+
+    applyProtection()
+    return db
 }
