@@ -196,6 +196,7 @@ struct HealthHubView: View {
     @AppStorage("nemory_med_member_id") private var storedMemberId = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var health = HealthKitConnector.shared
+    @StateObject private var calendar = CalendarConnector.shared
     @StateObject private var airQuality = LiveAirQualityService.shared
     @StateObject private var fdaSafety = LiveDrugSafetyService.shared
     @State private var showingAddMedSheet = false
@@ -235,6 +236,36 @@ struct HealthHubView: View {
                 // Prescriptions & Refill Countdowns (real vault or Demo preview)
                 if !prescriptions.isEmpty {
                     medicalSubscriptionsSection
+                }
+
+                // Real Upcoming Medical Appointments from Apple Calendar (zero-effort enrichment)
+                let healthAppointments = calendar.upcomingEvents.filter { $0.suggestedLens == "HEALTH" }
+                if !isDemoMode && !DecoySessionState.shared.isDecoy && !healthAppointments.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Label("Upcoming Appointments", systemImage: "calendar.badge.clock")
+                            .font(.headline)
+                            .foregroundStyle(.red)
+                        ForEach(healthAppointments.prefix(3)) { event in
+                            HStack(spacing: 12) {
+                                Image(systemName: "stethoscope")
+                                    .font(.title3)
+                                    .foregroundStyle(.red)
+                                    .frame(width: 36, height: 36)
+                                    .background(Color.red.opacity(0.12), in: Circle())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(event.title)
+                                        .font(.subheadline.weight(.semibold))
+                                        .lineLimit(1)
+                                    Text(event.startDate.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                            }
+                            .padding(12)
+                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                        }
+                    }
                 }
 
                 // FDA Drug Safety & Recall Verification (Demo preview only — avoids claiming 4 verified meds)

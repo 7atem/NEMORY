@@ -19,6 +19,7 @@ struct HomeView: View {
     @StateObject private var liveActivities = LiveActivityManager.shared
     @StateObject private var lockManager = VaultSecurityLockManager.shared
     @StateObject private var autoSync = AutoEcosystemSyncManager.shared
+    @StateObject private var photoScanner = PhotoLibraryScanner.shared
     @AppStorage("nemory_hide_smart_setup") private var hideSmartSetup = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -599,13 +600,14 @@ struct HomeView: View {
             if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
                let text = components.queryItems?.first(where: { $0.name == "text" })?.value?.trimmingCharacters(in: .whitespacesAndNewlines),
                !text.isEmpty {
+                let classified = DocumentIntelligenceService.shared.classifyTextOnly(text)
                 let snippet = ClipboardWatcher.ClipboardSnippet(
                     id: UUID().uuidString,
                     rawText: text,
-                    category: "Shared",
-                    displayTitle: String(text.prefix(40)),
+                    category: classified.docType,
+                    displayTitle: String(text.prefix(48)),
                     actionHint: "",
-                    lens: "GENERAL"
+                    lens: classified.lens
                 )
                 saveClipboardSnippet(snippet)
                 showIncomingBanner(String(localized: "Saved shared item to vault"))
@@ -795,7 +797,25 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
 
-            if !health.isAuthorized || !calendar.isAuthorized {
+            if photoScanner.isScanning {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        ProgressView(value: photoScanner.scanProgress)
+                            .tint(Color.accentColor)
+                        Button("Stop") {
+                            photoScanner.cancelScan()
+                        }
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.red)
+                        .buttonStyle(.plain)
+                    }
+                    Text(photoScanner.statusMessage)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .padding(.top, 4)
+            } else if !hasItems || !health.isAuthorized || !calendar.isAuthorized {
                 Button {
                     Task {
                         if !health.isAuthorized {
@@ -805,6 +825,14 @@ struct HomeView: View {
                             _ = await calendar.requestAccess()
                             _ = await reminders.requestAccess()
                         }
+                        photoScanner.checkAuthorization()
+                        if !photoScanner.isAuthorized {
+                            _ = await photoScanner.requestAccess()
+                        }
+                        if photoScanner.isAuthorized {
+                            photoScanner.autoImportEnabled = true
+                            photoScanner.startScan()
+                        }
                         AutoEcosystemSyncManager.shared.syncIfNeeded(force: true)
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                     }
@@ -812,11 +840,11 @@ struct HomeView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "bolt.fill")
                             .font(.caption.weight(.bold))
-                        Text("Connect All Apple Services (1 Tap)")
+                        Text("Auto-Fill My Vault (1 Tap)")
                             .font(.caption.weight(.bold))
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
+                    .padding(.vertical, 10)
                     .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12))
                     .foregroundStyle(.white)
                 }

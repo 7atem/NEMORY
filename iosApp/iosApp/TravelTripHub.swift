@@ -150,7 +150,11 @@ final class TripClusteringEngine: ObservableObject {
             }
         }
 
-        guard !snapshots.isEmpty else {
+        let calendarTravelEvents: [CalendarConnector.UpcomingLifeEvent] = CalendarConnector.shared.isAuthorized
+            ? CalendarConnector.shared.upcomingEvents.filter { $0.suggestedLens == "TRAVEL" }
+            : []
+
+        guard !snapshots.isEmpty || !calendarTravelEvents.isEmpty else {
             clear()
             return
         }
@@ -166,6 +170,47 @@ final class TripClusteringEngine: ObservableObject {
 
         let dateFmt = DateFormatter()
         dateFmt.dateStyle = .medium
+
+        // Zero-effort Calendar enrichment: surface real upcoming flights & hotels from Apple Calendar
+        for event in calendarTravelEvents {
+            let lowerTitle = event.title.lowercased()
+            if earliestDate == nil || event.startDate < earliestDate! { earliestDate = event.startDate }
+            if latestDate == nil || event.endDate > latestDate! { latestDate = event.endDate }
+            let route = Self.extractRoute(from: "\(event.title) \(event.location ?? "")")
+            let routeCodes = Self.splitRoute(route)
+            if detectedDestination == nil {
+                detectedDestination = routeCodes.destination ?? event.location ?? event.title
+            }
+            let flightNo = Self.extractFlightNumber(from: event.title)
+            let isFlightEvent = lowerTitle.contains("flight") || lowerTitle.contains("airline") || lowerTitle.contains("طيران") || flightNo != nil || route != nil
+            if isFlightEvent {
+                flights.append(TripDocItem(
+                    id: "cal-\(event.id)",
+                    title: event.title,
+                    subtitle: event.location ?? String(localized: "Synced from Apple Calendar"),
+                    category: "Calendar Flight",
+                    date: dateFmt.string(from: event.startDate),
+                    amount: nil,
+                    refCode: flightNo,
+                    icon: "airplane.departure",
+                    airline: nil,
+                    flightNumber: flightNo,
+                    originCode: routeCodes.origin,
+                    destinationCode: routeCodes.destination
+                ))
+            } else {
+                lodging.append(TripDocItem(
+                    id: "cal-\(event.id)",
+                    title: event.title,
+                    subtitle: event.location ?? String(localized: "Synced from Apple Calendar"),
+                    category: event.matchedCategory,
+                    date: dateFmt.string(from: event.startDate),
+                    amount: nil,
+                    refCode: nil,
+                    icon: "bed.double.fill"
+                ))
+            }
+        }
 
         for snap in snapshots {
             let meta = Self.parseMetadata(snap.parsedMetadataJson)

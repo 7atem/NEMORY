@@ -7707,6 +7707,36 @@
           }
         }
       }
+    },
+    "Auto-Fill My Vault (1 Tap)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملء خزنتي تلقائياً (بضغطة واحدة)"
+          }
+        }
+      }
+    },
+    "Synced from Apple Calendar": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متزامن من تقويم Apple"
+          }
+        }
+      }
+    },
+    "Upcoming Appointments": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المواعيد القادمة"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
