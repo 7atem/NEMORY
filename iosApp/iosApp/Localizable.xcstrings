@@ -7527,6 +7527,16 @@
           }
         }
       }
+    },
+    "Auto-imported %lld new items from Photos": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم استيراد %lld عناصر جديدة تلقائياً من الصور"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

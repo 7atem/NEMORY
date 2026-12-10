@@ -788,6 +788,7 @@ final class AutoEcosystemSyncManager: ObservableObject {
     }
     @Published var isSyncing: Bool = false
     @Published var lastAutoSyncDate: Date? = nil
+    @Published var lastAutoImportBanner: String? = nil
 
     private let minIntervalSeconds: TimeInterval = 15 * 60
 
@@ -817,6 +818,12 @@ final class AutoEcosystemSyncManager: ObservableObject {
         guard !isSyncing else { return }
         isSyncing = true
         defer { isSyncing = false }
+
+        // 0. Silently scan newest unscanned Camera photos & Screenshots (already authorized only — never prompts)
+        let newlyImportedPhotos = await PhotoLibraryScanner.shared.scanLatestPhotosSilently(maxAssets: 15)
+        if newlyImportedPhotos > 0 {
+            lastAutoImportBanner = String(localized: "Auto-imported \(newlyImportedPhotos) new items from Photos")
+        }
 
         // 1. Calendar (only if already authorized)
         let calendar = CalendarConnector.shared

@@ -18,6 +18,7 @@ struct HomeView: View {
     @StateObject private var pulse = LifePulseEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
     @StateObject private var lockManager = VaultSecurityLockManager.shared
+    @StateObject private var autoSync = AutoEcosystemSyncManager.shared
     @AppStorage("nemory_hide_smart_setup") private var hideSmartSetup = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -517,6 +518,12 @@ struct HomeView: View {
             .onReceive(NotificationCenter.default.publisher(for: .nemoryOpenBrain)) { _ in
                 guard !DecoySessionState.shared.isDecoy else { return }
                 navigateToBrain = true
+            }
+            .onChange(of: autoSync.lastAutoImportBanner) { _, newBanner in
+                if let newBanner, !newBanner.isEmpty {
+                    showIncomingBanner(newBanner)
+                    autoSync.lastAutoImportBanner = nil
+                }
             }
             .onChange(of: lockManager.isDecoyMode) { _, isDecoy in
                 if isDecoy {

@@ -161,6 +161,85 @@ final class PhotoLibraryScanner: ObservableObject {
         statusMessage = String(localized: "Stopping scan…")
     }
 
+    /// Silently checks the newest unscanned camera photos & screenshots (already authorized only — never prompts)
+    /// and automatically imports recognized documents (receipts, boarding passes, prescriptions, orders, IDs) into Room.
+    /// Lets users keep using their native iPhone Camera and Screenshots with zero extra steps.
+    func scanLatestPhotosSilently(maxAssets: Int = 15) async -> Int {
+        guard !DecoySessionState.shared.isDecoy else { return 0 }
+        guard !isScanning else { return 0 }
+
+        checkAuthorization()
+        guard isAuthorized else { return 0 }
+
+        var scannedIds = loadScannedIds()
+        let alreadyScannedSnapshot = scannedIds
+        let cutoffDate = Date().addingTimeInterval(-14 * 86400)
+
+        let recentBatch: [(asset: PHAsset, isScreenshot: Bool)] = await Task.detached(priority: .utility) {
+            var collected: [(PHAsset, Bool)] = []
+            let options = PHFetchOptions()
+            options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+            options.predicate = NSPredicate(
+                format: "mediaType == %d AND creationDate >= %@",
+                PHAssetMediaType.image.rawValue,
+                cutoffDate as NSDate
+            )
+            options.fetchLimit = maxAssets * 2
+            let assets = PHAsset.fetchAssets(with: .image, options: options)
+            assets.enumerateObjects { asset, _, stop in
+                let id = asset.localIdentifier
+                if alreadyScannedSnapshot.contains(id) { return }
+                let isSS = asset.mediaSubtypes.contains(.photoScreenshot)
+                collected.append((asset, isSS))
+                if collected.count >= maxAssets {
+                    stop.pointee = true
+                }
+            }
+            return collected
+        }.value
+
+        guard !recentBatch.isEmpty else { return 0 }
+
+        var imported = 0
+        for entry in recentBatch {
+            if DecoySessionState.shared.isDecoy || isScanning || Task.isCancelled { break }
+            let asset = entry.asset
+            let assetId = asset.localIdentifier
+            let creationDate = asset.creationDate
+
+            let ocrText: String? = await Task.detached(priority: .utility) {
+                guard !Task.isCancelled else { return nil }
+                guard let image = await Self.loadImage(
+                    for: asset,
+                    targetSize: CGSize(width: 900, height: 1200),
+                    fastDelivery: true
+                ) else {
+                    return nil
+                }
+                guard !Task.isCancelled else { return nil }
+                return Self.performFastOcr(on: image)
+            }.value
+
+            if let text = ocrText {
+                scannedIds.insert(assetId)
+                if let doc = analyzeOcrForDocument(
+                    id: assetId,
+                    text: text,
+                    isScreenshot: entry.isScreenshot,
+                    creationDate: creationDate
+                ) {
+                    if await ingestCandidate(doc) {
+                        imported += 1
+                    }
+                }
+            }
+            await Task.yield()
+        }
+
+        persistScannedIds(scannedIds)
+        return imported
+    }
+
     private func beginBackgroundGraceWindow() {
         endBackgroundGraceWindow()
         backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "NemoryPhotoScan") { [weak self] in
