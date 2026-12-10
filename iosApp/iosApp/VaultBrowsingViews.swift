@@ -907,21 +907,43 @@ struct VaultItemDetailView: View {
     }
 
     private func makeFlightItem(for item: VaultItemDetail) -> TripDocItem {
-        let seat = metadataValue(for: "Seat") ?? metadataValue(for: "Seat Number") ?? "14A"
-        let flight = metadataValue(for: "Flight") ?? metadataValue(for: "Flight Number") ?? "EK 203"
-        let ref = metadataValue(for: "Barcode") ?? metadataValue(for: "Booking Reference") ?? "EK-203-JFK"
+        let seat = metadataValue(for: "Seat") ?? metadataValue(for: "Seat Number")
+        let gate = metadataValue(for: "Gate")
+        let airline = metadataValue(for: "Airline") ?? metadataValue(for: "Merchant / Issuer")
+        let flight = metadataValue(for: "Flight Number") ?? metadataValue(for: "Flight")
+        let ref = metadataValue(for: "Booking Reference") ?? metadataValue(for: "PNR") ?? flight
+        let barcode = metadataValue(for: "Barcode / QR") ?? metadataValue(for: "Barcode")
+        let route = metadataValue(for: "Route")
+
+        var originCode: String? = nil
+        var destinationCode: String? = nil
+        if let route, let regex = try? NSRegularExpression(pattern: #"\b([A-Z]{3})\b"#) {
+            let matches = regex.matches(in: route, range: NSRange(route.startIndex..<route.endIndex, in: route))
+            let codes = matches.compactMap { Range($0.range(at: 1), in: route).map { String(route[$0]) } }
+            originCode = codes.first
+            if codes.count >= 2 { destinationCode = codes[1] }
+        }
+
+        let subtitleParts = [route, flight, seat.map { "Seat \($0)" }, gate.map { "Gate \($0)" }].compactMap { $0 }
 
         return TripDocItem(
             id: item.id,
             title: item.title,
-            subtitle: "\(flight) • Seat \(seat)",
+            subtitle: subtitleParts.isEmpty ? (item.summary ?? "Boarding Pass") : subtitleParts.joined(separator: " • "),
             category: "Boarding Pass",
-            date: item.expiryDateMillis > 0
+            date: metadataValue(for: "Date") ?? (item.expiryDateMillis > 0
                 ? Date(timeIntervalSince1970: TimeInterval(item.expiryDateMillis) / 1000.0).formatted(date: .abbreviated, time: .shortened)
-                : "Active",
+                : nil),
             amount: metadataValue(for: "Total Amount"),
             refCode: ref,
-            icon: "airplane.departure"
+            icon: "airplane.departure",
+            airline: airline,
+            flightNumber: flight,
+            originCode: originCode,
+            destinationCode: destinationCode,
+            seat: seat,
+            gate: gate,
+            barcodePayload: barcode
         )
     }
 
@@ -937,6 +959,7 @@ struct VaultItemDetailView: View {
             let rawOcr = result.rawText
             let inferredTitle = result.inferredTitle
             let inferredSummary = result.inferredSummary
+            let detectedExpiry = result.detectedExpiryDate
 
             await MainActor.run {
                 bridge.updateExtractedIntelligence(
@@ -948,9 +971,25 @@ struct VaultItemDetailView: View {
                     summary: inferredSummary,
                     title: (detail?.title.hasPrefix("Capture") == true || detail?.title.hasPrefix("Vault item") == true) ? inferredTitle : nil
                 ) {
-                    isAnalyzingItem = false
-                    UINotificationFeedbackGenerator().notificationOccurred(.success)
-                    reload()
+                    if let detectedExpiry {
+                        let expiryMs = Int64(detectedExpiry.timeIntervalSince1970 * 1000)
+                        bridge.setItemDates(id: itemId, expiryMillis: expiryMs, alertMillis: detail?.alertDateMillis ?? 0) {
+                            VaultNotificationScheduler.syncAlerts(
+                                itemId: itemId,
+                                expiryDate: detectedExpiry,
+                                alertDate: (detail?.alertDateMillis ?? 0) > 0
+                                    ? Date(timeIntervalSince1970: TimeInterval(detail?.alertDateMillis ?? 0) / 1000.0)
+                                    : nil
+                            )
+                            isAnalyzingItem = false
+                            UINotificationFeedbackGenerator().notificationOccurred(.success)
+                            reload()
+                        }
+                    } else {
+                        isAnalyzingItem = false
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        reload()
+                    }
                 }
             }
         }

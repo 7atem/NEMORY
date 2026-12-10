@@ -383,6 +383,13 @@ struct CaptureReviewView: View {
                         if !cleanNotes.isEmpty {
                             bridge.updateItemNotes(id: itemId, notes: cleanNotes) {}
                         }
+                        if isExpiryEnabled {
+                            VaultNotificationScheduler.syncAlerts(
+                                itemId: itemId,
+                                expiryDate: expiryDate,
+                                alertDate: nil
+                            )
+                        }
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                         onSaveCompleted()
                     } else {

@@ -230,10 +230,17 @@ struct DynamicIslandFlightView: View {
                     title: "\(manager.activeFlightNumber) Boarding Pass",
                     subtitle: "\(manager.activeOrigin) ➔ \(manager.activeDestination) • Seat \(state.seat)",
                     category: "Boarding Pass",
-                    date: "Today",
+                    date: Date().formatted(date: .abbreviated, time: .omitted),
                     amount: nil,
-                    refCode: "EK-203-JFK",
-                    icon: "airplane.departure"
+                    refCode: manager.activeFlightNumber,
+                    icon: "airplane.departure",
+                    airline: nil,
+                    flightNumber: manager.activeFlightNumber,
+                    originCode: manager.activeOrigin,
+                    destinationCode: manager.activeDestination,
+                    seat: state.seat,
+                    gate: state.gate,
+                    barcodePayload: manager.activeFlightNumber
                 )
             )
         }
