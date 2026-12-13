@@ -73,6 +73,10 @@ fun HealthLensScreen(
     val vitals = remember { HealthHubDataProvider.getVitals() }
     var medications by remember { mutableStateOf(HealthHubDataProvider.getMedications()) }
     val medicalProfile = remember { HealthHubDataProvider.getMedicalProfile() }
+    // The user's own medications, from their saved prescriptions.
+    val realMedications = remember(items, now, isDemoMode) {
+        if (isDemoMode) emptyList() else VaultMedications.from(items, now)
+    }
 
     var airQuality by remember { mutableStateOf<AirQualitySnapshot?>(null) }
     var fdaAudit by remember { mutableStateOf<MedicationSafetyAudit?>(null) }
@@ -131,6 +135,15 @@ fun HealthLensScreen(
                             if (it.id == medId) it.copy(didTakeDoseToday = !it.didTakeDoseToday) else it
                         }
                     }
+                )
+            }
+        }
+
+        if (realMedications.isNotEmpty()) {
+            item(key = "real_medications") {
+                VaultMedicationsCard(
+                    medications = realMedications,
+                    onOpen = { id -> items.firstOrNull { it.id == id }?.let(onItemClick) }
                 )
             }
         }
@@ -227,6 +240,63 @@ fun HealthLensScreen(
             }
         }
     }
+    }
+}
+
+@Composable
+private fun VaultMedicationsCard(
+    medications: List<VaultMedication>,
+    onOpen: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.vaultbrain.core.common.ui.SectionHeading(text = stringResource(R.string.health_my_medications_title))
+        medications.forEach { med ->
+            Card(
+                onClick = { onOpen(med.itemId) },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Medication,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = med.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                        listOfNotNull(med.dosage, med.frequency, med.prescriber)
+                            .joinToString(" • ")
+                            .takeIf { it.isNotEmpty() }
+                            ?.let {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        med.refillInDays?.let { days ->
+                            Text(
+                                text = pluralStringResource(R.plurals.health_refill_reminder_in_days, days, days),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (days <= 7) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

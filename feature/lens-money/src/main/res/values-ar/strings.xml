@@ -65,4 +65,19 @@
         <item quantity="many">ألغِ %1$s خلال %2$d يومًا لتجنب الرسوم</item>
         <item quantity="other">ألغِ %1$s خلال %2$d يوم لتجنب الرسوم</item>
     </plurals>
+    <string name="money_bucket_purchases">المشتريات والإيصالات</string>
+    <string name="money_bucket_bills">الفواتير والخدمات</string>
+    <string name="money_bucket_invoices">الفواتير التجارية</string>
+    <string name="money_bucket_subscriptions">الاشتراكات</string>
+    <string name="money_bucket_other">أخرى</string>
+    <string name="money_spend_change_up">ارتفاع %1$s مقارنة بالشهر الماضي</string>
+    <string name="money_spend_change_down">انخفاض %1$s مقارنة بالشهر الماضي</string>
+    <plurals name="money_spend_other_currency">
+        <item quantity="zero">لا توجد عناصر بعملات أخرى.</item>
+        <item quantity="one">عنصر واحد بعملة أخرى غير مشمول.</item>
+        <item quantity="two">عنصران بعملات أخرى غير مشمولين.</item>
+        <item quantity="few">%1$d عناصر بعملات أخرى غير مشمولة.</item>
+        <item quantity="many">%1$d عنصرًا بعملات أخرى غير مشمولة.</item>
+        <item quantity="other">%1$d عنصر بعملات أخرى غير مشمول.</item>
+    </plurals>
 </resources>

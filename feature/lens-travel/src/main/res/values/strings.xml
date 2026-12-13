@@ -59,4 +59,22 @@
     <string name="travel_item_seat">Seat: %1$s</string>
     <string name="travel_item_pnr">PNR: %1$s</string>
     <string name="travel_weather_details">Humidity: %1$d%% • Wind: %2$d km/h</string>
+    <string name="travel_trip_to">Trip to %1$s</string>
+    <string name="travel_trip_next">Your next trip</string>
+    <string name="travel_trip_in_progress">In progress</string>
+    <string name="travel_trip_no_hotel">No hotel saved</string>
+    <string name="travel_trip_passport_valid">Passport valid for this trip</string>
+    <string name="travel_trip_passport_expiring">Passport expires within 6 months of return</string>
+    <string name="travel_trip_passport_no_expiry">Check passport expiry date</string>
+    <string name="travel_trip_passport_missing">No passport saved</string>
+    <string name="travel_trip_insurance_saved">Travel insurance saved</string>
+    <string name="travel_trip_insurance_missing">No travel insurance saved</string>
+    <plurals name="travel_trip_flights">
+        <item quantity="one">%1$d flight</item>
+        <item quantity="other">%1$d flights</item>
+    </plurals>
+    <plurals name="travel_trip_hotels">
+        <item quantity="one">%1$d hotel</item>
+        <item quantity="other">%1$d hotels</item>
+    </plurals>
 </resources>

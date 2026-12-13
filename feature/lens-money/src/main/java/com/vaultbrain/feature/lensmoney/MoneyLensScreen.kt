@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -65,6 +66,13 @@ fun MoneyLensScreen(
     val isDemoMode = remember(context) { com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context) }
     val categories = remember { SpendingAnalyticsProvider.getCategories() }
     val warranties = remember { SpendingAnalyticsProvider.getWarranties() }
+    // The user's own spending and warranties, computed on-device from their saved items.
+    val realSpend = remember(items, isDemoMode) {
+        if (isDemoMode) null else VaultMoneyInsights.monthlySpend(items, System.currentTimeMillis())
+    }
+    val realWarranties = remember(items, isDemoMode) {
+        if (isDemoMode) emptyList() else VaultMoneyInsights.warranties(items, System.currentTimeMillis())
+    }
     var rates by remember { mutableStateOf<List<CurrencyRateItem>>(emptyList()) }
     var cryptoAssets by remember { mutableStateOf<List<CryptoAssetRate>>(emptyList()) }
     var cancelTarget by remember { mutableStateOf<String?>(null) }
@@ -115,11 +123,43 @@ fun MoneyLensScreen(
         // Sample Spend Trends & Warranties (Demo Mode only)
         if (isDemoMode) {
             item {
-                MonthlySpendingCard(categories = categories)
+                MonthlySpendingCard(categories = categories, totalLabel = "$1,420.50", changeVsLastMonth = 0.198)
             }
 
             item {
                 WarrantiesSection(warranties = warranties)
+            }
+        }
+
+        // The same cards from the user's own receipts, bills and warranties
+        realSpend?.let { spend ->
+            item(key = "real_spend") {
+                RealMonthlySpendingCard(spend)
+            }
+        }
+        if (realWarranties.isNotEmpty()) {
+            item(key = "real_warranties") {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                WarrantiesSection(
+                    warranties = realWarranties.map { w ->
+                        WarrantyCardItem(
+                            id = w.itemId,
+                            title = w.title,
+                            issuer = w.issuer.orEmpty(),
+                            category = "",
+                            daysRemaining = w.daysRemaining,
+                            totalDays = 0,
+                            progress = w.elapsed,
+                            expirationFormatted = android.text.format.DateUtils.formatDateTime(
+                                context, w.expiryMillis,
+                                android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH or android.text.format.DateUtils.FORMAT_SHOW_YEAR
+                            ),
+                            policyNumber = "",
+                            isUrgent = w.isUrgent
+                        )
+                    },
+                    onWarrantyClick = { id -> items.firstOrNull { it.id == id }?.let(onItemClick) }
+                )
             }
         }
 
@@ -246,8 +286,66 @@ fun MoneyLensScreen(
     }
 }
 
+private val BUCKET_COLORS = mapOf(
+    SpendBucket.PURCHASES to 0xFF16A34A,
+    SpendBucket.BILLS to 0xFFEA580C,
+    SpendBucket.INVOICES to 0xFF2563EB,
+    SpendBucket.SUBSCRIPTIONS to 0xFF9333EA,
+    SpendBucket.OTHER to 0xFF64748B
+)
+
+private fun SpendBucket.labelRes(): Int = when (this) {
+    SpendBucket.PURCHASES -> R.string.money_bucket_purchases
+    SpendBucket.BILLS -> R.string.money_bucket_bills
+    SpendBucket.INVOICES -> R.string.money_bucket_invoices
+    SpendBucket.SUBSCRIPTIONS -> R.string.money_bucket_subscriptions
+    SpendBucket.OTHER -> R.string.money_bucket_other
+}
+
+/** Formats an amount in the item's currency when known, else as a plain number. */
+internal fun formatMoney(amount: Double, currencyCode: String?, locale: Locale = Locale.getDefault()): String {
+    val currency = currencyCode?.let { runCatching { java.util.Currency.getInstance(it) }.getOrNull() }
+    return if (currency != null) {
+        java.text.NumberFormat.getCurrencyInstance(locale).apply { this.currency = currency }.format(amount)
+    } else {
+        java.text.NumberFormat.getNumberInstance(locale).apply {
+            minimumFractionDigits = 2
+            maximumFractionDigits = 2
+        }.format(amount)
+    }
+}
+
 @Composable
-private fun MonthlySpendingCard(categories: List<ExpenseCategoryItem>) {
+private fun RealMonthlySpendingCard(spend: MonthlySpend) {
+    val categories = spend.buckets.map { bucket ->
+        ExpenseCategoryItem(
+            id = bucket.bucket.name,
+            name = stringResource(bucket.bucket.labelRes()),
+            totalFormatted = formatMoney(bucket.amount, spend.currencyCode),
+            amount = bucket.amount,
+            percentage = bucket.share,
+            colorHex = BUCKET_COLORS.getValue(bucket.bucket)
+        )
+    }
+    MonthlySpendingCard(
+        categories = categories,
+        totalLabel = formatMoney(spend.total, spend.currencyCode),
+        changeVsLastMonth = spend.changeVsLastMonth,
+        footnote = if (spend.otherCurrencyCount > 0) {
+            pluralStringResource(R.plurals.money_spend_other_currency, spend.otherCurrencyCount, spend.otherCurrencyCount)
+        } else {
+            null
+        }
+    )
+}
+
+@Composable
+private fun MonthlySpendingCard(
+    categories: List<ExpenseCategoryItem>,
+    totalLabel: String,
+    changeVsLastMonth: Double?,
+    footnote: String? = null
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -269,34 +367,42 @@ private fun MonthlySpendingCard(categories: List<ExpenseCategoryItem>) {
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = stringResource(R.string.money_spend_current_month, "$1,420.50"),
+                        text = stringResource(R.string.money_spend_current_month, totalLabel),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF2E7D32).copy(alpha = 0.15f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                changeVsLastMonth?.let { change ->
+                    val rising = change >= 0
+                    val percent = java.text.NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 }
+                        .format(kotlin.math.abs(change))
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surface
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                            contentDescription = null,
-                            tint = Color(0xFF2E7D32),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "+19.8%",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2E7D32)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (rising) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (rising) R.string.money_spend_change_up else R.string.money_spend_change_down,
+                                    percent
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -348,12 +454,23 @@ private fun MonthlySpendingCard(categories: List<ExpenseCategoryItem>) {
                     }
                 }
             }
+
+            footnote?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun WarrantiesSection(warranties: List<WarrantyCardItem>) {
+private fun WarrantiesSection(
+    warranties: List<WarrantyCardItem>,
+    onWarrantyClick: ((String) -> Unit)? = null
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(R.string.money_warranty_title),
@@ -367,6 +484,8 @@ private fun WarrantiesSection(warranties: List<WarrantyCardItem>) {
         ) {
             items(warranties, key = { it.id }) { item ->
                 Card(
+                    onClick = { onWarrantyClick?.invoke(item.id) },
+                    enabled = onWarrantyClick != null,
                     modifier = Modifier.width(220.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
@@ -396,11 +515,13 @@ private fun WarrantiesSection(warranties: List<WarrantyCardItem>) {
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                 )
                             }
-                            Text(
-                                text = item.category,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            if (item.category.isNotBlank()) {
+                                Text(
+                                    text = item.category,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
 
                         Text(
@@ -411,12 +532,14 @@ private fun WarrantiesSection(warranties: List<WarrantyCardItem>) {
                             overflow = TextOverflow.Ellipsis
                         )
 
-                        Text(
-                            text = item.issuer,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
+                        if (item.issuer.isNotBlank()) {
+                            Text(
+                                text = item.issuer,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
 
                         LinearProgressIndicator(
                             progress = { item.progress },
