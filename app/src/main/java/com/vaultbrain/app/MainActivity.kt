@@ -32,11 +32,12 @@ import androidx.compose.ui.unit.dp
 /**
  * Main activity hosts the Compose navigation graph.
  *
- * Screenshot protection and the PIN gate are disabled at the owner's request.
+ * Screenshot protection is disabled at the owner's request. The PIN gate is opt-in: the
+ * app opens on `Screen.AuthGate` only when the user has set a PIN ([AuthManager.isPinSet]).
  *
  * Auto-lock: tracks the timestamp when the activity is paused. On resume, if a PIN
  * is set and the elapsed time exceeds [AuthManager.autoLockMinutes], the activity
- * restarts. Inert while the PIN gate is disabled (no PIN is ever set).
+ * restarts. Inert when no PIN is set.
  */
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
