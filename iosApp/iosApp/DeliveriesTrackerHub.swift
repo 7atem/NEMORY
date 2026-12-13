@@ -381,6 +381,7 @@ final class DeliveriesTrackerEngine: ObservableObject {
 // MARK: - Deliveries Tracker Hub View
 
 struct DeliveriesTrackerHubView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = DeliveriesTrackerEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
@@ -465,14 +466,18 @@ struct DeliveriesTrackerHubView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "envelope.badge.shield.half.filled")
-                        Text("Scan Email")
-                            .font(.caption.weight(.bold))
+                        // Icon only at accessibility sizes, so the screen title isn't cut off.
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Text("Scan Email")
+                                .font(.caption.weight(.bold))
+                        }
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(Color.orange.opacity(0.18), in: Capsule())
                     .foregroundStyle(Color.orange)
                 }
+                .accessibilityLabel("Scan Email")
             }
         }
         .sheet(isPresented: $showingScanEmailSheet) {
@@ -508,7 +513,7 @@ struct DeliveriesTrackerHubView: View {
                         .font(.caption.weight(.bold))
                     Text("NEXT PACKAGE ARRIVAL")
                         .scaledFont(size: 10, weight: .bold)
-                        .tracking(1.0)
+                        .capsTracking(1.0)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -570,6 +575,7 @@ struct DeliveriesTrackerHubView: View {
                         .padding(.vertical, 6)
                         .background(Color.white, in: Capsule())
                         .foregroundStyle(Color.orange)
+                        .minTouchTarget()
                 }
                 .buttonStyle(.plain)
             }
@@ -636,7 +642,7 @@ struct DeliveriesTrackerHubView: View {
         .padding(.vertical, 4)
     }
 
-    private func stepLabel(_ index: Int) -> String {
+    private func stepLabel(_ index: Int) -> LocalizedStringKey {
         switch index {
         case 0: return "Ordered"
         case 1: return "Shipped"
@@ -719,6 +725,7 @@ struct DeliveriesTrackerHubView: View {
                             .padding(.vertical, 7)
                             .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(Color.orange)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -735,6 +742,7 @@ struct DeliveriesTrackerHubView: View {
                             .padding(.vertical, 7)
                             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(.primary)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -754,6 +762,7 @@ struct DeliveriesTrackerHubView: View {
                                 .padding(.vertical, 7)
                                 .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
                                 .foregroundStyle(Color.green)
+                                .minTouchTarget()
                             }
                             .buttonStyle(.plain)
                         }

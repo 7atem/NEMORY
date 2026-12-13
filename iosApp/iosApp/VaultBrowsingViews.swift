@@ -89,7 +89,9 @@ struct VaultItemDetailView: View {
                                 }
 
                                 // Quick Actions Hub
-                                HStack(spacing: 8) {
+                                // One action per row at accessibility sizes; five across
+                                // split every label mid-word.
+                                AdaptiveStack(spacing: 8) {
                                     Button {
                                         runVisionAnalysisOnCurrentItem()
                                     } label: {
@@ -173,6 +175,7 @@ struct VaultItemDetailView: View {
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
                                         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                                        .minTouchTarget()
                                     }
                                     .buttonStyle(.plain)
 
@@ -195,6 +198,7 @@ struct VaultItemDetailView: View {
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
                                         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                                        .minTouchTarget()
                                     }
                                     .buttonStyle(.plain)
 
@@ -212,6 +216,7 @@ struct VaultItemDetailView: View {
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 8)
                                             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                                            .minTouchTarget()
                                         }
                                         .buttonStyle(.plain)
                                     }
@@ -291,6 +296,7 @@ struct VaultItemDetailView: View {
                                                                 lineWidth: 1.5
                                                             )
                                                         )
+                                                        .minTouchTarget()
                                                     }
                                                     .buttonStyle(.plain)
                                                 }
@@ -394,7 +400,7 @@ struct VaultItemDetailView: View {
                         }
                         if let primaryLens = detail.primaryLensId, !primaryLens.isEmpty {
                             LabeledContent {
-                                Text(primaryLens.capitalized)
+                                Text(nemoryLensDisplayName(primaryLens))
                                     .font(.subheadline.weight(.medium))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 2)
@@ -457,7 +463,8 @@ struct VaultItemDetailView: View {
                                     .font(.subheadline)
                                     .multilineTextAlignment(.trailing)
                             } label: {
-                                Label(item.key, systemImage: iconForMetadataKey(item.key))
+                                // Known field names are in the catalog; anything else shows as saved.
+                                Label(LocalizedStringKey(item.key), systemImage: iconForMetadataKey(item.key))
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
@@ -486,13 +493,13 @@ struct VaultItemDetailView: View {
                         }
                         LabeledContent("Source", value: detail.sourceTypeName)
                         if detail.isPinned {
-                            LabeledContent("Pinned", value: "Yes")
+                            LabeledContent("Pinned", value: String(localized: "Yes"))
                         }
                         if detail.isArchived {
-                            LabeledContent("Archived", value: "Yes")
+                            LabeledContent("Archived", value: String(localized: "Yes"))
                         }
                         if !detail.lensTags.isEmpty {
-                            LabeledContent("Lenses", value: detail.lensTags.joined(separator: ", "))
+                            LabeledContent("Lenses", value: detail.lensTags.map(nemoryLensDisplayString).formatted(.list(type: .and)))
                         }
                         if let location = detail.locationName {
                             LabeledContent("Location", value: location)
@@ -1039,16 +1046,16 @@ struct VaultItemDetailView: View {
                 break
             }
         }
-        guard let date else { return "Set (\(dateStr))" }
+        guard let date else { return String(localized: "Set (\(dateStr))") }
         let days = Calendar.current.dateComponents([.day], from: Date(), to: date).day ?? 0
         if days < 0 {
-            return "Expired"
+            return String(localized: "Expired")
         } else if days == 0 {
-            return "Expires today"
+            return String(localized: "Expires today")
         } else if days <= 7 {
-            return "Expires in \(days)d (Urgent)"
+            return String(localized: "Expires in \(days) days (urgent)")
         } else {
-            return "Expires in \(days) days"
+            return String(localized: "Expires in \(days) days")
         }
     }
 

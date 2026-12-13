@@ -100,6 +100,7 @@ struct BrainView: View {
                                             .padding(.vertical, 8)
                                             .background(.ultraThinMaterial, in: Capsule())
                                             .overlay(Capsule().stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
+                                            .minTouchTarget()
                                     }
                                     .buttonStyle(.plain)
                                 }

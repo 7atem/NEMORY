@@ -177,7 +177,7 @@ struct CaptureReviewView: View {
                             .scaledFont(size: 11)
                             .foregroundStyle(Color.accentColor)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(key)
+                            Text(LocalizedStringKey(key))
                                 .scaledFont(size: 9, weight: .medium)
                                 .foregroundStyle(.secondary)
                             Text(val)
@@ -246,6 +246,7 @@ struct CaptureReviewView: View {
                                     )
                                 )
                                 .foregroundStyle(isSelected ? color : .primary)
+                                .minTouchTarget()
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(isSelected ? .isSelected : [])

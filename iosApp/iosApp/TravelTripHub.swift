@@ -640,7 +640,7 @@ struct TravelTripHubView: View {
 
     private var upcomingHolidaysCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            AdaptiveStack {
                 Label("Public Holidays & Long Weekends", systemImage: "calendar.badge.clock")
                     .font(.headline)
                     .foregroundStyle(Color.indigo)
@@ -655,10 +655,12 @@ struct TravelTripHubView: View {
 
             VStack(spacing: 8) {
                 ForEach(holidays.upcomingHolidays.prefix(3)) { holiday in
-                    HStack {
+                    AdaptiveStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Text(holiday.name)
+                            AdaptiveStack(spacing: 6) {
+                                // The local name is in the holiday country's language, which
+                                // matches a non-English UI far more often than the English name.
+                                Text(Locale.current.language.languageCode == .english ? holiday.name : holiday.localName)
                                     .font(.subheadline.weight(.semibold))
                                 if holiday.isLongWeekend {
                                     Text("LONG WEEKEND")
@@ -690,6 +692,7 @@ struct TravelTripHubView: View {
                             .padding(.vertical, 5)
                             .background(Color.indigo.opacity(0.12), in: Capsule())
                             .foregroundStyle(Color.indigo)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
                     }
@@ -849,7 +852,7 @@ struct TravelTripHubView: View {
                         .font(.caption.weight(.bold))
                     Text("ACTIVE TRIP BINDER")
                         .scaledFont(size: 10, weight: .bold)
-                        .tracking(1.0)
+                        .capsTracking(1.0)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -994,6 +997,7 @@ struct TravelTripHubView: View {
                             .padding(.vertical, 6)
                             .background(Color.blue, in: Capsule())
                             .foregroundStyle(.white)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
                     }
@@ -1163,6 +1167,7 @@ struct TravelTripHubView: View {
                             .padding(.vertical, 8)
                             .background(Color.blue, in: RoundedRectangle(cornerRadius: 10))
                             .foregroundStyle(.white)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -1179,6 +1184,7 @@ struct TravelTripHubView: View {
                             .padding(.vertical, 8)
                             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
                             .foregroundStyle(.primary)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
                     }
@@ -1220,6 +1226,7 @@ struct TravelTripHubView: View {
                                         lineWidth: 1.2
                                     )
                             )
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
                     }
@@ -1372,7 +1379,7 @@ struct TravelTripHubView: View {
         }
     }
 
-    private func checklistItem(title: String, isChecked: Bool) -> some View {
+    private func checklistItem(title: LocalizedStringKey, isChecked: Bool) -> some View {
         HStack(spacing: 10) {
             Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(isChecked ? .green : .secondary)
@@ -1380,6 +1387,8 @@ struct TravelTripHubView: View {
                 .font(.subheadline)
             Spacer()
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isChecked ? Text("Saved") : Text("Not saved yet"))
     }
 }
 
@@ -1424,7 +1433,7 @@ struct GatePassModalView: View {
                             .font(.title3.weight(.bold))
                         Text((flightItem.airline ?? flightItem.title).uppercased())
                             .font(.headline.weight(.heavy))
-                            .tracking(1.2)
+                            .capsTracking(1.2)
                             .lineLimit(1)
                         Spacer()
                         if let flightNo = flightItem.flightNumber ?? flightItem.refCode {

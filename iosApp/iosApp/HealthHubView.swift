@@ -190,6 +190,7 @@ struct MedicalSubscriptionItem: Identifiable, Sendable {
 
 struct HealthHubView: View {
     @AppStorage("nemory_demo_mode") private var isDemoMode = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("nemory_med_blood_type") private var storedBloodType = ""
     @AppStorage("nemory_med_allergies") private var storedAllergies = ""
     @AppStorage("nemory_med_insurance_provider") private var storedInsuranceProvider = ""
@@ -722,7 +723,7 @@ struct HealthHubView: View {
 
     private var appleHealthSyncHeader: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            AdaptiveStack {
                 HStack(spacing: 8) {
                     Image(systemName: "heart.text.square.fill")
                         .font(.title2)
@@ -771,6 +772,7 @@ struct HealthHubView: View {
                     .padding(.vertical, 6)
                     .background(Color.red.opacity(0.14), in: Capsule())
                     .foregroundStyle(Color.red)
+                    .minTouchTarget()
                 }
                 .buttonStyle(.plain)
             }
@@ -795,7 +797,7 @@ struct HealthHubView: View {
                 .font(.headline)
                 .foregroundStyle(Color.red)
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+            LazyVGrid(columns: dynamicTypeSize.isAccessibilitySize ? [GridItem(.flexible())] : [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                 // Steps Card
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
@@ -1024,6 +1026,7 @@ struct HealthHubView: View {
                             .padding(.vertical, 7)
                             .background(Color.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(Color.purple)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -1040,6 +1043,7 @@ struct HealthHubView: View {
                             .padding(.vertical, 7)
                             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(.primary)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -1055,6 +1059,7 @@ struct HealthHubView: View {
                                     .padding(.vertical, 7)
                                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
                                     .foregroundStyle(.primary)
+                                    .minTouchTarget()
                             }
                             .accessibilityLabel("Call pharmacy")
                             .buttonStyle(.plain)
@@ -1083,7 +1088,7 @@ struct HealthHubView: View {
         let memberText = isDemoMode ? "XEA-904810294" : (storedMemberId.isEmpty ? "—" : storedMemberId)
 
         return VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            AdaptiveStack {
                 Label("Emergency Medical Profile & Insurance", systemImage: "cross.case.fill")
                     .font(.headline)
                     .foregroundStyle(Color.red)
@@ -1098,13 +1103,14 @@ struct HealthHubView: View {
                             .padding(.vertical, 4)
                             .background(Color.red.opacity(0.14), in: Capsule())
                             .foregroundStyle(Color.red)
+                            .minTouchTarget()
                     }
                     .buttonStyle(.plain)
                 }
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
+                AdaptiveStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("BLOOD TYPE")
                             .scaledFont(size: 9, weight: .bold)
@@ -1127,7 +1133,7 @@ struct HealthHubView: View {
 
                 Divider()
 
-                HStack {
+                AdaptiveStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("INSURANCE PROVIDER")
                             .scaledFont(size: 9, weight: .bold)

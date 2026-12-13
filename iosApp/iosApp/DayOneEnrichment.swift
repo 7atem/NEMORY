@@ -911,7 +911,7 @@ final class BatchFilesImporter: ObservableObject {
 
     func importFiles(urls: [URL]) async -> Int {
         isImporting = true
-        importMessage = "Importing \(urls.count) file\(urls.count == 1 ? "" : "s")…"
+        importMessage = String(localized: "Importing \(urls.count) files…")
         defer { isImporting = false }
 
         var successCount = 0
@@ -922,7 +922,7 @@ final class BatchFilesImporter: ObservableObject {
                 if shouldStop { url.stopAccessingSecurityScopedResource() }
             }
 
-            importMessage = "Processing \(index + 1) of \(urls.count): \(url.lastPathComponent)…"
+            importMessage = String(localized: "Processing \(index + 1) of \(urls.count): \(url.lastPathComponent)…")
 
             let ext = url.pathExtension.lowercased()
             let title = url.deletingPathExtension().lastPathComponent
@@ -1013,7 +1013,7 @@ final class BatchFilesImporter: ObservableObject {
             }
         }
 
-        importMessage = "Successfully imported \(successCount) document\(successCount == 1 ? "" : "s")!"
+        importMessage = String(localized: "Successfully imported \(successCount) documents!")
         return successCount
     }
 
@@ -1106,7 +1106,7 @@ final class LifeStarterPacksEngine: ObservableObject {
 
     func deployPack(_ pack: StarterPack) async -> Int {
         isDeploying = true
-        deployedPackMessage = "Deploying \(pack.title)…"
+        deployedPackMessage = String(localized: "Deploying \(pack.title)…")
         defer { isDeploying = false }
 
         var count = 0
@@ -1152,7 +1152,7 @@ final class LifeStarterPacksEngine: ObservableObject {
             if success { count += 1 }
         }
 
-        deployedPackMessage = "Deployed \(count) items from \(pack.title)!"
+        deployedPackMessage = String(localized: "Deployed \(count) items from \(pack.title)!")
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         return count
     }
@@ -1510,7 +1510,7 @@ final class ContactsLifeAdminScanner: ObservableObject {
                 }
             } else {
                 self.contacts = results
-                self.statusMessage = "Discovered \(results.count) Life Admin contact\(results.count == 1 ? "" : "s")"
+                self.statusMessage = String(localized: "Discovered \(results.count) life admin contacts")
             }
         case .failure:
             self.contacts = []
@@ -1698,7 +1698,7 @@ struct DayOneHubView: View {
                 DocumentPickerWrapper { urls in
                     Task {
                         let count = await filesImporter.importFiles(urls: urls)
-                        showFeedback("Imported \(count) files from iCloud / Files!")
+                        showFeedback(String(localized: "Imported \(count) files from iCloud / Files!"))
                     }
                 }
             }
@@ -1763,7 +1763,7 @@ struct DayOneHubView: View {
                     Button {
                         Task {
                             let count = await starterPacks.deployPack(pack)
-                            showFeedback("Deployed \(count) documents from \(pack.title)!")
+                            showFeedback(String(localized: "Deployed \(count) documents from \(pack.title)!"))
                         }
                     } label: {
                         HStack {

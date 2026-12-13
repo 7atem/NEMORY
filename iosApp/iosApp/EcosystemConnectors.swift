@@ -13,7 +13,7 @@ final class RemindersConnector: NSObject, ObservableObject {
 
     private let eventStore = EKEventStore()
     @Published var isAuthorized = false
-    @Published var authorizationStatus: String = "Checking..."
+    @Published var authorizationStatus: String = String(localized: "Checking…")
     @Published var syncedCount = 0
 
     struct ImportedReminder: Identifiable, Sendable {
@@ -33,19 +33,19 @@ final class RemindersConnector: NSObject, ObservableObject {
         switch status {
         case .authorized, .fullAccess:
             isAuthorized = true
-            authorizationStatus = "Connected"
+            authorizationStatus = String(localized: "Connected")
         case .denied, .restricted:
             isAuthorized = false
-            authorizationStatus = "Access Denied"
+            authorizationStatus = String(localized: "Access Denied")
         case .notDetermined:
             isAuthorized = false
-            authorizationStatus = "Not Connected"
+            authorizationStatus = String(localized: "Not Connected")
         case .writeOnly:
             isAuthorized = true
-            authorizationStatus = "Write Only"
+            authorizationStatus = String(localized: "Write Only")
         @unknown default:
             isAuthorized = false
-            authorizationStatus = "Unknown"
+            authorizationStatus = String(localized: "Unknown")
         }
     }
 
@@ -55,7 +55,7 @@ final class RemindersConnector: NSObject, ObservableObject {
                 eventStore.requestFullAccessToReminders { [weak self] granted, error in
                     Task { @MainActor in
                         self?.isAuthorized = granted
-                        self?.authorizationStatus = granted ? "Connected" : (error != nil ? "Error" : "Access Denied")
+                        self?.authorizationStatus = granted ? String(localized: "Connected") : (error != nil ? String(localized: "Error") : String(localized: "Access Denied"))
                         continuation.resume(returning: granted)
                     }
                 }
@@ -63,7 +63,7 @@ final class RemindersConnector: NSObject, ObservableObject {
                 eventStore.requestAccess(to: .reminder) { [weak self] granted, error in
                     Task { @MainActor in
                         self?.isAuthorized = granted
-                        self?.authorizationStatus = granted ? "Connected" : (error != nil ? "Error" : "Access Denied")
+                        self?.authorizationStatus = granted ? String(localized: "Connected") : (error != nil ? String(localized: "Error") : String(localized: "Access Denied"))
                         continuation.resume(returning: granted)
                     }
                 }
@@ -354,7 +354,7 @@ final class CalendarConnector: NSObject, ObservableObject {
 
     private let eventStore = EKEventStore()
     @Published var isAuthorized = false
-    @Published var authorizationStatus: String = "Checking..."
+    @Published var authorizationStatus: String = String(localized: "Checking…")
     @Published var upcomingEvents: [UpcomingLifeEvent] = []
     @Published var isLoading = false
 
@@ -379,19 +379,19 @@ final class CalendarConnector: NSObject, ObservableObject {
         switch status {
         case .authorized, .fullAccess:
             isAuthorized = true
-            authorizationStatus = "Connected"
+            authorizationStatus = String(localized: "Connected")
         case .denied, .restricted:
             isAuthorized = false
-            authorizationStatus = "Access Denied"
+            authorizationStatus = String(localized: "Access Denied")
         case .notDetermined:
             isAuthorized = false
-            authorizationStatus = "Not Connected"
+            authorizationStatus = String(localized: "Not Connected")
         case .writeOnly:
             isAuthorized = true
-            authorizationStatus = "Write Only"
+            authorizationStatus = String(localized: "Write Only")
         @unknown default:
             isAuthorized = false
-            authorizationStatus = "Unknown"
+            authorizationStatus = String(localized: "Unknown")
         }
     }
 
@@ -401,7 +401,7 @@ final class CalendarConnector: NSObject, ObservableObject {
                 eventStore.requestFullAccessToEvents { [weak self] granted, error in
                     Task { @MainActor in
                         self?.isAuthorized = granted
-                        self?.authorizationStatus = granted ? "Connected" : (error != nil ? "Error" : "Access Denied")
+                        self?.authorizationStatus = granted ? String(localized: "Connected") : (error != nil ? String(localized: "Error") : String(localized: "Access Denied"))
                         continuation.resume(returning: granted)
                     }
                 }
@@ -409,7 +409,7 @@ final class CalendarConnector: NSObject, ObservableObject {
                 eventStore.requestAccess(to: .event) { [weak self] granted, error in
                     Task { @MainActor in
                         self?.isAuthorized = granted
-                        self?.authorizationStatus = granted ? "Connected" : (error != nil ? "Error" : "Access Denied")
+                        self?.authorizationStatus = granted ? String(localized: "Connected") : (error != nil ? String(localized: "Error") : String(localized: "Access Denied"))
                         continuation.resume(returning: granted)
                     }
                 }
@@ -761,11 +761,11 @@ final class LifePulseEngine: ObservableObject {
                 self.proactiveInsight = String(localized: "Next scheduled: \(next.title)")
             }
         } else if expiringCount > 0 {
-            self.proactiveInsight = "\(expiringCount) document\(expiringCount == 1 ? "" : "s") expiring soon in your vault"
+            self.proactiveInsight = String(localized: "\(expiringCount) documents expiring soon in your vault")
         } else if pendingRemindersCount > 0 {
-            self.proactiveInsight = "\(pendingRemindersCount) life admin reminder\(pendingRemindersCount == 1 ? "" : "s") pending"
+            self.proactiveInsight = String(localized: "\(pendingRemindersCount) life admin reminders pending")
         } else {
-            self.proactiveInsight = "All documents up to date & protected on-device"
+            self.proactiveInsight = String(localized: "All documents up to date & protected on-device")
         }
     }
 }
