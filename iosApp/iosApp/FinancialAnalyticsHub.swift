@@ -221,7 +221,7 @@ final class SpendingAnalyticsEngine: ObservableObject {
             self.monthlyChangePercentage = String(format: "%@%.1f%%", pct >= 0 ? "+" : "", pct)
         } else {
             self.isChangeNegative = false
-            self.monthlyChangePercentage = "\(snapshots.count) saved"
+            self.monthlyChangePercentage = String(localized: "\(snapshots.count) saved")
         }
 
         let totalForBars = max(bucketTotals.values.reduce(0, +), 1.0)
@@ -528,13 +528,13 @@ struct FinancialAnalyticsHubView: View {
 
     private var heroSpendCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
+            AdaptiveStack {
                 HStack(spacing: 6) {
                     Image(systemName: "chart.line.uptrend.xyaxis")
                         .font(.caption.weight(.bold))
                     Text("MONTHLY SPEND PULSE")
                         .scaledFont(size: 10, weight: .bold)
-                        .tracking(1.0)
+                        .capsTracking(1.0)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -567,7 +567,7 @@ struct FinancialAnalyticsHubView: View {
             Divider()
                 .overlay(Color.white.opacity(0.2))
 
-            HStack {
+            AdaptiveStack {
                 Text("Last Month: \(engine.previousMonthTotal)")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.8))
@@ -593,7 +593,7 @@ struct FinancialAnalyticsHubView: View {
 
     private var categoryBreakdownSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack {
+            AdaptiveStack {
                 Label("Spending by Category", systemImage: "chart.pie.fill")
                     .font(.headline)
                 Spacer()
@@ -604,7 +604,7 @@ struct FinancialAnalyticsHubView: View {
 
             ForEach(engine.categories) { cat in
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack {
+                    AdaptiveStack {
                         HStack(spacing: 8) {
                             ZStack {
                                 Circle()

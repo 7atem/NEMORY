@@ -89,7 +89,9 @@ struct VaultItemDetailView: View {
                                 }
 
                                 // Quick Actions Hub
-                                HStack(spacing: 8) {
+                                // One action per row at accessibility sizes; five across
+                                // split every label mid-word.
+                                AdaptiveStack(spacing: 8) {
                                     Button {
                                         runVisionAnalysisOnCurrentItem()
                                     } label: {
@@ -461,7 +463,8 @@ struct VaultItemDetailView: View {
                                     .font(.subheadline)
                                     .multilineTextAlignment(.trailing)
                             } label: {
-                                Label(item.key, systemImage: iconForMetadataKey(item.key))
+                                // Known field names are in the catalog; anything else shows as saved.
+                                Label(LocalizedStringKey(item.key), systemImage: iconForMetadataKey(item.key))
                             }
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
@@ -490,13 +493,13 @@ struct VaultItemDetailView: View {
                         }
                         LabeledContent("Source", value: detail.sourceTypeName)
                         if detail.isPinned {
-                            LabeledContent("Pinned", value: "Yes")
+                            LabeledContent("Pinned", value: String(localized: "Yes"))
                         }
                         if detail.isArchived {
-                            LabeledContent("Archived", value: "Yes")
+                            LabeledContent("Archived", value: String(localized: "Yes"))
                         }
                         if !detail.lensTags.isEmpty {
-                            LabeledContent("Lenses", value: detail.lensTags.joined(separator: ", "))
+                            LabeledContent("Lenses", value: detail.lensTags.map(nemoryLensDisplayString).formatted(.list(type: .and)))
                         }
                         if let location = detail.locationName {
                             LabeledContent("Location", value: location)

@@ -312,9 +312,12 @@ struct VaultListView: View {
 
 struct VaultCardRow: View {
     let item: VaultItemSummary
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        // Thumbnail above the text at accessibility sizes; side by side it left one
+        // word per line and split the lens label mid-word.
+        AdaptiveStack(spacing: 12) {
             CaptureThumbnail(path: item.capturedImageUri)
                 .frame(width: 58, height: 58)
                 .clipped()
@@ -329,25 +332,27 @@ struct VaultCardRow: View {
                     }
                     Text(item.title)
                         .font(.headline.weight(.semibold))
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                 }
 
                 if let summary = item.summary {
                     Text(summary)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                 }
 
-                HStack(spacing: 6) {
+                AdaptiveStack(spacing: 6) {
                     Text(formattedDate(item.createdAtMillis))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
 
                     if let firstLens = item.lensTags.first {
-                        Text("•")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Text("•")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
                         Text(nemoryLensDisplayName(firstLens))
                             .scaledFont(size: 10, weight: .semibold)
                             .padding(.horizontal, 6)

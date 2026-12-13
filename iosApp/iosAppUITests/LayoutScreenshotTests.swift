@@ -75,10 +75,10 @@ final class LayoutScreenshotTests: XCTestCase {
         _ = element(in: app, identifier: "homeAskBrainBar").waitForExistence(timeout: 20)
         sleep(2)
         snapshot("\(prefix)-Home")
-        // The lower half of Home (setup card, recent captures, Life Hubs list).
-        if scrollIntoView(element(in: app, identifier: "hubDeliveries"), in: app) {
-            snapshot("\(prefix)-Home-2")
-        }
+        // The lower half of Home (setup card, recent captures, Life Hubs list). Captured
+        // even when the row can't be brought fully clear of the floating button.
+        _ = scrollIntoView(element(in: app, identifier: "hubDeliveries"), in: app)
+        snapshot("\(prefix)-Home-2")
 
         for screen in screens {
             guard open(screen.identifier, in: app) else {
@@ -88,8 +88,7 @@ final class LayoutScreenshotTests: XCTestCase {
             waitForScreen(app)
             snapshot("\(prefix)-\(screen.name)")
             if screen.scrolls {
-                let scroll = app.scrollViews.firstMatch
-                if scroll.exists {
+                if let scroll = scrollSurface(in: app) {
                     drag(scroll, from: 0.85, to: 0.15)
                     drag(scroll, from: 0.85, to: 0.35)
                     sleep(1)
@@ -109,8 +108,7 @@ final class LayoutScreenshotTests: XCTestCase {
                 row.tap()
                 waitForScreen(app)
                 snapshot("\(prefix)-ItemDetail")
-                let scroll = app.scrollViews.firstMatch
-                if scroll.exists {
+                if let scroll = scrollSurface(in: app) {
                     drag(scroll, from: 0.85, to: 0.15)
                     drag(scroll, from: 0.85, to: 0.35)
                     sleep(1)
@@ -127,8 +125,7 @@ final class LayoutScreenshotTests: XCTestCase {
         // On-device OCR runs before the form appears.
         sleep(6)
         snapshot("\(prefix)-CaptureReview")
-        let scroll = app.scrollViews.firstMatch
-        if scroll.exists {
+        if let scroll = scrollSurface(in: app) {
             drag(scroll, from: 0.85, to: 0.15)
             drag(scroll, from: 0.85, to: 0.35)
             sleep(1)
@@ -169,6 +166,13 @@ final class LayoutScreenshotTests: XCTestCase {
         for _ in 0..<14 where !visible() { drag(surface, from: 0.7, to: 0.4) }
         for _ in 0..<20 where !visible() { drag(surface, from: 0.3, to: 0.7) }
         return visible()
+    }
+
+    /// The pushed screen's scrolling container: a ScrollView, or a List (a collection
+    /// view, or a table on older runtimes).
+    private func scrollSurface(in app: XCUIApplication) -> XCUIElement? {
+        [app.scrollViews.firstMatch, app.collectionViews.firstMatch, app.tables.firstMatch]
+            .first { $0.exists }
     }
 
     private func drag(_ surface: XCUIElement, from startY: CGFloat, to endY: CGFloat) {

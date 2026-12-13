@@ -640,7 +640,7 @@ struct TravelTripHubView: View {
 
     private var upcomingHolidaysCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            AdaptiveStack {
                 Label("Public Holidays & Long Weekends", systemImage: "calendar.badge.clock")
                     .font(.headline)
                     .foregroundStyle(Color.indigo)
@@ -655,10 +655,12 @@ struct TravelTripHubView: View {
 
             VStack(spacing: 8) {
                 ForEach(holidays.upcomingHolidays.prefix(3)) { holiday in
-                    HStack {
+                    AdaptiveStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 6) {
-                                Text(holiday.name)
+                            AdaptiveStack(spacing: 6) {
+                                // The local name is in the holiday country's language, which
+                                // matches a non-English UI far more often than the English name.
+                                Text(Locale.current.language.languageCode == .english ? holiday.name : holiday.localName)
                                     .font(.subheadline.weight(.semibold))
                                 if holiday.isLongWeekend {
                                     Text("LONG WEEKEND")
@@ -850,7 +852,7 @@ struct TravelTripHubView: View {
                         .font(.caption.weight(.bold))
                     Text("ACTIVE TRIP BINDER")
                         .scaledFont(size: 10, weight: .bold)
-                        .tracking(1.0)
+                        .capsTracking(1.0)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
@@ -1431,7 +1433,7 @@ struct GatePassModalView: View {
                             .font(.title3.weight(.bold))
                         Text((flightItem.airline ?? flightItem.title).uppercased())
                             .font(.headline.weight(.heavy))
-                            .tracking(1.2)
+                            .capsTracking(1.2)
                             .lineLimit(1)
                         Spacer()
                         if let flightNo = flightItem.flightNumber ?? flightItem.refCode {

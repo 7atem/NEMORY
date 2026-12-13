@@ -24,7 +24,6 @@ struct HomeView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.layoutDirection) private var layoutDirection
 
     @State private var items: [VaultItemSummary] = []
     @State private var collections: [CollectionSummary] = []
@@ -37,12 +36,6 @@ struct HomeView: View {
     // UI-test hooks; only acted on in debug builds (see `applyUITestHooks`).
     @State private var uiTestReview: PendingCaptureReview? = nil
     @State private var didSeedUITestItem = false
-
-    /// Letter spacing for small all-caps labels. Arabic letters join, so spacing them
-    /// apart breaks the word; keep it to left-to-right scripts.
-    private func capsTracking(_ value: CGFloat) -> CGFloat {
-        layoutDirection == .rightToLeft ? 0 : value
-    }
 
     private var greetingText: String {
         let hour = Calendar.current.component(.hour, from: Date())
@@ -69,7 +62,7 @@ struct HomeView: View {
                         Text(formattedTodayDate.uppercased())
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.secondary)
-                            .tracking(capsTracking(1.2))
+                            .capsTracking(1.2)
 
                         let headerActions = HStack(spacing: 8) {
                             NavigationLink {
@@ -138,13 +131,16 @@ struct HomeView: View {
                         BrainView()
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "sparkles")
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(LinearGradient(
-                                    colors: [Color.accentColor, Color.purple],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ))
+                            // Decorative; dropped at accessibility sizes to give the prompt room.
+                            if !dynamicTypeSize.isAccessibilitySize {
+                                Image(systemName: "sparkles")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(LinearGradient(
+                                        colors: [Color.accentColor, Color.purple],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    ))
+                            }
                             Text("Ask your vault anything…")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -301,7 +297,7 @@ struct HomeView: View {
                                     .frame(width: 8, height: 8)
                                 Text("TODAY'S LIFE PULSE")
                                     .scaledFont(size: 11, weight: .bold)
-                                    .tracking(capsTracking(1.0))
+                                    .capsTracking(1.0)
                                     .foregroundStyle(Color.green)
                                     .accessibilityAddTraits(.isHeader)
                             }
@@ -367,6 +363,7 @@ struct HomeView: View {
                                     badge: items.isEmpty ? String(localized: "Start") : nil
                                 )
                             }
+                            .buttonStyle(.plain)
                             .accessibilityIdentifier("hubDayOne")
                             Divider().padding(.leading, 56)
 
@@ -379,6 +376,7 @@ struct HomeView: View {
                                     badge: moneyCount > 0 ? "\(moneyCount)" : nil
                                 )
                             }
+                            .buttonStyle(.plain)
                             .accessibilityIdentifier("hubFinance")
                             Divider().padding(.leading, 56)
 
@@ -391,6 +389,7 @@ struct HomeView: View {
                                     badge: travelCount > 0 ? "\(travelCount)" : nil
                                 )
                             }
+                            .buttonStyle(.plain)
                             .accessibilityIdentifier("hubTravel")
                             Divider().padding(.leading, 56)
 
@@ -405,6 +404,7 @@ struct HomeView: View {
                                         : (healthCount > 0 ? "\(healthCount)" : nil)
                                 )
                             }
+                            .buttonStyle(.plain)
                             .accessibilityIdentifier("hubHealth")
                             Divider().padding(.leading, 56)
 
@@ -417,6 +417,7 @@ struct HomeView: View {
                                     badge: activeDeliveriesCount > 0 ? "\(activeDeliveriesCount)" : nil
                                 )
                             }
+                            .buttonStyle(.plain)
                             .accessibilityIdentifier("hubDeliveries")
                             Divider().padding(.leading, 56)
 
@@ -429,6 +430,7 @@ struct HomeView: View {
                                     badge: (calendar.isAuthorized || health.isAuthorized) ? String(localized: "Synced") : nil
                                 )
                             }
+                            .buttonStyle(.plain)
                             .accessibilityIdentifier("hubEcosystem")
                         }
                         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))

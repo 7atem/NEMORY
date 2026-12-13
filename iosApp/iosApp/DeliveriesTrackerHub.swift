@@ -508,7 +508,7 @@ struct DeliveriesTrackerHubView: View {
                         .font(.caption.weight(.bold))
                     Text("NEXT PACKAGE ARRIVAL")
                         .scaledFont(size: 10, weight: .bold)
-                        .tracking(1.0)
+                        .capsTracking(1.0)
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)

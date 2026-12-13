@@ -83,6 +83,51 @@ extension View {
     }
 }
 
+/// A row that becomes a leading-aligned column at accessibility text sizes, where a
+/// title and a trailing value side by side crush each other letter by letter.
+struct AdaptiveStack<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    var alignment: VerticalAlignment = .center
+    var spacing: CGFloat? = nil
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+            : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+        layout(content)
+    }
+}
+
+private struct CapsTracking: ViewModifier {
+    let amount: CGFloat
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    func body(content: Content) -> some View {
+        content.tracking(layoutDirection == .rightToLeft ? 0 : amount)
+    }
+}
+
+extension View {
+    /// Letter spacing for small all-caps labels. Arabic letters join, so spacing them
+    /// apart breaks the word; right-to-left layouts get none.
+    func capsTracking(_ amount: CGFloat) -> some View {
+        modifier(CapsTracking(amount: amount))
+    }
+}
+
+/// Localized lens names as plain text, for places that need a `String`.
+func nemoryLensDisplayString(_ id: String) -> String {
+    switch id.uppercased() {
+    case "MONEY": return String(localized: "Money")
+    case "HEALTH": return String(localized: "Health")
+    case "TRAVEL": return String(localized: "Travel")
+    case "BUREAUCRACY": return String(localized: "Bureaucracy")
+    case "MEDIA": return String(localized: "Watchlist")
+    default: return id.capitalized
+    }
+}
+
 /// Localized lens names, matching Android's `lensDisplayName` (MEDIA is "Watchlist").
 func nemoryLensDisplayName(_ id: String) -> LocalizedStringKey {
     switch id.uppercased() {

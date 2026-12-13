@@ -49,7 +49,7 @@ struct BriefingView: View {
                                     FinancialAnalyticsHubView()
                                 } label: {
                                     Label {
-                                        HStack {
+                                        AdaptiveStack {
                                             Text("Monthly Spend")
                                             Spacer()
                                             Text(spending.currentMonthTotal)
@@ -67,7 +67,7 @@ struct BriefingView: View {
                                     TravelTripHubView()
                                 } label: {
                                     Label {
-                                        HStack {
+                                        AdaptiveStack {
                                             Text(activeTrip.destination)
                                                 .lineLimit(1)
                                             Spacer()
@@ -86,11 +86,11 @@ struct BriefingView: View {
                                     DeliveriesTrackerHubView()
                                 } label: {
                                     Label {
-                                        HStack {
+                                        AdaptiveStack {
                                             Text(nextPkg.title)
                                                 .lineLimit(1)
                                             Spacer()
-                                            Text(nextPkg.status.rawValue)
+                                            Text(LocalizedStringKey(nextPkg.status.rawValue))
                                                 .font(.caption.weight(.semibold))
                                                 .foregroundStyle(.orange)
                                         }
@@ -105,7 +105,7 @@ struct BriefingView: View {
                                     HealthHubView()
                                 } label: {
                                     Label {
-                                        HStack {
+                                        AdaptiveStack {
                                             Text("Today's Steps")
                                             Spacer()
                                             Text("\(health.todaySteps)")
