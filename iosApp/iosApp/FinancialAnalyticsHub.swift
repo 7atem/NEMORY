@@ -395,6 +395,7 @@ final class SpendingAnalyticsEngine: ObservableObject {
 // MARK: - Financial Analytics Hub View
 
 struct FinancialAnalyticsHubView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = SpendingAnalyticsEngine.shared
     @StateObject private var currency = LiveCurrencyService.shared
@@ -404,6 +405,16 @@ struct FinancialAnalyticsHubView: View {
     @State private var showingCancelModal: Bool = false
     @State private var showingCaptureSheet: Bool = false
 
+    private var tabPicker: some View {
+        Picker("View", selection: $selectedTab) {
+            Text("Breakdown").tag(0)
+            Text("Warranties").tag(1)
+            Text("Tax CSV").tag(2)
+            Text("Markets").tag(3)
+            Text("Records").tag(4)
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
@@ -411,15 +422,15 @@ struct FinancialAnalyticsHubView: View {
                     // Hero Spend Summary Card (real vault receipts or Demo preview)
                     heroSpendCard
 
-                    // Tab Switcher
-                    Picker("View", selection: $selectedTab) {
-                        Text("Breakdown").tag(0)
-                        Text("Warranties").tag(1)
-                        Text("Tax CSV").tag(2)
-                        Text("Markets").tag(3)
-                        Text("Records").tag(4)
+                    // Tab Switcher: five segments truncate at accessibility sizes, so use a menu there.
+                    if dynamicTypeSize.isAccessibilitySize {
+                        tabPicker
+                            .pickerStyle(.menu)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        tabPicker
+                            .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
 
                     switch selectedTab {
                     case 0:

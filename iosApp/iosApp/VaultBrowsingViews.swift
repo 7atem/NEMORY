@@ -1189,7 +1189,7 @@ struct CollectionsListView: View {
                 ContentUnavailableView {
                     Label("No collections yet", systemImage: "folder.badge.plus")
                 } description: {
-                    Text("Group vault items into your own collections — they sync with the shared layer.")
+                    Text("Group vault items into your own collections, stored on this device.")
                 } actions: {
                     Button("Create collection") { showingCreateSheet = true }
                         .accessibilityIdentifier("collectionCreateFirst")

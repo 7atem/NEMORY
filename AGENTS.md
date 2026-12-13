@@ -140,7 +140,7 @@ compatibility mode. Use
 default size. Fixed sizes remain only for decorative/hero glyphs (32pt+) and the
 size-constrained Live Activity / App Intent views. Every icon-only `Button` needs an
 `.accessibilityLabel`. `scaledFont` also raises sizes below 11pt (Apple's legibility
-minimum) to 11pt. iOS is bilingual (en, ar): SwiftUI string literals are looked up in
+minimum) to 11pt. `ScaledFont.swift` also holds the layout helpers: `.minTouchTarget()` (44pt tap area for compact buttons; apply last inside the label), `AdaptiveStack` (a row that becomes a column at accessibility sizes; use it where a title and trailing value would crush each other), `.capsTracking(_:)` (letter spacing for all-caps labels, none in RTL because Arabic letters join) and `nemoryLensDisplayString(_:)` (localized lens name as a `String`). Segmented pickers with many segments switch to `.menu` at accessibility sizes. iOS is bilingual (en, ar): SwiftUI string literals are looked up in
 `Localizable.xcstrings` (keyed by the English text) and permission prompts in
 `InfoPlist.xcstrings`; add the Arabic for any new user-facing literal there.
 Interpolated literals use the key SwiftUI generates (`String` -> `%@`, `Int` -> `%lld`,
