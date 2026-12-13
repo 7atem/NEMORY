@@ -287,6 +287,15 @@
         <item quantity="other">%1$d عنصر</item>
     </plurals>
     <string name="home_your_collections">مجموعاتك</string>
+    <string name="home_life_hubs">مراكز الحياة</string>
+    <plurals name="home_life_hub_items">
+        <item quantity="zero">%1$s، لا عناصر</item>
+        <item quantity="one">%1$s، عنصر واحد</item>
+        <item quantity="two">%1$s، عنصران</item>
+        <item quantity="few">%1$s، %2$d عناصر</item>
+        <item quantity="many">%1$s، %2$d عنصرًا</item>
+        <item quantity="other">%1$s، %2$d عنصر</item>
+    </plurals>
     <string name="home_collections_empty_title">اجعل هذه الذاكرة تخصك</string>
     <string name="home_collections_empty_body">أنشئ مجموعة للأشياء التي تريد تذكرها معًا.</string>
     <string name="home_create_first_collection">أنشئ مجموعتك الأولى</string>

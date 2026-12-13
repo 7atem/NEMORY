@@ -40,7 +40,9 @@ fun MoneyLensScreen(
     onItemClick: (VaultItem) -> Unit,
     onExportClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onQuickAdd: () -> Unit = {}
+    onQuickAdd: () -> Unit = {},
+    /** Items from other lenses; warranty cards are filed under Bureaucracy. */
+    relatedItems: List<VaultItem> = emptyList()
 ) {
     val receiptCount = items.count {
         it.title.contains("receipt", ignoreCase = true) ||
@@ -70,8 +72,9 @@ fun MoneyLensScreen(
     val realSpend = remember(items, isDemoMode) {
         if (isDemoMode) null else VaultMoneyInsights.monthlySpend(items, System.currentTimeMillis())
     }
-    val realWarranties = remember(items, isDemoMode) {
-        if (isDemoMode) emptyList() else VaultMoneyInsights.warranties(items, System.currentTimeMillis())
+    val realWarranties = remember(items, relatedItems, isDemoMode) {
+        if (isDemoMode) emptyList()
+        else VaultMoneyInsights.warranties((items + relatedItems).distinctBy { it.id }, System.currentTimeMillis())
     }
     var rates by remember { mutableStateOf<List<CurrencyRateItem>>(emptyList()) }
     var cryptoAssets by remember { mutableStateOf<List<CryptoAssetRate>>(emptyList()) }
@@ -355,10 +358,11 @@ private fun MonthlySpendingCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
+            // The trend badge sits under the total: side by side, a long total in a wide
+            // currency squeezed the badge into a one-letter column.
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Column {
                     Text(
@@ -423,21 +427,25 @@ private fun MonthlySpendingCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            // The name wraps; the amount never splits mid-number.
                             Text(
                                 text = cat.name,
                                 style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     text = "${(cat.percentage * 100).toInt()}%",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    softWrap = false
                                 )
                                 Text(
                                     text = cat.totalFormatted,
                                     style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    softWrap = false
                                 )
                             }
                         }

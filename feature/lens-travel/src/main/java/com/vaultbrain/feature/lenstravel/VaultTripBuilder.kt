@@ -38,8 +38,13 @@ object VaultTripBuilder {
     /** Many countries require a passport valid for six months beyond the stay. */
     private const val PASSPORT_MARGIN = 183 * DAY
 
-    fun build(items: List<VaultItem>, now: Long): VaultTrip? {
+    /**
+     * [documents] are other vault items (passports and insurance are filed under Bureaucracy)
+     * used only for the readiness checks, never as bookings.
+     */
+    fun build(items: List<VaultItem>, now: Long, documents: List<VaultItem> = emptyList()): VaultTrip? {
         val active = items.filterNot { it.isArchived || it.isStealth }
+        val readinessPool = (active + documents.filterNot { it.isArchived || it.isStealth }).distinctBy { it.id }
         val bookings = active
             .filter { isFlight(it) || isHotel(it) }
             .mapNotNull { item -> bookingDate(item)?.let { item to it } }
@@ -82,8 +87,8 @@ object VaultTripBuilder {
             },
             flightCount = flights.size,
             hotelCount = hotels.size,
-            hasInsurance = active.any(::isTravelInsurance),
-            passport = passportReadiness(active, end),
+            hasInsurance = readinessPool.any(::isTravelInsurance),
+            passport = passportReadiness(readinessPool, end),
             itemIds = cluster.map { it.first.id }
         )
     }

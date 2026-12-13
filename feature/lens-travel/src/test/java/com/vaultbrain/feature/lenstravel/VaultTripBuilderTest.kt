@@ -74,6 +74,15 @@ class VaultTripBuilderTest {
     }
 
     @Test
+    fun `passports filed under another lens count for readiness but never as bookings`() {
+        val booking = flight("f1", 10)
+        val trip = VaultTripBuilder.build(listOf(booking), now, documents = listOf(passport(400), hotel("h-elsewhere", 12)))!!
+        assertThat(trip.passport).isEqualTo(PassportReadiness.VALID)
+        assertThat(trip.hotelCount).isEqualTo(0)
+        assertThat(VaultTripBuilder.build(emptyList(), now, documents = listOf(passport(400)))).isNull()
+    }
+
+    @Test
     fun `passport readiness uses the six month margin after return`() {
         val booking = flight("f1", departsInDays = 30)
         assertThat(VaultTripBuilder.build(listOf(booking), now)!!.passport).isEqualTo(PassportReadiness.MISSING)

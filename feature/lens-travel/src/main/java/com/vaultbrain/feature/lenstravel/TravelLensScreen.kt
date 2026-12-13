@@ -38,32 +38,36 @@ fun TravelLensScreen(
     items: List<VaultItem>,
     onItemClick: (VaultItem) -> Unit,
     modifier: Modifier = Modifier,
-    onQuickAdd: () -> Unit = {}
+    onQuickAdd: () -> Unit = {},
+    /** Items from other lenses (passports, insurance) used only for trip readiness. */
+    relatedItems: List<VaultItem> = emptyList()
 ) {
     val now = remember(items) { System.currentTimeMillis() }
     val placesCount = remember(items) { items.mapNotNull { it.locationName }.distinct().size }
-    val upcomingCount = remember(items, now) { items.count { it.expiryDate?.let { date -> date >= now } == true } }
-    val flightCount = remember(items) {
-        items.count {
-            it.effectiveClassification?.name.equals("TICKET", ignoreCase = true) ||
-                it.title.contains("flight", ignoreCase = true) ||
-                it.parsedMetadata["type"].equals("flight", ignoreCase = true)
+    // Same rules as the trip card, so the tiles and the card never disagree. Flights and
+    // hotels rarely carry an expiry date, so "upcoming" uses the booking date.
+    val activeItems = remember(items) { items.filterNot { it.isArchived } }
+    val upcomingCount = remember(activeItems, now) {
+        activeItems.count { item ->
+            val bookingDate = if (VaultTripBuilder.isFlight(item) || VaultTripBuilder.isHotel(item)) {
+                VaultTripBuilder.bookingDate(item)
+            } else {
+                item.expiryDate
+            }
+            bookingDate?.let { it >= now - 24L * 60 * 60 * 1000 } == true
         }
     }
-    val hotelCount = remember(items) {
-        items.count {
-            it.effectiveClassification?.name.equals("HOTEL", ignoreCase = true) ||
-                it.title.contains("hotel", ignoreCase = true) ||
-                it.parsedMetadata["type"].equals("hotel", ignoreCase = true)
-        }
+    val flightCount = remember(activeItems) { activeItems.count(VaultTripBuilder::isFlight) }
+    val hotelCount = remember(activeItems) {
+        activeItems.count { !VaultTripBuilder.isFlight(it) && VaultTripBuilder.isHotel(it) }
     }
 
     val context = LocalContext.current
     val isDemoMode = remember(context) { com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context) }
     val sampleTrip = remember { DefaultTripProvider.getSampleTrip() }
     // The user's own next trip, built only from their saved flights, hotels and documents.
-    val vaultTrip = remember(items, now, isDemoMode) {
-        if (isDemoMode) null else VaultTripBuilder.build(items, now)
+    val vaultTrip = remember(items, relatedItems, now, isDemoMode) {
+        if (isDemoMode) null else VaultTripBuilder.build(items, now, relatedItems)
     }
     var weather by remember { mutableStateOf<DestinationWeather?>(null) }
     var holidays by remember { mutableStateOf<List<PublicHoliday>>(emptyList()) }
@@ -372,15 +376,17 @@ private fun TripHeroCard(
 
             // Route summary
             if (routeLine != null || detailLine != null || onShowGatePass != null) {
-                Row(
+                // FlowRow: at large text sizes the gate pass button moves under the route
+                // instead of squeezing it into a narrow column.
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
                         .padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.align(Alignment.CenterVertically).padding(end = 8.dp)) {
                         routeLine?.let {
                             Text(
                                 text = it,
@@ -401,6 +407,7 @@ private fun TripHeroCard(
                     onShowGatePass?.let { showGatePass ->
                         Button(
                             onClick = showGatePass,
+                            modifier = Modifier.align(Alignment.CenterVertically),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             shape = RoundedCornerShape(10.dp)
                         ) {
@@ -693,10 +700,13 @@ private fun HeroStatBox(label: String, value: String, modifier: Modifier = Modif
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Spacer(modifier = Modifier.height(4.dp))
+            // One line: at large text sizes a narrow tile otherwise breaks the word mid-way.
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
