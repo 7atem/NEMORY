@@ -48,4 +48,9 @@
     <string name="health_vitals_resting_avg">Resting avg</string>
     <string name="health_vitals_active_move">Active move</string>
     <string name="health_vitals_optimal_rest">Optimal rest</string>
+    <string name="health_my_medications_title">Your medications</string>
+    <plurals name="health_refill_reminder_in_days">
+        <item quantity="one">Refill reminder in %1$d day</item>
+        <item quantity="other">Refill reminder in %1$d days</item>
+    </plurals>
 </resources>

@@ -61,4 +61,15 @@
         <item quantity="one">Cancel %1$s within %2$d day to avoid charges</item>
         <item quantity="other">Cancel %1$s within %2$d days to avoid charges</item>
     </plurals>
+    <string name="money_bucket_purchases">Purchases &amp; receipts</string>
+    <string name="money_bucket_bills">Bills &amp; utilities</string>
+    <string name="money_bucket_invoices">Invoices</string>
+    <string name="money_bucket_subscriptions">Subscriptions</string>
+    <string name="money_bucket_other">Other</string>
+    <string name="money_spend_change_up">Up %1$s vs last month</string>
+    <string name="money_spend_change_down">Down %1$s vs last month</string>
+    <plurals name="money_spend_other_currency">
+        <item quantity="one">%1$d item in another currency is not included.</item>
+        <item quantity="other">%1$d items in other currencies are not included.</item>
+    </plurals>
 </resources>

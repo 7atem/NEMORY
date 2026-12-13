@@ -59,4 +59,30 @@
     <string name="travel_item_seat">المقعد: %1$s</string>
     <string name="travel_item_pnr">رمز الحجز: %1$s</string>
     <string name="travel_weather_details">الرطوبة: %1$d%% • الرياح: %2$d كم/س</string>
+    <string name="travel_trip_to">رحلة إلى %1$s</string>
+    <string name="travel_trip_next">رحلتك القادمة</string>
+    <string name="travel_trip_in_progress">جارية الآن</string>
+    <string name="travel_trip_no_hotel">لا يوجد فندق محفوظ</string>
+    <string name="travel_trip_passport_valid">جواز السفر صالح لهذه الرحلة</string>
+    <string name="travel_trip_passport_expiring">ينتهي جواز السفر خلال 6 أشهر من العودة</string>
+    <string name="travel_trip_passport_no_expiry">تحقّق من تاريخ انتهاء جواز السفر</string>
+    <string name="travel_trip_passport_missing">لا يوجد جواز سفر محفوظ</string>
+    <string name="travel_trip_insurance_saved">تأمين السفر محفوظ</string>
+    <string name="travel_trip_insurance_missing">لا يوجد تأمين سفر محفوظ</string>
+    <plurals name="travel_trip_flights">
+        <item quantity="zero">لا توجد رحلات طيران</item>
+        <item quantity="one">رحلة طيران واحدة</item>
+        <item quantity="two">رحلتا طيران</item>
+        <item quantity="few">%1$d رحلات طيران</item>
+        <item quantity="many">%1$d رحلة طيران</item>
+        <item quantity="other">%1$d رحلة طيران</item>
+    </plurals>
+    <plurals name="travel_trip_hotels">
+        <item quantity="zero">لا توجد فنادق</item>
+        <item quantity="one">فندق واحد</item>
+        <item quantity="two">فندقان</item>
+        <item quantity="few">%1$d فنادق</item>
+        <item quantity="many">%1$d فندقًا</item>
+        <item quantity="other">%1$d فندق</item>
+    </plurals>
 </resources>

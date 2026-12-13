@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +61,10 @@ fun TravelLensScreen(
     val context = LocalContext.current
     val isDemoMode = remember(context) { com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context) }
     val sampleTrip = remember { DefaultTripProvider.getSampleTrip() }
+    // The user's own next trip, built only from their saved flights, hotels and documents.
+    val vaultTrip = remember(items, now, isDemoMode) {
+        if (isDemoMode) null else VaultTripBuilder.build(items, now)
+    }
     var weather by remember { mutableStateOf<DestinationWeather?>(null) }
     var holidays by remember { mutableStateOf<List<PublicHoliday>>(emptyList()) }
     // Weather and holidays are for the sample New York trip, so they are fetched and shown in
@@ -109,10 +114,24 @@ fun TravelLensScreen(
         if (isDemoMode) {
             item {
                 TripHeroCard(
-                    trip = sampleTrip,
+                    title = sampleTrip.title,
+                    dateRange = sampleTrip.dateRangeText,
+                    statusLabel = stringResource(R.string.travel_trip_binder_upcoming),
+                    routeLine = "DXB ➔ JFK",
+                    detailLine = "Emirates EK 203 • Seat 14A",
                     onShowGatePass = {
                         selectedGatePassDoc = sampleTrip.flightItems.firstOrNull()
                     }
+                )
+            }
+        }
+
+        // The user's real next trip, assembled from their own vault
+        vaultTrip?.let { trip ->
+            item(key = "vault_trip") {
+                VaultTripHeroCard(
+                    trip = trip,
+                    onShowGatePass = trip.primaryFlight?.let { flight -> { selectedGatePassDoc = flight } }
                 )
             }
         }
@@ -231,9 +250,66 @@ fun TravelLensScreen(
 }
 
 @Composable
+private fun VaultTripHeroCard(
+    trip: VaultTrip,
+    onShowGatePass: (() -> Unit)?
+) {
+    val context = LocalContext.current
+    val dateRange = remember(trip.startMillis, trip.endMillis) {
+        android.text.format.DateUtils.formatDateRange(
+            context,
+            trip.startMillis,
+            trip.endMillis,
+            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_ABBREV_MONTH
+        )
+    }
+    val seatText = trip.seat?.let { stringResource(R.string.travel_item_seat, it) }
+    val readiness = buildList {
+        add(TripCheck(pluralStringResource(R.plurals.travel_trip_flights, trip.flightCount, trip.flightCount), trip.flightCount > 0))
+        add(
+            if (trip.hotelCount > 0) TripCheck(pluralStringResource(R.plurals.travel_trip_hotels, trip.hotelCount, trip.hotelCount), true)
+            else TripCheck(stringResource(R.string.travel_trip_no_hotel), false)
+        )
+        add(
+            when (trip.passport) {
+                PassportReadiness.VALID -> TripCheck(stringResource(R.string.travel_trip_passport_valid), true)
+                PassportReadiness.EXPIRES_TOO_SOON -> TripCheck(stringResource(R.string.travel_trip_passport_expiring), false)
+                PassportReadiness.EXPIRY_UNKNOWN -> TripCheck(stringResource(R.string.travel_trip_passport_no_expiry), null)
+                PassportReadiness.MISSING -> TripCheck(stringResource(R.string.travel_trip_passport_missing), false)
+            }
+        )
+        add(
+            if (trip.hasInsurance) TripCheck(stringResource(R.string.travel_trip_insurance_saved), true)
+            else TripCheck(stringResource(R.string.travel_trip_insurance_missing), null)
+        )
+    }
+    TripHeroCard(
+        title = trip.destinationIata?.let { stringResource(R.string.travel_trip_to, it) }
+            ?: stringResource(R.string.travel_trip_next),
+        dateRange = dateRange,
+        statusLabel = stringResource(
+            if (trip.isInProgress) R.string.travel_trip_in_progress else R.string.travel_trip_binder_upcoming
+        ),
+        routeLine = if (trip.originIata != null && trip.destinationIata != null) "${trip.originIata} ➔ ${trip.destinationIata}" else null,
+        detailLine = listOfNotNull(trip.flightNumber, seatText).joinToString(" • ").ifEmpty { null },
+        readiness = readiness,
+        onShowGatePass = onShowGatePass
+    )
+}
+
+/** One readiness line on the trip card. [ok] null means "worth checking" rather than a problem. */
+private data class TripCheck(val label: String, val ok: Boolean?)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun TripHeroCard(
-    trip: TripBinder,
-    onShowGatePass: () -> Unit
+    title: String,
+    dateRange: String,
+    statusLabel: String,
+    routeLine: String?,
+    detailLine: String?,
+    onShowGatePass: (() -> Unit)?,
+    readiness: List<TripCheck> = emptyList()
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -268,12 +344,12 @@ private fun TripHeroCard(
                     }
                     Column {
                         Text(
-                            text = trip.title,
+                            text = title,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = trip.dateRangeText,
+                            text = dateRange,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -285,7 +361,7 @@ private fun TripHeroCard(
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
-                        text = stringResource(R.string.travel_trip_binder_upcoming),
+                        text = statusLabel,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -295,44 +371,80 @@ private fun TripHeroCard(
             }
 
             // Route summary
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "DXB ➔ JFK",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Emirates EK 203 • Seat 14A",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Button(
-                    onClick = onShowGatePass,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(10.dp)
+            if (routeLine != null || detailLine != null || onShowGatePass != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.QrCode,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.travel_gate_pass_action),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        routeLine?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        detailLine?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    onShowGatePass?.let { showGatePass ->
+                        Button(
+                            onClick = showGatePass,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.QrCode,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.travel_gate_pass_action),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (readiness.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    readiness.forEach { check ->
+                        com.vaultbrain.core.common.ui.InfoPill(
+                            text = check.label,
+                            leadingIcon = when (check.ok) {
+                                true -> Icons.Default.CheckCircle
+                                false -> Icons.Default.Error
+                                null -> Icons.Default.Info
+                            },
+                            containerColor = when (check.ok) {
+                                false -> MaterialTheme.colorScheme.errorContainer
+                                else -> MaterialTheme.colorScheme.surface
+                            },
+                            contentColor = when (check.ok) {
+                                true -> MaterialTheme.colorScheme.primary
+                                false -> MaterialTheme.colorScheme.onErrorContainer
+                                null -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
                 }
             }
         }

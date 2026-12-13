@@ -52,4 +52,13 @@
     <string name="health_vitals_resting_avg">متوسط الراحة</string>
     <string name="health_vitals_active_move">حركة نشطة</string>
     <string name="health_vitals_optimal_rest">راحة مثالية</string>
+    <string name="health_my_medications_title">أدويتك</string>
+    <plurals name="health_refill_reminder_in_days">
+        <item quantity="zero">تذكير إعادة الصرف اليوم</item>
+        <item quantity="one">تذكير إعادة الصرف خلال يوم واحد</item>
+        <item quantity="two">تذكير إعادة الصرف خلال يومين</item>
+        <item quantity="few">تذكير إعادة الصرف خلال %1$d أيام</item>
+        <item quantity="many">تذكير إعادة الصرف خلال %1$d يومًا</item>
+        <item quantity="other">تذكير إعادة الصرف خلال %1$d يوم</item>
+    </plurals>
 </resources>
