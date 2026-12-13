@@ -381,6 +381,7 @@ final class DeliveriesTrackerEngine: ObservableObject {
 // MARK: - Deliveries Tracker Hub View
 
 struct DeliveriesTrackerHubView: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @StateObject private var engine = DeliveriesTrackerEngine.shared
     @StateObject private var liveActivities = LiveActivityManager.shared
@@ -465,14 +466,18 @@ struct DeliveriesTrackerHubView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "envelope.badge.shield.half.filled")
-                        Text("Scan Email")
-                            .font(.caption.weight(.bold))
+                        // Icon only at accessibility sizes, so the screen title isn't cut off.
+                        if !dynamicTypeSize.isAccessibilitySize {
+                            Text("Scan Email")
+                                .font(.caption.weight(.bold))
+                        }
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(Color.orange.opacity(0.18), in: Capsule())
                     .foregroundStyle(Color.orange)
                 }
+                .accessibilityLabel("Scan Email")
             }
         }
         .sheet(isPresented: $showingScanEmailSheet) {
