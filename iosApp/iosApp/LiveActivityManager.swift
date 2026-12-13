@@ -375,6 +375,7 @@ struct DynamicIslandFlightView: View {
                     .padding(.vertical, 6)
                     .background(Color.white.opacity(0.18), in: Capsule())
                     .foregroundStyle(.white)
+                    .minTouchTarget()
                 }
             }
         }

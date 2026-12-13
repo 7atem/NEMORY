@@ -690,6 +690,7 @@ struct TravelTripHubView: View {
                             .padding(.vertical, 5)
                             .background(Color.indigo.opacity(0.12), in: Capsule())
                             .foregroundStyle(Color.indigo)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
                     }
@@ -994,6 +995,7 @@ struct TravelTripHubView: View {
                             .padding(.vertical, 6)
                             .background(Color.blue, in: Capsule())
                             .foregroundStyle(.white)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
                     }
@@ -1163,6 +1165,7 @@ struct TravelTripHubView: View {
                             .padding(.vertical, 8)
                             .background(Color.blue, in: RoundedRectangle(cornerRadius: 10))
                             .foregroundStyle(.white)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -1179,6 +1182,7 @@ struct TravelTripHubView: View {
                             .padding(.vertical, 8)
                             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
                             .foregroundStyle(.primary)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
                     }
@@ -1220,6 +1224,7 @@ struct TravelTripHubView: View {
                                         lineWidth: 1.2
                                     )
                             )
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
                     }

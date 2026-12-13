@@ -173,6 +173,7 @@ struct VaultItemDetailView: View {
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
                                         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                                        .minTouchTarget()
                                     }
                                     .buttonStyle(.plain)
 
@@ -195,6 +196,7 @@ struct VaultItemDetailView: View {
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 8)
                                         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                                        .minTouchTarget()
                                     }
                                     .buttonStyle(.plain)
 
@@ -212,6 +214,7 @@ struct VaultItemDetailView: View {
                                             .frame(maxWidth: .infinity)
                                             .padding(.vertical, 8)
                                             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+                                            .minTouchTarget()
                                         }
                                         .buttonStyle(.plain)
                                     }
@@ -291,6 +294,7 @@ struct VaultItemDetailView: View {
                                                                 lineWidth: 1.5
                                                             )
                                                         )
+                                                        .minTouchTarget()
                                                     }
                                                     .buttonStyle(.plain)
                                                 }
@@ -394,7 +398,7 @@ struct VaultItemDetailView: View {
                         }
                         if let primaryLens = detail.primaryLensId, !primaryLens.isEmpty {
                             LabeledContent {
-                                Text(primaryLens.capitalized)
+                                Text(nemoryLensDisplayName(primaryLens))
                                     .font(.subheadline.weight(.medium))
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 2)
@@ -1039,16 +1043,16 @@ struct VaultItemDetailView: View {
                 break
             }
         }
-        guard let date else { return "Set (\(dateStr))" }
+        guard let date else { return String(localized: "Set (\(dateStr))") }
         let days = Calendar.current.dateComponents([.day], from: Date(), to: date).day ?? 0
         if days < 0 {
-            return "Expired"
+            return String(localized: "Expired")
         } else if days == 0 {
-            return "Expires today"
+            return String(localized: "Expires today")
         } else if days <= 7 {
-            return "Expires in \(days)d (Urgent)"
+            return String(localized: "Expires in \(days) days (urgent)")
         } else {
-            return "Expires in \(days) days"
+            return String(localized: "Expires in \(days) days")
         }
     }
 

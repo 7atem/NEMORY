@@ -771,6 +771,7 @@ struct HealthHubView: View {
                     .padding(.vertical, 6)
                     .background(Color.red.opacity(0.14), in: Capsule())
                     .foregroundStyle(Color.red)
+                    .minTouchTarget()
                 }
                 .buttonStyle(.plain)
             }
@@ -1024,6 +1025,7 @@ struct HealthHubView: View {
                             .padding(.vertical, 7)
                             .background(Color.purple.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(Color.purple)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -1040,6 +1042,7 @@ struct HealthHubView: View {
                             .padding(.vertical, 7)
                             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(.primary)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -1055,6 +1058,7 @@ struct HealthHubView: View {
                                     .padding(.vertical, 7)
                                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
                                     .foregroundStyle(.primary)
+                                    .minTouchTarget()
                             }
                             .accessibilityLabel("Call pharmacy")
                             .buttonStyle(.plain)
@@ -1098,6 +1102,7 @@ struct HealthHubView: View {
                             .padding(.vertical, 4)
                             .background(Color.red.opacity(0.14), in: Capsule())
                             .foregroundStyle(Color.red)
+                            .minTouchTarget()
                     }
                     .buttonStyle(.plain)
                 }

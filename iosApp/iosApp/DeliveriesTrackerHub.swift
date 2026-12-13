@@ -570,6 +570,7 @@ struct DeliveriesTrackerHubView: View {
                         .padding(.vertical, 6)
                         .background(Color.white, in: Capsule())
                         .foregroundStyle(Color.orange)
+                        .minTouchTarget()
                 }
                 .buttonStyle(.plain)
             }
@@ -636,7 +637,7 @@ struct DeliveriesTrackerHubView: View {
         .padding(.vertical, 4)
     }
 
-    private func stepLabel(_ index: Int) -> String {
+    private func stepLabel(_ index: Int) -> LocalizedStringKey {
         switch index {
         case 0: return "Ordered"
         case 1: return "Shipped"
@@ -719,6 +720,7 @@ struct DeliveriesTrackerHubView: View {
                             .padding(.vertical, 7)
                             .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(Color.orange)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -735,6 +737,7 @@ struct DeliveriesTrackerHubView: View {
                             .padding(.vertical, 7)
                             .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(.primary)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
 
@@ -754,6 +757,7 @@ struct DeliveriesTrackerHubView: View {
                                 .padding(.vertical, 7)
                                 .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
                                 .foregroundStyle(Color.green)
+                                .minTouchTarget()
                             }
                             .buttonStyle(.plain)
                         }

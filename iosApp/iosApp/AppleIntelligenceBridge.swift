@@ -68,6 +68,6 @@ final class AppleIntelligenceBridge: NSObject, AppleFoundationModelDelegate, @un
         if !facts.isEmpty && !facts.contains("found nothing") && !facts.contains("empty") {
             return facts
         }
-        return "Based on your encrypted vault records, no matching data was found for \"\(question)\"."
+        return String(localized: "Based on your encrypted vault records, no matching data was found for \"\(question)\".")
     }
 }

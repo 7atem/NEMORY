@@ -246,6 +246,7 @@ struct CaptureReviewView: View {
                                     )
                                 )
                                 .foregroundStyle(isSelected ? color : .primary)
+                                .minTouchTarget()
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(isSelected ? .isSelected : [])

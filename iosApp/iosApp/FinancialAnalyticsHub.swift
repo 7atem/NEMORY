@@ -614,7 +614,8 @@ struct FinancialAnalyticsHubView: View {
                                     .scaledFont(size: 14)
                                     .foregroundStyle(cat.color)
                             }
-                            Text(cat.name)
+                            // Bucket names double as identifiers; translate them only for display.
+                            Text(LocalizedStringKey(cat.name))
                                 .font(.subheadline.weight(.semibold))
                         }
 
@@ -957,6 +958,7 @@ struct FinancialAnalyticsHubView: View {
                             .padding(.vertical, 6)
                             .background(Color.red, in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(.white)
+                            .minTouchTarget()
                     }
                     .buttonStyle(.plain)
                 }

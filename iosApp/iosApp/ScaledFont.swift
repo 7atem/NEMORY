@@ -73,6 +73,16 @@ enum NemoryLayout {
     static let minTouchTarget: CGFloat = 44
 }
 
+extension View {
+    /// Grows a compact control's tappable area to the 44pt minimum without changing how it
+    /// looks. Apply it last inside a `Button` label, after the background, so the extra
+    /// transparent space belongs to the button.
+    func minTouchTarget() -> some View {
+        frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
+            .contentShape(Rectangle())
+    }
+}
+
 /// Localized lens names, matching Android's `lensDisplayName` (MEDIA is "Watchlist").
 func nemoryLensDisplayName(_ id: String) -> LocalizedStringKey {
     switch id.uppercased() {

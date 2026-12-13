@@ -1310,7 +1310,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قارن DXB ➔ JFK على Skyscanner"
+            "value": "قارن DXB ← JFK على Skyscanner"
           }
         }
       }
@@ -7383,7 +7383,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "قارن أسعار %@ ➔ %@ على Skyscanner"
+            "value": "قارن أسعار %1$@ ← %2$@ على Skyscanner"
           }
         }
       }
@@ -8235,6 +8235,284 @@
                 "stringUnit": {
                   "state": "translated",
                   "value": "%lld life admin reminders pending"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ ➔ %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ← %2$@"
+          }
+        }
+      }
+    },
+    "Travel & Transport": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "السفر والتنقل"
+          }
+        }
+      }
+    },
+    "Groceries & Markets": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البقالة والأسواق"
+          }
+        }
+      }
+    },
+    "Home & Utilities": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المنزل والمرافق"
+          }
+        }
+      }
+    },
+    "Dining & Cafes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المطاعم والمقاهي"
+          }
+        }
+      }
+    },
+    "Health & Pharmacy": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصحة والصيدلية"
+          }
+        }
+      }
+    },
+    "Banking & Transfers": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البنوك والتحويلات"
+          }
+        }
+      }
+    },
+    "Shopping & Receipts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التسوق والإيصالات"
+          }
+        }
+      }
+    },
+    "Ordered": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الطلب"
+          }
+        }
+      }
+    },
+    "Shipped": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الشحن"
+          }
+        }
+      }
+    },
+    "Out for Delivery": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قيد التوصيل"
+          }
+        }
+      }
+    },
+    "Expired": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتهي الصلاحية"
+          }
+        }
+      }
+    },
+    "Expires today": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ينتهي اليوم"
+          }
+        }
+      }
+    },
+    "Set (%@)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محدد (%@)"
+          }
+        }
+      }
+    },
+    "Based on your encrypted vault records, no matching data was found for \"%@\".": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بناءً على سجلات خزنتك المشفرة، لم يتم العثور على بيانات مطابقة لـ \"%@\"."
+          }
+        }
+      }
+    },
+    "Expires in %lld days": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد %lld أيام"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد %lld يومًا"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد يوم واحد"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد %lld يوم"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد يومين"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي اليوم"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Expires in %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Expires in %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Expires in %lld days (urgent)": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد %lld أيام (عاجل)"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد %lld يومًا (عاجل)"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد يوم واحد (عاجل)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد %lld يوم (عاجل)"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي بعد يومين (عاجل)"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "ينتهي اليوم (عاجل)"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Expires in %lld day (urgent)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Expires in %lld days (urgent)"
                 }
               }
             }

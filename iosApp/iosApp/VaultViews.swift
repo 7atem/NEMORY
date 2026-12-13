@@ -65,6 +65,7 @@ struct VaultListView: View {
                             in: Capsule()
                         )
                         .foregroundStyle(selectedLens == nil && !pinnedOnly ? .white : .primary)
+                        .minTouchTarget()
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selectedLens == nil && !pinnedOnly ? .isSelected : [])
@@ -100,6 +101,7 @@ struct VaultListView: View {
                             )
                         )
                         .foregroundStyle(pinnedOnly ? Color.orange : .primary)
+                        .minTouchTarget()
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(pinnedOnly ? .isSelected : [])
@@ -143,6 +145,7 @@ struct VaultListView: View {
                                 )
                             )
                             .foregroundStyle(isSelected ? lensColor(for: lens) : .primary)
+                            .minTouchTarget()
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
