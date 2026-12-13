@@ -333,10 +333,9 @@ final class DocumentIntelligenceService: @unchecked Sendable {
     func classifyTextOnly(_ rawText: String) -> (lens: String, docType: String, confidence: Float) {
         let normalized = Self.normalizeArabicNumerals(rawText)
         let lines = normalized
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .components(separatedBy: CharacterSet.newlines)
+            .map { $0.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
-        // Plain text has no OCR geometry or confidence; treat every line as certain.
         let blocks = lines.map { TextBlock(text: $0, normalizedRect: .zero, confidence: 1.0) }
         let fullText = lines.joined(separator: "\n")
         let lower = fullText.lowercased()
