@@ -1372,7 +1372,7 @@ struct TravelTripHubView: View {
         }
     }
 
-    private func checklistItem(title: String, isChecked: Bool) -> some View {
+    private func checklistItem(title: LocalizedStringKey, isChecked: Bool) -> some View {
         HStack(spacing: 10) {
             Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
                 .foregroundStyle(isChecked ? .green : .secondary)
@@ -1380,6 +1380,8 @@ struct TravelTripHubView: View {
                 .font(.subheadline)
             Spacer()
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isChecked ? Text("Saved") : Text("Not saved yet"))
     }
 }
 

@@ -5453,7 +5453,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "جارٍ فحص الصورة %1\\ من %2\\…"
+            "value": "جارٍ فحص الصورة %1$lld من %2$lld…"
           }
         }
       }
@@ -5473,7 +5473,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تم اكتشاف %1\\ مستنداً محتملاً من %2\\ صورة"
+            "value": "تم اكتشاف مستندات محتملة: %1$lld من %2$lld صورة"
           }
         }
       }
@@ -5563,7 +5563,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "بعد %1\\ أيام: %2\\$@ (%3\\$@)"
+            "value": "بعد %1$lld يوم: %2$@ (%3$@)"
           }
         }
       }
@@ -6373,7 +6373,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تم العثور على %1 مستندات جديدة في %2 صور. اضغط لفحص المزيد."
+            "value": "تم العثور على مستندات جديدة: %1$lld في %2$lld صورة. اضغط لفحص المزيد."
           }
         }
       }
@@ -6413,7 +6413,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "جارٍ استيراد %1 من %2…"
+            "value": "جارٍ استيراد %1$lld من %2$lld…"
           }
         }
       }
@@ -6573,7 +6573,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "تم العثور على %1 أحداث قادمة و %2 تذكيرات نشطة."
+            "value": "تم العثور على أحداث قادمة: %1$lld، وتذكيرات نشطة: %2$lld."
           }
         }
       }
@@ -6623,7 +6623,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "جارٍ فحص %1 من %2 • تم حفظ %3 في الخزنة"
+            "value": "جارٍ فحص %1$lld من %2$lld • تم حفظ %3$lld في الخزنة"
           }
         }
       }
@@ -6633,7 +6633,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "انتهى فحص %1 صور — تم حفظ %2 مستندات تلقائيًا في خزنتك."
+            "value": "انتهى فحص الصور: %1$lld — تم حفظ المستندات تلقائيًا في خزنتك: %2$lld."
           }
         }
       }
@@ -6743,7 +6743,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "جارٍ إثراء %1 من %2…"
+            "value": "جارٍ إثراء %1$lld من %2$lld…"
           }
         }
       }
@@ -7308,16 +7308,6 @@
         }
       }
     },
-    "%lld of 3 connected • Auto-fills Life Hubs": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تم ربط %lld من 3 • يملأ مراكز الحياة تلقائياً"
-          }
-        }
-      }
-    },
     "Dismiss quick setup": {
       "localizations": {
         "ar": {
@@ -7734,6 +7724,520 @@
           "stringUnit": {
             "state": "translated",
             "value": "المواعيد القادمة"
+          }
+        }
+      }
+    },
+    "%lld of %lld connected • Auto-fills Life Hubs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم ربط %1$lld من %2$lld • يملأ مراكز الحياة تلقائياً"
+          }
+        }
+      }
+    },
+    "Processing %lld of %lld: %@…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ معالجة %1$lld من %2$lld: %3$@…"
+          }
+        }
+      }
+    },
+    "Deploying %@…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ تفعيل %@…"
+          }
+        }
+      }
+    },
+    "Deployed %lld items from %@!": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم تفعيل العناصر من %2$@: %1$lld!"
+          }
+        }
+      }
+    },
+    "Deployed %lld documents from %@!": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم تفعيل المستندات من %2$@: %1$lld!"
+          }
+        }
+      }
+    },
+    "All documents up to date & protected on-device": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جميع المستندات محدّثة ومحمية على الجهاز"
+          }
+        }
+      }
+    },
+    "Connected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متصل"
+          }
+        }
+      }
+    },
+    "Access Denied": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم رفض الوصول"
+          }
+        }
+      }
+    },
+    "Not Connected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير متصل"
+          }
+        }
+      }
+    },
+    "Write Only": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كتابة فقط"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محفوظ"
+          }
+        }
+      }
+    },
+    "Not saved yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُحفظ بعد"
+          }
+        }
+      }
+    },
+    "Hotel confirmation saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأكيد حجز الفندق محفوظ"
+          }
+        }
+      }
+    },
+    "Importing %lld files…": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "جارٍ استيراد %lld ملفات…"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "جارٍ استيراد %lld ملفًا…"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "جارٍ استيراد ملف واحد…"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "جارٍ استيراد %lld ملف…"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "جارٍ استيراد ملفين…"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد ملفات للاستيراد"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Importing %lld file…"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Importing %lld files…"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Successfully imported %lld documents!": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد %lld مستندات بنجاح!"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد %lld مستندًا بنجاح!"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد مستند واحد بنجاح!"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد %lld مستند بنجاح!"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد مستندين بنجاح!"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لم يتم استيراد أي مستند."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Successfully imported %lld document!"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Successfully imported %lld documents!"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Imported %lld files from iCloud / Files!": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد %lld ملفات من iCloud / الملفات!"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد %lld ملفًا من iCloud / الملفات!"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد ملف واحد من iCloud / الملفات!"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد %lld ملف من iCloud / الملفات!"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم استيراد ملفين من iCloud / الملفات!"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لم يتم استيراد أي ملف من iCloud / الملفات."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Imported %lld file from iCloud / Files!"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Imported %lld files from iCloud / Files!"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Discovered %lld life admin contacts": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld جهات اتصال للشؤون الحياتية"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld جهة اتصال للشؤون الحياتية"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على جهة اتصال واحدة للشؤون الحياتية"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على %lld جهة اتصال للشؤون الحياتية"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تم العثور على جهتي اتصال للشؤون الحياتية"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لم يتم العثور على جهات اتصال للشؤون الحياتية"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Discovered %lld life admin contact"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Discovered %lld life admin contacts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld documents expiring soon in your vault": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مستندات تنتهي قريبًا في خزنتك"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مستندًا ينتهي قريبًا في خزنتك"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "مستند واحد ينتهي قريبًا في خزنتك"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld مستند ينتهي قريبًا في خزنتك"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "مستندان ينتهيان قريبًا في خزنتك"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد مستندات تنتهي قريبًا في خزنتك"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld document expiring soon in your vault"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld documents expiring soon in your vault"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld life admin reminders pending": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld تذكيرات معلّقة"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld تذكيرًا معلّقًا"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تذكير واحد معلّق"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld تذكير معلّق"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تذكيران معلّقان"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد تذكيرات معلّقة"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld life admin reminder pending"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld life admin reminders pending"
+                }
+              }
+            }
           }
         }
       }
