@@ -24,6 +24,7 @@ struct HomeView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.layoutDirection) private var layoutDirection
 
     @State private var items: [VaultItemSummary] = []
     @State private var collections: [CollectionSummary] = []
@@ -33,6 +34,15 @@ struct HomeView: View {
     @State private var quickQuery = ""
     @State private var navigateToBrain = false
     @State private var incomingBanner: String? = nil
+    // UI-test hooks; only acted on in debug builds (see `applyUITestHooks`).
+    @State private var uiTestReview: PendingCaptureReview? = nil
+    @State private var didSeedUITestItem = false
+
+    /// Letter spacing for small all-caps labels. Arabic letters join, so spacing them
+    /// apart breaks the word; keep it to left-to-right scripts.
+    private func capsTracking(_ value: CGFloat) -> CGFloat {
+        layoutDirection == .rightToLeft ? 0 : value
+    }
 
     private var greetingText: String {
         let hour = Calendar.current.component(.hour, from: Date())
@@ -59,7 +69,7 @@ struct HomeView: View {
                         Text(formattedTodayDate.uppercased())
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.secondary)
-                            .tracking(1.2)
+                            .tracking(capsTracking(1.2))
 
                         let headerActions = HStack(spacing: 8) {
                             NavigationLink {
@@ -86,6 +96,7 @@ struct HomeView: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Settings")
+                            .accessibilityIdentifier("openSettings")
                         }
 
                         if dynamicTypeSize.isAccessibilitySize {
@@ -215,59 +226,29 @@ struct HomeView: View {
                         .padding(.horizontal, 20)
                     }
 
-                    // Primary 2x2 Hub Grid
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
-                        NavigationLink {
-                            VaultListView()
-                        } label: {
-                            DashboardHubCard(
-                                title: "Vault",
-                                subtitle: "\(items.count) items",
-                                systemImage: "archivebox.fill",
-                                gradient: [Color.blue, Color.cyan]
-                            )
+                    // Primary 2x2 hub grid. Not lazy: off-screen cards must still exist for
+                    // VoiceOver and UI tests. One column at accessibility sizes, where two
+                    // columns broke words mid-syllable.
+                    Group {
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(spacing: 14) {
+                                vaultHubLink
+                                collectionsHubLink
+                                brainHubLink
+                                briefingHubLink
+                            }
+                        } else {
+                            VStack(spacing: 14) {
+                                HStack(alignment: .top, spacing: 14) {
+                                    vaultHubLink
+                                    collectionsHubLink
+                                }
+                                HStack(alignment: .top, spacing: 14) {
+                                    brainHubLink
+                                    briefingHubLink
+                                }
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("openVault")
-
-                        NavigationLink {
-                            CollectionsListView()
-                        } label: {
-                            DashboardHubCard(
-                                title: "Collections",
-                                subtitle: "\(collections.count) folders",
-                                systemImage: "folder.fill",
-                                gradient: [Color.indigo, Color.purple]
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("openCollections")
-
-                        NavigationLink {
-                            BrainView()
-                        } label: {
-                            DashboardHubCard(
-                                title: "Brain",
-                                subtitle: "Apple Intelligence",
-                                systemImage: "brain.head.profile",
-                                gradient: [Color.purple, Color.pink]
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("openBrain")
-
-                        NavigationLink {
-                            BriefingView()
-                        } label: {
-                            DashboardHubCard(
-                                title: "Briefing",
-                                subtitle: "Daily digest",
-                                systemImage: "sunrise.fill",
-                                gradient: [Color.orange, Color.amberAccent]
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("openBriefing")
                     }
                     .padding(.horizontal, 20)
 
@@ -320,7 +301,7 @@ struct HomeView: View {
                                     .frame(width: 8, height: 8)
                                 Text("TODAY'S LIFE PULSE")
                                     .scaledFont(size: 11, weight: .bold)
-                                    .tracking(1.0)
+                                    .tracking(capsTracking(1.0))
                                     .foregroundStyle(Color.green)
                                     .accessibilityAddTraits(.isHeader)
                             }
@@ -386,6 +367,7 @@ struct HomeView: View {
                                     badge: items.isEmpty ? String(localized: "Start") : nil
                                 )
                             }
+                            .accessibilityIdentifier("hubDayOne")
                             Divider().padding(.leading, 56)
 
                             NavigationLink { FinancialAnalyticsHubView() } label: {
@@ -397,6 +379,7 @@ struct HomeView: View {
                                     badge: moneyCount > 0 ? "\(moneyCount)" : nil
                                 )
                             }
+                            .accessibilityIdentifier("hubFinance")
                             Divider().padding(.leading, 56)
 
                             NavigationLink { TravelTripHubView() } label: {
@@ -408,6 +391,7 @@ struct HomeView: View {
                                     badge: travelCount > 0 ? "\(travelCount)" : nil
                                 )
                             }
+                            .accessibilityIdentifier("hubTravel")
                             Divider().padding(.leading, 56)
 
                             NavigationLink { HealthHubView() } label: {
@@ -421,6 +405,7 @@ struct HomeView: View {
                                         : (healthCount > 0 ? "\(healthCount)" : nil)
                                 )
                             }
+                            .accessibilityIdentifier("hubHealth")
                             Divider().padding(.leading, 56)
 
                             NavigationLink { DeliveriesTrackerHubView() } label: {
@@ -432,6 +417,7 @@ struct HomeView: View {
                                     badge: activeDeliveriesCount > 0 ? "\(activeDeliveriesCount)" : nil
                                 )
                             }
+                            .accessibilityIdentifier("hubDeliveries")
                             Divider().padding(.leading, 56)
 
                             NavigationLink { ConnectorsHubView() } label: {
@@ -443,6 +429,7 @@ struct HomeView: View {
                                     badge: (calendar.isAuthorized || health.isAuthorized) ? String(localized: "Synced") : nil
                                 )
                             }
+                            .accessibilityIdentifier("hubEcosystem")
                         }
                         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
                         .overlay(
@@ -505,6 +492,14 @@ struct HomeView: View {
             .sheet(isPresented: $showingCaptureSheet) {
                 CaptureSheet()
             }
+            .sheet(item: $uiTestReview) { pending in
+                CaptureReviewView(
+                    image: pending.image,
+                    sourceName: pending.source,
+                    onSaveCompleted: { uiTestReview = nil },
+                    onCancel: { uiTestReview = nil }
+                )
+            }
             .navigationDestination(isPresented: $navigateToBrain) {
                 BrainView()
             }
@@ -548,6 +543,7 @@ struct HomeView: View {
             }
             .onAppear {
                 startObserversIfNeeded()
+                applyUITestHooks(loadedItems: nil)
             }
         }
     }
@@ -563,6 +559,7 @@ struct HomeView: View {
             didStartObserving = true
             bridge.startObservingItems { loaded in
                 items = loaded
+                applyUITestHooks(loadedItems: loaded)
             }
             bridge.startObservingCollections { loaded in
                 collections = loaded
@@ -577,6 +574,57 @@ struct HomeView: View {
             )
         }
     }
+
+    /// Layout screenshot tests (`LayoutScreenshotTests`) need a vault item for the detail
+    /// screen and a capture review without driving the camera or the photo picker.
+    /// Debug builds only; release builds ignore these launch arguments.
+    private func applyUITestHooks(loadedItems: [VaultItemSummary]?) {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        guard !DecoySessionState.shared.isDecoy else { return }
+        if loadedItems == nil, arguments.contains("-NemoryUITestCaptureReview"), uiTestReview == nil {
+            uiTestReview = PendingCaptureReview(image: Self.uiTestReceiptImage(), source: "MANUAL")
+        }
+        if let loadedItems, loadedItems.isEmpty, !didSeedUITestItem,
+           arguments.contains("-NemoryUITestSeedItem") {
+            didSeedUITestItem = true
+            seedUITestItem()
+        }
+        #endif
+    }
+
+    #if DEBUG
+    private static func uiTestReceiptImage() -> UIImage {
+        DocumentCardRenderer.renderCard(
+            title: "Corner Cafe Receipt",
+            category: "MONEY",
+            metadata: [("Merchant", "Corner Cafe"), ("Total", "USD 12.50"), ("Date", "2026-12-01")],
+            accentColor: .systemOrange
+        )
+    }
+
+    private func seedUITestItem() {
+        guard let jpeg = Self.uiTestReceiptImage().jpegData(compressionQuality: 0.85) else { return }
+        let tempPath = NSTemporaryDirectory() + "uitest-\(UUID().uuidString).jpg"
+        FileManager.default.createFile(atPath: tempPath, contents: jpeg, attributes: [.protectionKey: FileProtectionType.complete])
+        let metadata = ["Merchant": "Corner Cafe", "Total": "USD 12.50", "Date": "2026-12-01"]
+        let metaJson = (try? JSONSerialization.data(withJSONObject: metadata)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        bridge.importCapturedDocument(
+            tempPath: tempPath,
+            sourceName: "MANUAL",
+            title: "Corner Cafe Receipt",
+            summary: "Coffee and pastry, paid by card.",
+            rawOcrText: "Corner Cafe\nTotal USD 12.50\nDate 2026-12-01",
+            parsedMetadataJson: metaJson,
+            lensTags: ["MONEY"],
+            primaryLensId: "MONEY",
+            expiryDateMillis: 0,
+            evidenceCoordinatesJson: "{}"
+        ) { _ in
+            try? FileManager.default.removeItem(atPath: tempPath)
+        }
+    }
+    #endif
 
     private func handleIncomingURL(_ url: URL) {
         guard !DecoySessionState.shared.isDecoy else { return }
@@ -666,6 +714,66 @@ struct HomeView: View {
             }
         }
     }
+    private var vaultHubLink: some View {
+        NavigationLink {
+            VaultListView()
+        } label: {
+            DashboardHubCard(
+                title: "Vault",
+                subtitle: "\(items.count) items",
+                systemImage: "archivebox.fill",
+                gradient: [Color.blue, Color.cyan]
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("openVault")
+    }
+
+    private var collectionsHubLink: some View {
+        NavigationLink {
+            CollectionsListView()
+        } label: {
+            DashboardHubCard(
+                title: "Collections",
+                subtitle: "\(collections.count) folders",
+                systemImage: "folder.fill",
+                gradient: [Color.indigo, Color.purple]
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("openCollections")
+    }
+
+    private var brainHubLink: some View {
+        NavigationLink {
+            BrainView()
+        } label: {
+            DashboardHubCard(
+                title: "Brain",
+                subtitle: "Apple Intelligence",
+                systemImage: "brain.head.profile",
+                gradient: [Color.purple, Color.pink]
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("openBrain")
+    }
+
+    private var briefingHubLink: some View {
+        NavigationLink {
+            BriefingView()
+        } label: {
+            DashboardHubCard(
+                title: "Briefing",
+                subtitle: "Daily digest",
+                systemImage: "sunrise.fill",
+                gradient: [Color.orange, Color.amberAccent]
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("openBriefing")
+    }
+
     private var smartVaultSetupCard: some View {
         let hasItems = items.count >= 5
         let completedSteps = (hasItems ? 1 : 0) + (health.isAuthorized ? 1 : 0) + (calendar.isAuthorized ? 1 : 0)
@@ -679,7 +787,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Quick Vault Setup")
                             .font(.subheadline.weight(.bold))
-                        Text("\(completedSteps) of 3 connected • Auto-fills Life Hubs")
+                        Text("\(completedSteps) of \(3) connected • Auto-fills Life Hubs")
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -691,7 +799,7 @@ struct HomeView: View {
                     Image(systemName: "xmark")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(.secondary)
-                        .frame(minWidth: 32, minHeight: 32)
+                        .frame(minWidth: NemoryLayout.minTouchTarget, minHeight: NemoryLayout.minTouchTarget)
                 }
                 .accessibilityLabel("Dismiss quick setup")
                 .buttonStyle(.plain)
