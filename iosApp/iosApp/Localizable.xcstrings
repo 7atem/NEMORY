@@ -2391,12 +2391,12 @@
         }
       }
     },
-    "Group vault items into your own collections — they sync with the shared layer.": {
+    "Group vault items into your own collections, stored on this device.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اجمع عناصر الخزنة في مجموعاتك الخاصة — تتزامن مع الطبقة المشتركة."
+            "value": "اجمع عناصر الخزنة في مجموعاتك الخاصة، محفوظة على هذا الجهاز."
           }
         }
       }
