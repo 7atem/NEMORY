@@ -70,10 +70,16 @@ final class PhotoLibraryScanner: ObservableObject {
     @Published var scannedHistoryCount: Int = 0
     @Published var hasMoreToScan: Bool = false
     @Published var isIngestingAll: Bool = false
-    @Published var autoImportEnabled: Bool = true
+    /// "Auto-import discovered documents". Persisted so turning it off survives relaunch;
+    /// the silent on-open scan honours it too. Defaults to on, as before.
+    @Published var autoImportEnabled: Bool =
+        UserDefaults.standard.object(forKey: PhotoLibraryScanner.autoImportKey) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(autoImportEnabled, forKey: Self.autoImportKey) }
+    }
     @Published var autoImportedCount: Int = 0
 
     private static let scannedIdsKey = "nemory_scanned_photo_ids"
+    nonisolated static let autoImportKey = "nemory_auto_import_photos"
     private let bridge = IosVaultBridge.shared
     private var scanCancelled = false
     private var scanTask: Task<Void, Never>?
@@ -166,6 +172,8 @@ final class PhotoLibraryScanner: ObservableObject {
     /// Lets users keep using their native iPhone Camera and Screenshots with zero extra steps.
     func scanLatestPhotosSilently(maxAssets: Int = 15) async -> Int {
         guard !DecoySessionState.shared.isDecoy else { return 0 }
+        // The user's "Auto-import discovered documents" switch must stop silent imports too.
+        guard autoImportEnabled else { return 0 }
         guard !isScanning else { return 0 }
 
         checkAuthorization()
