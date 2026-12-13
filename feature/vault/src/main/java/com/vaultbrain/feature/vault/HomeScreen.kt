@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.ui.text.input.ImeAction
@@ -104,6 +105,7 @@ fun HomeScreen(
         onSearchClick = onSearchClick,
         onFilterClick = onFilterClick,
         onCollectionsClick = onCollectionsClick,
+        onLensClick = onLensClick,
         onCollectionClick = onCollectionClick,
         onItemClick = onItemClick,
         onCaptureClick = onCaptureClick,
@@ -255,6 +257,7 @@ internal fun HomeContent(
     onSearchClick: (String?) -> Unit,
     onFilterClick: (String) -> Unit,
     onCollectionsClick: () -> Unit,
+    onLensClick: (String) -> Unit = {},
     onCollectionClick: (String) -> Unit,
     onItemClick: (String) -> Unit,
     onCaptureClick: () -> Unit,
@@ -404,6 +407,19 @@ internal fun HomeContent(
                                 )
                             }
                         }
+                    }
+                }
+
+                // Life hubs: the specialized lens screens (trip, spending, medications). Only
+                // hubs with saved items are listed, after the user's own collections.
+                val hubCounts = state.activeItems
+                    .filterNot { it.isArchived || it.isStealth }
+                    .groupingBy { it.primaryLensId }
+                    .eachCount()
+                val hubs = LIFE_HUB_ORDER.mapNotNull { lens -> hubCounts[lens]?.let { lens to it } }
+                if (hubs.isNotEmpty()) {
+                    item {
+                        LifeHubsRow(hubs = hubs, onLensClick = onLensClick)
                     }
                 }
 
@@ -1301,5 +1317,34 @@ private fun HomeContentPreview() {
             onSettingsClick = {},
             briefingCard = {}
         )
+    }
+}
+
+private val LIFE_HUB_ORDER = listOf(
+    com.vaultbrain.shared.domain.LensId.TRAVEL,
+    com.vaultbrain.shared.domain.LensId.MONEY,
+    com.vaultbrain.shared.domain.LensId.HEALTH,
+    com.vaultbrain.shared.domain.LensId.BUREAUCRACY,
+    com.vaultbrain.shared.domain.LensId.MEDIA
+)
+
+@Composable
+private fun LifeHubsRow(hubs: List<Pair<String, Int>>, onLensClick: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.vaultbrain.core.common.ui.SectionHeading(stringResource(R.string.home_life_hubs))
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(hubs, key = { it.first }) { (lensId, count) ->
+                val name = com.vaultbrain.feature.vault.components.lensDisplayName(lensId)
+                val description = androidx.compose.ui.res.pluralStringResource(R.plurals.home_life_hub_items, count, name, count)
+                AssistChip(
+                    onClick = { onLensClick(lensId) },
+                    label = { Text("$name  $count", maxLines = 1) },
+                    leadingIcon = { Text(com.vaultbrain.feature.vault.components.lensEmoji(lensId)) },
+                    modifier = Modifier
+                        .heightIn(min = com.vaultbrain.core.common.ui.VaultSpacing.minTouchTarget)
+                        .semantics { contentDescription = description }
+                )
+            }
+        }
     }
 }

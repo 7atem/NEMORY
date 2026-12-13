@@ -629,7 +629,8 @@ private fun LensRouterScreen(
                     }
                 },
                 onQuickAdd = { onAdd(com.vaultbrain.shared.domain.LensId.MONEY) },
-                modifier = modifier
+                modifier = modifier,
+                relatedItems = state.relatedItems
             )
             com.vaultbrain.shared.domain.LensId.HEALTH -> com.vaultbrain.feature.lenshealth.HealthLensScreen(
                 items = state.items,
@@ -641,7 +642,8 @@ private fun LensRouterScreen(
                 items = state.items,
                 onItemClick = { onItemClick(it.id) },
                 onQuickAdd = { onAdd(com.vaultbrain.shared.domain.LensId.TRAVEL) },
-                modifier = modifier
+                modifier = modifier,
+                relatedItems = state.relatedItems
             )
             com.vaultbrain.shared.domain.LensId.BUREAUCRACY -> com.vaultbrain.feature.lensbureaucracy.BureaucracyLensScreen(
                 items = state.items,

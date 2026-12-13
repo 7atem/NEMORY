@@ -1,5 +1,6 @@
 package com.vaultbrain.feature.lenshealth
 
+import com.vaultbrain.core.common.ui.withContentDirection
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -281,7 +282,8 @@ private fun VaultMedicationsCard(
                             ?.let {
                                 Text(
                                     text = it,
-                                    style = MaterialTheme.typography.bodySmall,
+                                    // User-entered values (e.g. "500 mg") keep their own direction in the Arabic UI.
+                                    style = MaterialTheme.typography.bodySmall.withContentDirection(),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -618,11 +620,13 @@ private fun HealthStatCard(
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Spacer(modifier = Modifier.height(8.dp))
+            // Equal-weight columns with a gap, so long labels at large text sizes wrap
+            // inside their own column instead of running into each other.
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.health_stat_total, totalCount),
                         style = MaterialTheme.typography.bodyMedium,
@@ -634,7 +638,7 @@ private fun HealthStatCard(
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.health_stat_alerts, alertCount),
                         style = MaterialTheme.typography.bodyMedium,

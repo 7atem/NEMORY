@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -28,6 +29,11 @@ data class LensDetailUiState(
     val lensId: String = "",
     val title: String = "",
     val items: List<VaultItem> = emptyList(),
+    /**
+     * Bureaucracy items shown to Travel and Money for readiness checks only: passports,
+     * insurance and warranty cards are filed there. Empty for other lenses.
+     */
+    val relatedItems: List<VaultItem> = emptyList(),
     val totalCount: Int = 0,
     val expiringCount: Int = 0,
     val showStealth: Boolean = false,
@@ -56,7 +62,12 @@ class LensDetailViewModel @Inject constructor(
             } else {
                 repository.observeByLens(lensId)
             }
-            flow.map { items ->
+            val relatedFlow = if (lensId == LensId.TRAVEL || lensId == LensId.MONEY) {
+                repository.observeByLens(LensId.BUREAUCRACY)
+            } else {
+                flowOf(emptyList())
+            }
+            combine(flow, relatedFlow) { items, related ->
                 val now = System.currentTimeMillis()
                 var totalSaved = 0.0
                 if (lensId == LensId.MONEY) {
@@ -69,6 +80,7 @@ class LensDetailViewModel @Inject constructor(
                     lensId = lensId,
                     title = lensTitle(lensId),
                     items = items,
+                    relatedItems = related,
                     totalCount = items.size,
                     expiringCount = items.count { it.expiryDate?.let { date -> date > now } == true },
                     showStealth = showStealth,
