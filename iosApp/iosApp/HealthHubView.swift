@@ -193,10 +193,8 @@ struct MedicalSubscriptionItem: Identifiable, Sendable {
 struct HealthHubView: View {
     @AppStorage("nemory_demo_mode") private var isDemoMode = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @AppStorage("nemory_med_blood_type") private var storedBloodType = ""
-    @AppStorage("nemory_med_allergies") private var storedAllergies = ""
-    @AppStorage("nemory_med_insurance_provider") private var storedInsuranceProvider = ""
-    @AppStorage("nemory_med_member_id") private var storedMemberId = ""
+    // Emergency medical profile lives in the Keychain (see MedicalProfileStore), not UserDefaults.
+    @ObservedObject private var medicalProfile = MedicalProfileStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var health = HealthKitConnector.shared
     @StateObject private var calendar = CalendarConnector.shared
@@ -323,10 +321,10 @@ struct HealthHubView: View {
         }
         .sheet(isPresented: $showingEditMedicalProfile) {
             EditMedicalProfileSheet(
-                bloodType: $storedBloodType,
-                allergies: $storedAllergies,
-                insuranceProvider: $storedInsuranceProvider,
-                memberId: $storedMemberId
+                bloodType: $medicalProfile.bloodType,
+                allergies: $medicalProfile.allergies,
+                insuranceProvider: $medicalProfile.insuranceProvider,
+                memberId: $medicalProfile.memberId
             )
         }
         .task(id: isDemoMode) {
@@ -428,13 +426,13 @@ struct HealthHubView: View {
 
             // Zero-effort auto-fill: if the user scanned a medical insurance card, populate Emergency Medical ID automatically
             if blob.contains("insurance") || blob.contains("تأمين") || meta["Policy Number"] != nil || meta["Member ID"] != nil {
-                if storedInsuranceProvider.isEmpty,
+                if medicalProfile.insuranceProvider.isEmpty,
                    let provider = meta["Merchant / Issuer"] ?? meta["Provider"] ?? (!snap.title.isEmpty ? snap.title : nil) {
-                    storedInsuranceProvider = provider
+                    medicalProfile.insuranceProvider = provider
                 }
-                if storedMemberId.isEmpty,
+                if medicalProfile.memberId.isEmpty,
                    let member = meta["Member ID"] ?? meta["Policy Number"] ?? meta["Reference"] {
-                    storedMemberId = member
+                    medicalProfile.memberId = member
                 }
             }
 
@@ -447,7 +445,7 @@ struct HealthHubView: View {
                 || blob.contains("pharmacy")
                 || blob.contains("tablet")
                 || blob.contains("capsule")
-                || blob.contains("mg")
+                || blob.range(of: #"\d\s?mg\b"#, options: .regularExpression) != nil
                 || blob.contains("روشتة")
                 || blob.contains("دواء")
                 || blob.contains("صيدلية")
@@ -1106,10 +1104,10 @@ struct HealthHubView: View {
     // MARK: - Emergency Medical Profile & Insurance Card
 
     private var emergencyMedicalProfileSection: some View {
-        let bloodText = isDemoMode ? "O Positive (O+)" : (storedBloodType.isEmpty ? String(localized: "Tap Edit to set") : storedBloodType)
-        let allergyText = isDemoMode ? "Penicillin • Peanuts" : (storedAllergies.isEmpty ? String(localized: "None recorded") : storedAllergies)
-        let insuranceText = isDemoMode ? "BlueCross BlueShield Premier" : (storedInsuranceProvider.isEmpty ? String(localized: "Tap Edit to add") : storedInsuranceProvider)
-        let memberText = isDemoMode ? "XEA-904810294" : (storedMemberId.isEmpty ? "—" : storedMemberId)
+        let bloodText = isDemoMode ? "O Positive (O+)" : (medicalProfile.bloodType.isEmpty ? String(localized: "Tap Edit to set") : medicalProfile.bloodType)
+        let allergyText = isDemoMode ? "Penicillin • Peanuts" : (medicalProfile.allergies.isEmpty ? String(localized: "None recorded") : medicalProfile.allergies)
+        let insuranceText = isDemoMode ? "BlueCross BlueShield Premier" : (medicalProfile.insuranceProvider.isEmpty ? String(localized: "Tap Edit to add") : medicalProfile.insuranceProvider)
+        let memberText = isDemoMode ? "XEA-904810294" : (medicalProfile.memberId.isEmpty ? "—" : medicalProfile.memberId)
 
         return VStack(alignment: .leading, spacing: 12) {
             AdaptiveStack {

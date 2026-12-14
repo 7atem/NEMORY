@@ -155,7 +155,7 @@ English plurals inline. Wrap Kotlin-bridged counts (`Int32`) in `Int(...)` so ke
 `String` values in code use `String(localized:)`. `LayoutScreenshotTests` (UI tests)
 captures Home, Vault, Collections, Brain and Briefing in Arabic and at the largest
 accessibility text size; review them in the `ios-validation-<sha>` CI artifact
-(`screenshots/`). It never asserts on layout.
+(`screenshots/`). It never asserts on layout. Pure iOS logic gets XCTest unit tests in the `iosAppTests` target (hosted in the app, run by the same `xcodebuild test` step); add tests there for new helpers. The emergency medical profile lives in the Keychain via `MedicalProfileStore` (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, migrated once from the old UserDefaults keys); do not put health or identity data in `@AppStorage`. Vault content is never indexed into Spotlight or Android system search (it would bypass the app lock), and HealthKit is read-only, so do not declare `NSHealthUpdateUsageDescription`.
 
 ## Navigation
 

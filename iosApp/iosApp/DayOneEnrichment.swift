@@ -868,7 +868,7 @@ final class PhotoLibraryScanner: ObservableObject {
                 lens: "TRAVEL",
                 detectedDate: "Next Week",
                 detectedAmount: "$840.00",
-                rawOcrText: "EMIRATES AIRLINES\nPASSENGER: EL SAYED / HATEM\nFLIGHT: EK 203\nFROM: DUBAI TO: NEW YORK\nETKT: 1762849102847",
+                rawOcrText: "EMIRATES AIRLINES\nPASSENGER: MORGAN / ALEX\nFLIGHT: EK 203\nFROM: DUBAI TO: NEW YORK\nETKT: 1762849102847",
                 metadata: [
                     ("Document Type", "E-Ticket"),
                     ("Airline", "Emirates"),
@@ -1171,7 +1171,7 @@ final class LifeStarterPacksEngine: ObservableObject {
                     category: "Passport & ID",
                     lens: "BUREAUCRACY",
                     summary: "Primary passport valid for international travel. Tracks 6-month entry validity window.",
-                    rawText: "PASSPORT / PASSEPORT\nType: P  Country: USA\nName: EL SAYED, HATEM\nNationality: UNITED STATES\nDate of Expiry: 14 NOV 2030",
+                    rawText: "PASSPORT / PASSEPORT\nType: P  Country: USA\nName: MORGAN, ALEX\nNationality: UNITED STATES\nDate of Expiry: 14 NOV 2030",
                     metadata: [
                         ("Document Type", "Passport"),
                         ("Nationality", "United States"),
@@ -1187,7 +1187,7 @@ final class LifeStarterPacksEngine: ObservableObject {
                     category: "Boarding Pass",
                     lens: "TRAVEL",
                     summary: "Upcoming flight Dubai (DXB) to New York (JFK). Seat 14A, Gate B22.",
-                    rawText: "EMIRATES AIRLINES\nPASSENGER: EL SAYED / HATEM\nFLIGHT: EK 203\nFROM: DUBAI (DXB) TO: NEW YORK (JFK)\nSEAT: 14A  GATE: B22\nETKT: 1762849102847",
+                    rawText: "EMIRATES AIRLINES\nPASSENGER: MORGAN / ALEX\nFLIGHT: EK 203\nFROM: DUBAI (DXB) TO: NEW YORK (JFK)\nSEAT: 14A  GATE: B22\nETKT: 1762849102847",
                     metadata: [
                         ("Document Type", "Boarding Pass"),
                         ("Airline", "Emirates"),
@@ -1248,7 +1248,7 @@ final class LifeStarterPacksEngine: ObservableObject {
                     category: "Auto Insurance",
                     lens: "MONEY",
                     summary: "Active full-coverage auto insurance policy with roadside assistance.",
-                    rawText: "GEICO AUTO INSURANCE\nPolicyholder: Hatem Elsayed\nPolicy #: GEC-49102-09\nCoverage: Comprehensive & Collision\nRoadside Assistance: 1-800-841-3000",
+                    rawText: "GEICO AUTO INSURANCE\nPolicyholder: Alex Morgan\nPolicy #: GEC-49102-09\nCoverage: Comprehensive & Collision\nRoadside Assistance: 1-800-841-3000",
                     metadata: [
                         ("Document Type", "Auto Insurance"),
                         ("Insurer", "GEICO"),
@@ -1292,7 +1292,7 @@ final class LifeStarterPacksEngine: ObservableObject {
                     category: "Rental Lease",
                     lens: "BUREAUCRACY",
                     summary: "12-month residential apartment lease agreement with landlord details and security deposit.",
-                    rawText: "RESIDENTIAL LEASE AGREEMENT\nTenant: Hatem Elsayed\nProperty: 142 Park Avenue, Apt 4B\nMonthly Rent: $2,450  Due: 1st of month\nDeposit: $2,450  Term: 12 Months",
+                    rawText: "RESIDENTIAL LEASE AGREEMENT\nTenant: Alex Morgan\nProperty: 142 Park Avenue, Apt 4B\nMonthly Rent: $2,450  Due: 1st of month\nDeposit: $2,450  Term: 12 Months",
                     metadata: [
                         ("Document Type", "Lease Contract"),
                         ("Monthly Rent", "$2,450"),
@@ -1352,7 +1352,7 @@ final class LifeStarterPacksEngine: ObservableObject {
                     category: "Health Insurance",
                     lens: "HEALTH",
                     summary: "Comprehensive health insurance card with copay and member identification.",
-                    rawText: "BLUECROSS BLUESHIELD\nMember Name: Hatem Elsayed\nMember ID: BCB-89210-94\nGroup #: 49210  RxBIN: 004336\nCopay: Primary $20 / Specialist $40",
+                    rawText: "BLUECROSS BLUESHIELD\nMember Name: Alex Morgan\nMember ID: BCB-89210-94\nGroup #: 49210  RxBIN: 004336\nCopay: Primary $20 / Specialist $40",
                     metadata: [
                         ("Document Type", "Insurance Card"),
                         ("Insurer", "BlueCross BlueShield"),
@@ -1384,7 +1384,7 @@ final class LifeStarterPacksEngine: ObservableObject {
                     category: "Immunization",
                     lens: "HEALTH",
                     summary: "Immunization record tracking annual flu, tetanus booster, and international travel vaccines.",
-                    rawText: "OFFICIAL IMMUNIZATION RECORD\nPatient: Hatem Elsayed\nVaccines: Annual Influenza, Tdap Booster, COVID-19 mRNA\nClinic: City Health Immunization Center",
+                    rawText: "OFFICIAL IMMUNIZATION RECORD\nPatient: Alex Morgan\nVaccines: Annual Influenza, Tdap Booster, COVID-19 mRNA\nClinic: City Health Immunization Center",
                     metadata: [
                         ("Document Type", "Immunization Record"),
                         ("Status", "Up to Date"),

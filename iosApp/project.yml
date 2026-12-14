@@ -43,8 +43,7 @@ targets:
         NSCalendarsFullAccessUsageDescription: "Nemory connects with Apple Calendar to link document events, flights, and expiry dates."
         NSSpeechRecognitionUsageDescription: "Nemory uses on-device speech recognition to transcribe voice notes into your vault."
         NSContactsUsageDescription: "Nemory discovers life-admin contacts like doctors and insurers to link with your documents."
-        NSHealthShareUsageDescription: "Nemory syncs your health vitals and medical metrics into your secure life vault."
-        NSHealthUpdateUsageDescription: "Nemory can log health data and medication schedules with your permission."
+        NSHealthShareUsageDescription: "Nemory reads your steps, heart rate, active energy and sleep from Apple Health to show them in your Health hub. It never writes to Apple Health."
         NSSupportsLiveActivities: true
         LSSupportsOpeningDocumentsInPlace: false
         CFBundleURLTypes:
@@ -90,6 +89,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.nemory.ios.sample.uitests
     dependencies:
       - target: iosApp
+  # Logic tests hosted in the app (pure helpers such as VaultCurrency); fast, no UI.
+  iosAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: iosAppTests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.nemory.ios.sample.tests
+    dependencies:
+      - target: iosApp
 schemes:
   iosApp:
     build:
@@ -97,4 +108,5 @@ schemes:
         iosApp: all
     test:
       targets:
+        - iosAppTests
         - iosAppUITests

@@ -69,7 +69,7 @@ object DefaultTripProvider {
                     gate = "B22",
                     terminal = "3",
                     boardingGroup = "A",
-                    passengerName = "EL SAYED / HATEM",
+                    passengerName = "MORGAN / ALEX",
                     isSample = true
                 ),
                 TripDocItem(
@@ -86,7 +86,7 @@ object DefaultTripProvider {
                     gate = "A4",
                     terminal = "4",
                     boardingGroup = "B",
-                    passengerName = "EL SAYED / HATEM",
+                    passengerName = "MORGAN / ALEX",
                     isSample = true
                 )
             ),
@@ -104,7 +104,7 @@ object DefaultTripProvider {
             identityItems = listOf(
                 TripDocItem(
                     id = "passport-1",
-                    title = "Passport • Hatem El Sayed",
+                    title = "Passport • Alex Morgan",
                     subtitle = "Valid until 2030 • Biometric Chip Verified",
                     category = "Passport",
                     refCode = "A9182374"

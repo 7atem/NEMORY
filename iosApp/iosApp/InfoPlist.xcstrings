@@ -62,17 +62,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "يزامن نيموري مؤشراتك الصحية وقياساتك الطبية في خزنتك الآمنة."
-          }
-        }
-      }
-    },
-    "NSHealthUpdateUsageDescription": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمكن لنيموري تسجيل البيانات الصحية وجداول الأدوية بإذنك."
+            "value": "يقرأ نيموري خطواتك ونبض قلبك والطاقة النشطة والنوم من تطبيق صحة Apple لعرضها في مركز الصحة. لا يكتب أي بيانات في تطبيق صحة Apple."
           }
         }
       }
