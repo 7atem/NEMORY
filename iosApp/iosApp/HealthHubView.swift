@@ -184,6 +184,8 @@ struct MedicalSubscriptionItem: Identifiable, Sendable {
     let monthlyCost: String
     let autoRefillActive: Bool
     var didTakeDoseToday: Bool
+    /// False when the saved item has no refill or expiry date: no countdown or reminder is invented.
+    var hasRefillDate: Bool = true
 }
 
 // MARK: - Health Hub View
@@ -458,8 +460,9 @@ struct HealthHubView: View {
                 refillDate = Date(timeIntervalSince1970: Double(snap.expiryDateMillis) / 1000.0)
                 daysLeft = max(0, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: refillDate)).day ?? 0)
             } else {
-                refillDate = now.addingTimeInterval(30 * 86400)
-                daysLeft = 30
+                // No date on the document: show "No refill date" rather than a made-up countdown.
+                refillDate = now
+                daysLeft = 0
             }
 
             let totalCycle = max(daysLeft, 30)
@@ -483,11 +486,14 @@ struct HealthHubView: View {
                 rxNumber: rxNum,
                 monthlyCost: cost,
                 autoRefillActive: false,
-                didTakeDoseToday: UserDefaults.standard.bool(forKey: doseKey)
+                didTakeDoseToday: UserDefaults.standard.bool(forKey: doseKey),
+                hasRefillDate: snap.expiryDateMillis > 0
             ))
         }
 
-        prescriptions = loadedItems.sorted { $0.daysRemaining < $1.daysRemaining }
+        prescriptions = loadedItems.sorted {
+            ($0.hasRefillDate ? $0.daysRemaining : Int.max) < ($1.hasRefillDate ? $1.daysRemaining : Int.max)
+        }
     }
 
     private func saveMedicationToVault(_ med: MedicalSubscriptionItem) async {
@@ -519,7 +525,7 @@ struct HealthHubView: View {
             "Dosage": med.dosageInstructions,
             "Rx Number": med.rxNumber,
             "Monthly Cost": med.monthlyCost
-        ]
+        ].filter { !$0.value.trimmingCharacters(in: .whitespaces).isEmpty }
         let metaData = try? JSONSerialization.data(withJSONObject: metaDict)
         let metaJson = metaData.flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         let expiryMillis = Int64(med.nextRefillDate.timeIntervalSince1970 * 1000)
@@ -932,6 +938,14 @@ struct HealthHubView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .top, spacing: 12) {
                         // Countdown Circular Ring
+                        if !item.hasRefillDate {
+                            Image(systemName: "pills.fill")
+                                .font(.title3)
+                                .foregroundStyle(Color.purple)
+                                .frame(width: 48, height: 48)
+                                .background(Color.purple.opacity(0.1), in: Circle())
+                                .accessibilityHidden(true)
+                        } else {
                         ZStack {
                             Circle()
                                 .stroke(Color.primary.opacity(0.08), lineWidth: 4)
@@ -954,6 +968,7 @@ struct HealthHubView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+                        }
 
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
@@ -961,7 +976,7 @@ struct HealthHubView: View {
                                     .font(.subheadline.weight(.bold))
                                     .lineLimit(1)
 
-                                if item.daysRemaining <= 7 {
+                                if item.hasRefillDate && item.daysRemaining <= 7 {
                                     Text("REFILL SOON")
                                         .scaledFont(size: 8, weight: .bold)
                                         .padding(.horizontal, 5)
@@ -978,6 +993,12 @@ struct HealthHubView: View {
                             Text(item.dosageInstructions)
                                 .font(.caption2.weight(.medium))
                                 .foregroundStyle(Color.purple)
+
+                            if !item.hasRefillDate {
+                                Text("No refill date saved")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
 
                         Spacer()
@@ -1000,6 +1021,8 @@ struct HealthHubView: View {
                         .buttonStyle(.plain)
                     }
 
+                    // Reminders need a real refill date; none is invented.
+                    if item.hasRefillDate {
                     Divider()
 
                     // Action Hub: Apple Reminders & Calendar
@@ -1065,14 +1088,15 @@ struct HealthHubView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                    }
                 }
                 .padding(14)
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
                 .overlay(
                     RoundedRectangle(cornerRadius: 16)
                         .stroke(
-                            item.daysRemaining <= 7 ? Color.red.opacity(0.3) : Color.primary.opacity(0.06),
-                            lineWidth: item.daysRemaining <= 7 ? 1.0 : 0.5
+                            item.hasRefillDate && item.daysRemaining <= 7 ? Color.red.opacity(0.3) : Color.primary.opacity(0.06),
+                            lineWidth: item.hasRefillDate && item.daysRemaining <= 7 ? 1.0 : 0.5
                         )
                 )
             }
@@ -1188,7 +1212,7 @@ struct AddMedicationSheet: View {
     @State private var dosage: String = ""
     @State private var daysRemainingText: String = "30"
     @State private var rxNumber: String = ""
-    @State private var monthlyCost: String = "$10.00"
+    @State private var monthlyCost: String = ""
 
     var body: some View {
         NavigationStack {

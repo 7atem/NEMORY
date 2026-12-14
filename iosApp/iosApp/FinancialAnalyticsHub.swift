@@ -61,6 +61,10 @@ final class SpendingAnalyticsEngine: ObservableObject {
     @Published var taxItems: [TaxDeductibleItem] = []
     @Published var detectedSubscriptions: [DetectedSubscriptionItem] = []
     @Published var totalTaxDeductible: String = "$0.00"
+    /// This month's priced items in another currency, left out of the totals.
+    @Published var otherCurrencyCount: Int = 0
+    /// True when some saved item has an amount, even if none is dated this month.
+    @Published var hasAnyAmounts: Bool = false
 
     private let bridge = IosVaultBridge.shared
 
@@ -86,6 +90,8 @@ final class SpendingAnalyticsEngine: ObservableObject {
         taxItems = []
         detectedSubscriptions = []
         totalTaxDeductible = "$0.00"
+        otherCurrencyCount = 0
+        hasAnyAmounts = false
     }
 
     func loadFromVault() async {
@@ -120,21 +126,18 @@ final class SpendingAnalyticsEngine: ObservableObject {
 
         let cal = Calendar.current
         let now = Date()
-        let currentMonth = cal.component(.month, from: now)
-        let currentYear = cal.component(.year, from: now)
         let prevMonthDate = cal.date(byAdding: .month, value: -1, to: now) ?? now
-        let prevMonth = cal.component(.month, from: prevMonthDate)
-        let prevYear = cal.component(.year, from: prevMonthDate)
 
-        var currentSum: Double = 0
-        var prevSum: Double = 0
-        var allTimeSum: Double = 0
-        var currencyCounts: [String: Int] = [:]
-        var bucketTotals: [String: Double] = [:]
+        struct Priced {
+            let value: Double
+            let code: String?
+            let date: Date
+            let bucket: String
+        }
+        var priced: [Priced] = []
         var computedWarranties: [WarrantyCardItem] = []
         var computedTaxItems: [TaxDeductibleItem] = []
         var computedSubs: [DetectedSubscriptionItem] = []
-        var totalTax: Double = 0
 
         let expiryFormatter = DateFormatter()
         expiryFormatter.dateStyle = .medium
@@ -148,23 +151,15 @@ final class SpendingAnalyticsEngine: ObservableObject {
             let rawAmount = meta["Total Amount"] ?? meta["Amount"] ?? meta["Total"] ?? meta["Price"] ?? meta["Balance"]
             let parsedAmount = Self.extractAmountAndCurrency(from: rawAmount ?? snap.summary ?? snap.rawOcrText ?? "")
 
-            let itemDate = Date(timeIntervalSince1970: Double(snap.createdAtMillis) / 1000.0)
-            let itemMonth = cal.component(.month, from: itemDate)
-            let itemYear = cal.component(.year, from: itemDate)
+            // When the money was spent: the document's own date, else when it was saved.
+            let itemDate = Self.documentDate(meta) ?? Date(timeIntervalSince1970: Double(snap.createdAtMillis) / 1000.0)
 
             if let parsed = parsedAmount {
-                currencyCounts[parsed.symbol, default: 0] += 1
-                allTimeSum += parsed.value
-                if itemMonth == currentMonth && itemYear == currentYear {
-                    currentSum += parsed.value
-                } else if itemMonth == prevMonth && itemYear == prevYear {
-                    prevSum += parsed.value
-                }
-
+                let code = meta["Currency"].flatMap(VaultCurrency.detect) ?? parsed.code
                 let bucket = Self.classifySpendBucket(title: snap.title, merchant: merchant, docType: docType, ocr: snap.rawOcrText ?? "")
-                bucketTotals[bucket, default: 0] += parsed.value
+                priced.append(Priced(value: parsed.value, code: code, date: itemDate, bucket: bucket))
 
-                let formattedAmt = Self.formatCurrency(parsed.value, symbol: parsed.symbol)
+                let formattedAmt = VaultCurrency.format(parsed.value, code: code)
                 computedTaxItems.append(TaxDeductibleItem(
                     id: snap.id,
                     title: snap.title,
@@ -173,7 +168,6 @@ final class SpendingAnalyticsEngine: ObservableObject {
                     amount: formattedAmt,
                     category: bucket
                 ))
-                totalTax += parsed.value
 
                 let subBlob = "\(snap.title) \(merchant) \(docType)".lowercased()
                 let subKeywords = ["subscription", "membership", "monthly", "renewal", "netflix", "spotify", "adobe", "icloud", "gym", "vodafone", "etisalat", "orange", "telecom", "internet", "plan", "اشتراك", "تجديد", "باقة"]
@@ -209,22 +203,35 @@ final class SpendingAnalyticsEngine: ObservableObject {
             }
         }
 
-        let dominantSymbol = currencyCounts.max(by: { $0.value < $1.value })?.key ?? "$"
-        let displayTotal = currentSum > 0 ? currentSum : allTimeSum
-        self.totalReceiptCount = snapshots.count
-        self.currentMonthTotal = Self.formatCurrency(displayTotal, symbol: dominantSymbol)
-        self.previousMonthTotal = Self.formatCurrency(prevSum, symbol: dominantSymbol)
+        // Totals cover this calendar month only, in its most common currency. Amounts in
+        // another currency are counted and disclosed, never converted or relabelled.
+        let current = priced.filter { cal.isDate($0.date, equalTo: now, toGranularity: .month) }
+        let currency = VaultCurrency.dominant(current.map(\.code)) ?? VaultCurrency.dominant(priced.map(\.code))
+        func sameCurrency(_ p: Priced) -> Bool { currency == nil || p.code == nil || p.code == currency }
+        let counted = current.filter(sameCurrency)
+        let currentSum = counted.reduce(0) { $0 + $1.value }
+        let prevSum = priced
+            .filter { cal.isDate($0.date, equalTo: prevMonthDate, toGranularity: .month) && sameCurrency($0) }
+            .reduce(0) { $0 + $1.value }
+
+        self.hasAnyAmounts = !priced.isEmpty
+        self.otherCurrencyCount = current.count - counted.count
+        self.totalReceiptCount = counted.count
+        self.currentMonthTotal = VaultCurrency.format(currentSum, code: currency)
+        self.previousMonthTotal = VaultCurrency.format(prevSum, code: currency)
 
         if prevSum > 0 {
-            let pct = ((displayTotal - prevSum) / prevSum) * 100.0
+            let pct = ((currentSum - prevSum) / prevSum) * 100.0
             self.isChangeNegative = pct < 0
             self.monthlyChangePercentage = String(format: "%@%.1f%%", pct >= 0 ? "+" : "", pct)
         } else {
             self.isChangeNegative = false
-            self.monthlyChangePercentage = String(localized: "\(snapshots.count) saved")
+            self.monthlyChangePercentage = String(localized: "\(counted.count) saved")
         }
 
-        let totalForBars = max(bucketTotals.values.reduce(0, +), 1.0)
+        var bucketTotals: [String: Double] = [:]
+        for p in counted { bucketTotals[p.bucket, default: 0] += p.value }
+        let totalForBars = max(currentSum, 1.0)
         self.categories = bucketTotals
             .sorted { $0.value > $1.value }
             .map { (name, value) in
@@ -232,7 +239,7 @@ final class SpendingAnalyticsEngine: ObservableObject {
                 return ExpenseCategoryItem(
                     id: "cat-\(name)",
                     name: name,
-                    totalFormatted: Self.formatCurrency(value, symbol: dominantSymbol),
+                    totalFormatted: VaultCurrency.format(value, code: currency),
                     amount: value,
                     percentage: min(1.0, value / totalForBars),
                     icon: style.icon,
@@ -243,7 +250,9 @@ final class SpendingAnalyticsEngine: ObservableObject {
         self.warranties = computedWarranties.sorted { $0.daysRemaining < $1.daysRemaining }
         self.taxItems = computedTaxItems
         self.detectedSubscriptions = computedSubs
-        self.totalTaxDeductible = Self.formatCurrency(totalTax, symbol: dominantSymbol)
+        // No combined "deductible" total for real data: Nemory cannot know tax status and
+        // the records may be in several currencies. The export section shows a record count.
+        self.totalTaxDeductible = ""
         self.hasRealData = true
     }
 
@@ -260,6 +269,8 @@ final class SpendingAnalyticsEngine: ObservableObject {
         self.monthlyChangePercentage = "+19.8%"
         self.isChangeNegative = false
         self.totalTaxDeductible = "$1,085.45"
+        self.otherCurrencyCount = 0
+        self.hasAnyAmounts = true
         self.categories = [
             ExpenseCategoryItem(id: "cat-travel", name: "Travel & Flights", totalFormatted: "$520.00", amount: 520.00, percentage: 0.36, icon: "airplane", color: .blue),
             ExpenseCategoryItem(id: "cat-groceries", name: "Groceries & Markets", totalFormatted: "$412.30", amount: 412.30, percentage: 0.29, icon: "cart.fill", color: .green),
@@ -316,22 +327,9 @@ final class SpendingAnalyticsEngine: ObservableObject {
         return out
     }
 
-    private nonisolated static func extractAmountAndCurrency(from raw: String) -> (value: Double, symbol: String)? {
+    private nonisolated static func extractAmountAndCurrency(from raw: String) -> (value: Double, code: String?)? {
         let normalized = normalizeDigits(raw)
-        let symbol: String
-        if normalized.contains("EGP") || normalized.contains("ج.م") || normalized.contains("جنيه") {
-            symbol = "EGP "
-        } else if normalized.contains("AED") || normalized.contains("د.إ") {
-            symbol = "AED "
-        } else if normalized.contains("SAR") || normalized.contains("ر.س") {
-            symbol = "SAR "
-        } else if normalized.contains("€") || normalized.contains("EUR") {
-            symbol = "€"
-        } else if normalized.contains("£") || normalized.contains("GBP") {
-            symbol = "£"
-        } else {
-            symbol = "$"
-        }
+        let code = VaultCurrency.detect(normalized)
 
         let pattern = #"(?:[\$€£]|EGP|AED|SAR|USD|EUR|GBP)?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)"#
         guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
@@ -340,20 +338,24 @@ final class SpendingAnalyticsEngine: ObservableObject {
             if let r = Range(match.range(at: 1), in: normalized) {
                 let cleaned = normalized[r].replacingOccurrences(of: ",", with: "")
                 if let val = Double(cleaned), val > 0, val < 10_000_000 {
-                    return (val, symbol)
+                    return (val, code)
                 }
             }
         }
         return nil
     }
 
-    private nonisolated static func formatCurrency(_ value: Double, symbol: String) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = 2
-        formatter.maximumFractionDigits = 2
-        let numStr = formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
-        return "\(symbol)\(numStr)"
+    /// The document's own date from its metadata, when it parses.
+    private nonisolated static func documentDate(_ meta: [String: String]) -> Date? {
+        let raw = meta["Purchase Date"] ?? meta["Date"] ?? meta["Invoice Date"] ?? meta["Due Date"]
+        guard let raw = raw?.trimmingCharacters(in: .whitespaces), !raw.isEmpty else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        for pattern in ["yyyy-MM-dd", "dd/MM/yyyy", "d MMM yyyy", "MMM d, yyyy"] {
+            formatter.dateFormat = pattern
+            if let date = formatter.date(from: normalizeDigits(raw)) { return date }
+        }
+        return nil
     }
 
     private nonisolated static func classifySpendBucket(title: String, merchant: String, docType: String, ocr: String) -> String {
@@ -409,7 +411,11 @@ struct FinancialAnalyticsHubView: View {
         Picker("View", selection: $selectedTab) {
             Text("Breakdown").tag(0)
             Text("Warranties").tag(1)
-            Text("Tax CSV").tag(2)
+            if isDemoMode {
+                Text("Tax CSV").tag(2)
+            } else {
+                Text("Export").tag(2)
+            }
             Text("Markets").tag(3)
             Text("Records").tag(4)
         }
@@ -434,7 +440,14 @@ struct FinancialAnalyticsHubView: View {
 
                     switch selectedTab {
                     case 0:
-                        if engine.categories.isEmpty {
+                        if engine.categories.isEmpty && engine.hasAnyAmounts {
+                            ContentUnavailableView(
+                                "No spending saved this month",
+                                systemImage: "calendar",
+                                description: Text("Receipts and bills dated this month will be broken down here.")
+                            )
+                            .padding(.vertical, 24)
+                        } else if engine.categories.isEmpty {
                             ContentUnavailableView(
                                 "No amounts detected yet",
                                 systemImage: "chart.pie",
@@ -573,6 +586,11 @@ struct FinancialAnalyticsHubView: View {
                 Text("Total across \(engine.totalReceiptCount) recognized vault receipts")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.85))
+                if engine.otherCurrencyCount > 0 {
+                    Text("\(engine.otherCurrencyCount) items in another currency not included")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.85))
+                }
             }
 
             Divider()
@@ -739,26 +757,41 @@ struct FinancialAnalyticsHubView: View {
     private var taxExportSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Label("Tax-Deductible Receipts", systemImage: "doc.text.badge.plus")
-                    .font(.headline)
-                Text("Export formatted CSV of qualified receipts and expenses for tax season.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                if isDemoMode {
+                    Label("Tax-Deductible Receipts", systemImage: "doc.text.badge.plus")
+                        .font(.headline)
+                    Text("Export formatted CSV of qualified receipts and expenses for tax season.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    // Real data: no "deductible" claim and no cross-currency total.
+                    Label("Export your records", systemImage: "doc.text.badge.plus")
+                        .font(.headline)
+                    Text("A CSV of your saved receipts and bills, with each amount in its own currency.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("TOTAL DEDUCTIBLE QUALIFIED")
-                        .scaledFont(size: 9, weight: .bold)
-                        .foregroundStyle(.secondary)
-                    Text(engine.totalTaxDeductible)
-                        .font(.title2.weight(.heavy))
-                        .foregroundStyle(.green)
+                    if isDemoMode {
+                        Text("TOTAL DEDUCTIBLE QUALIFIED")
+                            .scaledFont(size: 9, weight: .bold)
+                            .foregroundStyle(.secondary)
+                        Text(engine.totalTaxDeductible)
+                            .font(.title2.weight(.heavy))
+                            .foregroundStyle(.green)
+                    } else {
+                        Text("\(engine.taxItems.count) records ready to export")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.green)
+                    }
                 }
 
                 Spacer()
 
-                ShareLink(item: engine.generateTaxCsvReport(), preview: SharePreview("Nemory-Tax-Deductions.csv")) {
+                ShareLink(item: engine.generateTaxCsvReport(), preview: SharePreview(isDemoMode ? "Nemory-Tax-Deductions.csv" : "Nemory-Records.csv")) {
                     HStack(spacing: 6) {
                         Image(systemName: "square.and.arrow.up")
                         Text("Export CSV")
