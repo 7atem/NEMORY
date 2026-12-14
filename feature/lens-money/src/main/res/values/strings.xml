@@ -55,7 +55,7 @@
     <string name="money_item_category">Category: %1$s</string>
     <string name="money_item_tax">Tax: %1$s</string>
     <string name="money_burn_rate_title">Active subscriptions burn rate</string>
-    <string name="money_burn_rate_value">%1$.2f / month</string>
+    <string name="money_burn_rate_value">%1$s / month</string>
     <string name="money_burn_rate_counts">Tracked subscriptions: %1$d · Total receipts: %2$d</string>
     <plurals name="money_trial_expiring_message">
         <item quantity="one">Cancel %1$s within %2$d day to avoid charges</item>
@@ -71,5 +71,12 @@
     <plurals name="money_spend_other_currency">
         <item quantity="one">%1$d item in another currency is not included.</item>
         <item quantity="other">%1$d items in other currencies are not included.</item>
+    </plurals>
+    <string name="money_empty_body">Save receipts, bills and warranties. This month\'s spending by category and warranty reminders will appear here.</string>
+    <string name="money_empty_action">Add a receipt</string>
+    <string name="money_export_title">Export your records</string>
+    <plurals name="money_export_count">
+        <item quantity="one">%d record ready to export as CSV</item>
+        <item quantity="other">%d records ready to export as CSV</item>
     </plurals>
 </resources>

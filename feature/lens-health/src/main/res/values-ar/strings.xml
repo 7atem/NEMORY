@@ -61,4 +61,6 @@
         <item quantity="many">تذكير إعادة الصرف خلال %1$d يومًا</item>
         <item quantity="other">تذكير إعادة الصرف خلال %1$d يوم</item>
     </plurals>
+    <string name="health_empty_body">احفظ وصفة طبية أو نتيجة فحص. ستظهر هنا أدويتك وتذكيرات إعادة الصرف.</string>
+    <string name="health_empty_action">إضافة وصفة طبية</string>
 </resources>

@@ -85,4 +85,6 @@
         <item quantity="many">%1$d فندقًا</item>
         <item quantity="other">%1$d فندق</item>
     </plurals>
+    <string name="travel_empty_body">احفظ تذكرة طيران أو حجز فندق أو جواز سفر. ستظهر هنا رحلتك القادمة ومسارها وفحص صلاحية جواز السفر.</string>
+    <string name="travel_empty_action">إضافة مستند سفر</string>
 </resources>
