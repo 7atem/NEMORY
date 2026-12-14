@@ -27,6 +27,10 @@ android {
             )
         }
     }
+    androidResources {
+        // ONNX models are loaded as bytes; keep them uncompressed in the APK.
+        noCompress += "onnx"
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -47,6 +51,9 @@ dependencies {
 
     // TFLite runtime for the document classifier model
     implementation(libs.tensorflow.lite)
+
+    // ONNX Runtime for the on-device Arabic OCR pass (PaddleOCR PP-OCRv5 models in assets/ocr)
+    implementation(libs.onnxruntime.android)
 
     // Hilt
     implementation(libs.hilt.android)

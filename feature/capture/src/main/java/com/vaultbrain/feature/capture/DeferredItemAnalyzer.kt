@@ -33,6 +33,7 @@ class DeferredItemAnalyzer @Inject constructor(
     @ApplicationContext private val context: Context,
     private val mediaVaultStorage: MediaVaultStorage,
     private val latinRecognizer: TextRecognizer,
+    private val arabicRecognizer: com.vaultbrain.core.ai.vision.ArabicTextRecognizer,
     private val visionAnalyzer: VisionAnalyzer,
     private val heuristicExtractor: HeuristicExtractor,
     private val urlArticleExtractor: UrlArticleExtractor,
@@ -208,9 +209,11 @@ class DeferredItemAnalyzer @Inject constructor(
         item
     }
 
-    private suspend fun recognize(bitmap: Bitmap): String = runCatching {
-        latinRecognizer.recognizeBestDocument(bitmap).trim()
-    }.getOrDefault("")
+    private suspend fun recognize(bitmap: Bitmap): String {
+        val latin = runCatching { latinRecognizer.recognizeBestDocument(bitmap).trim() }.getOrDefault("")
+        val arabic = runCatching { arabicRecognizer.recognizeArabicLines(bitmap) }.getOrDefault(emptyList())
+        return com.vaultbrain.core.ai.vision.ArabicOcrPostProcess.merge(latin, arabic).trim()
+    }
 
     private fun decodeBitmap(uri: Uri): Bitmap? = runCatching {
         val source = ImageDecoder.createSource(context.contentResolver, uri)

@@ -95,6 +95,12 @@ android {
             excludes += "META-INF/INDEX.LIST"
             excludes += "META-INF/DEPENDENCIES"
         }
+        jniLibs {
+            // The Arabic OCR runtime ships only for the 64-bit ABIs the on-device model supports;
+            // on 32-bit devices the Arabic pass reports itself unavailable and capture continues.
+            excludes += "lib/armeabi-v7a/libonnxruntime*.so"
+            excludes += "lib/x86/libonnxruntime*.so"
+        }
     }
     lint {
         // Dependency upgrades are managed deliberately and should not obscure

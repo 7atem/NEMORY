@@ -1,2 +1,6 @@
 # Preserve PDF byte offsets and xref records exactly, including test fixtures.
 *.pdf binary
+
+# OCR model assets are binary/exact; never convert line endings.
+core/ai/vision/src/main/assets/ocr/*.onnx binary
+core/ai/vision/src/main/assets/ocr/*.txt -text
