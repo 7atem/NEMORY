@@ -43,7 +43,13 @@ class QwenLlmClient @Inject constructor(
     override fun isAvailable(): Boolean =
         LlamaBridge.isAvailable() && modelManager.status.value == OnDeviceModelStatus.READY
 
-    override fun supportsImageInput(): Boolean = true
+    /**
+     * CPU image understanding is disabled for production: on the SM-T975 one 768x1024 receipt
+     * took about 50 minutes and pinned the CPU, so capture would time out and lose its text
+     * enrichment too. Images go to Gemini Nano (NPU) when it is available; Qwen reads OCR text.
+     * Only the experimental Arabic transcription build (`nemory.arabicVlExperiment`) enables it.
+     */
+    override fun supportsImageInput(): Boolean = BuildConfig.ARABIC_VL_EXPERIMENT
 
     override suspend fun warmup(): Boolean {
         if (!isAvailable()) return false
@@ -117,6 +123,8 @@ class QwenLlmClient @Inject constructor(
             try {
                 if (!warmup()) return@withContext null
                 nativeMutex.withLock {
+                    // The model may have been freed under memory pressure since warmup().
+                    if (nativeHandle == 0L) ensureLoaded()
                     val handle = nativeHandle
                     if (handle == 0L) return@withLock null
 
@@ -221,6 +229,21 @@ class QwenLlmClient @Inject constructor(
                 LlamaBridge.nativeFree(handle)
                 Log.i(TAG, "Native Qwen3-VL resources released")
             }
+        }
+    }
+
+    /**
+     * Frees the native model when the system is short of memory and no generation is running.
+     * The next request reloads it (memory-mapped, so reloading is cheap compared with OOM kills).
+     * Returns false without waiting when a generation holds the model.
+     */
+    fun releaseIfIdle(): Boolean {
+        if (!nativeMutex.tryLock()) return false
+        return try {
+            release()
+            true
+        } finally {
+            nativeMutex.unlock()
         }
     }
 

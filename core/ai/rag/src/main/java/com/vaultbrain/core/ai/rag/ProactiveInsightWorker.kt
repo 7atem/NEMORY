@@ -3,6 +3,7 @@ package com.vaultbrain.core.ai.rag
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.*
+import com.vaultbrain.core.ai.llm.DeviceLoadGuard
 import com.vaultbrain.core.common.security.DecoySessionState
 import com.vaultbrain.shared.database.dao.VaultReminderDao
 import com.vaultbrain.core.database.repository.VaultRepository
@@ -26,10 +27,12 @@ class ProactiveInsightWorker @AssistedInject constructor(
     private val vault: VaultRepository,
     private val external: ExternalContextRepository,
     private val reminders: VaultReminderDao,
-    private val intelligence: DailyIntelligence
+    private val intelligence: DailyIntelligence,
+    private val loadGuard: DeviceLoadGuard
 ) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         if (DecoySessionState.isDecoy.value) return Result.success()
+        if (loadGuard.shouldPauseBackgroundInference()) return Result.retry()
         val current = currentCoroutineContext()[Job]
         ProactiveReasoning.job = current
         return try {

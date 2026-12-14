@@ -98,6 +98,15 @@ answer limitations, and the Gmail/tasks authorization and sync work still needed
   transcription path for Arabic documents (ML Kit OCR is Latin-only), gated by
   `nemory.arabicVlExperiment` (default false); extracted values must appear verbatim
   in the VL transcription.
+  `QwenLlmClient.supportsImageInput()` is false unless `nemory.arabicVlExperiment` is set, so
+  production captures send images only to Gemini Nano; Qwen reads the OCR text. The selector
+  keeps the downloaded model primary for text but falls back to the other ready engine when the
+  primary returns nothing (Nano BUSY is retried once after AICore's suggested delay; quota,
+  background-use and too-large errors are not). `DeviceLoadGuard` pauses background model work at
+  moderate heat or in Battery Saver and user-started bulk enrichment at severe heat; the daily
+  insights worker also requires charging. `VaultBrainApplication.onTrimMemory` frees the native
+  model through `QwenLlmClient.releaseIfIdle()` (never during a generation; it reloads on next use).
+  See `docs/on-device-model-practices.md`.
   Hybrid interfaces exist, but the build binds `DisabledCloudAiRuntime`.
 - `core/notifications` — `UnifiedAlertManager`, `PersistentCaptureNotificationManager`,
   `GemmaDownloadPromptManager` (one-tap model download prompt for supported
