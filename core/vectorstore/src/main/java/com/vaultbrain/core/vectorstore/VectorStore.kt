@@ -187,6 +187,22 @@ class VectorStore @Inject constructor(
     }
 
     /**
+     * Removes every item and collection vector. Used when the embedding model changes, because
+     * vectors from different models are not comparable. Refuses (returns false) in decoy mode.
+     */
+    fun clearAll(): Boolean {
+        if (DecoySessionState.isDecoy.value) return false
+        return runCatching {
+            val store = boxStore ?: return false
+            store.runInTx {
+                embeddingBox?.removeAll()
+                collectionEmbeddingBox?.removeAll()
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    /**
      * Closes the store. Call only when the app is being destroyed.
      */
     fun close() {

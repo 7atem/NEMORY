@@ -1,2 +1,7 @@
 # Preserve PDF byte offsets and xref records exactly, including test fixtures.
 *.pdf binary
+
+# Embedding table vocabulary must keep exact bytes (one token per line).
+core/ai/embeddings/src/main/assets/embeddings/*.txt -text
+core/ai/embeddings/src/main/assets/embeddings/*.bin binary
+core/ai/embeddings/src/test/resources/*.tsv -text
