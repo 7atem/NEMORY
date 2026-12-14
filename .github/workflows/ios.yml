@@ -24,7 +24,7 @@ jobs:
   ios-test:
     name: iOS KMP & UI tests
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
