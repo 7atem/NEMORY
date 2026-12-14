@@ -853,15 +853,6 @@ struct ScanEmailDeliveriesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var emailText: String = ""
 
-    private let sampleAmazonEmail = """
-    Amazon.com Order Confirmation
-    Order #114-9842103-8472910
-    Arriving: Friday, Oct 24
-    Your package is on its way with Amazon Logistics (TBA309482019482).
-    Item: Anker MagGo Wireless Power Bank 10,000mAh
-    Total: $49.99
-    """
-
     var body: some View {
         NavigationStack {
             Form {

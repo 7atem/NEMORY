@@ -25,7 +25,7 @@ data class MedicationSubscription(
 data class EmergencyMedicalProfile(
     val bloodType: String = "O+",
     val allergies: String = "Penicillin, Peanuts",
-    val emergencyContact: String = "Sarah El Sayed (+1 555-0192)",
+    val emergencyContact: String = "Sarah Morgan (+1 555-0192)",
     val insuranceProvider: String = "BlueCross BlueShield",
     val memberId: String = "BCBS-918204910"
 )
