@@ -9093,6 +9093,16 @@
           }
         }
       }
+    },
+    "No refill date saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد تاريخ إعادة صرف محفوظ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
