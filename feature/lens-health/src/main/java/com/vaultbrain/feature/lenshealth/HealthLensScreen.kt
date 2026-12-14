@@ -23,7 +23,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.vaultbrain.core.common.ui.SharedItemCard
 import com.vaultbrain.shared.model.VaultItem
@@ -75,6 +78,7 @@ fun HealthLensScreen(
     var medications by remember { mutableStateOf(HealthHubDataProvider.getMedications()) }
     val medicalProfile = remember { HealthHubDataProvider.getMedicalProfile() }
     // The user's own medications, from their saved prescriptions.
+    val showFirstRun = items.isEmpty() && !isDemoMode
     val realMedications = remember(items, now, isDemoMode) {
         if (isDemoMode) emptyList() else VaultMedications.from(items, now)
     }
@@ -106,6 +110,19 @@ fun HealthLensScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        // A real user with nothing saved yet sees one clear first step instead of zero counts.
+        if (showFirstRun) {
+            item(key = "first_run") {
+                com.vaultbrain.core.common.ui.LensEmptyCard(
+                    icon = Icons.Default.Medication,
+                    title = stringResource(R.string.health_empty_message),
+                    body = stringResource(R.string.health_empty_body),
+                    actionLabel = stringResource(R.string.health_empty_action),
+                    onAction = onQuickAdd
+                )
+            }
         }
 
         // On-Device Vitals Snapshot Cards (Demo Mode only)
@@ -156,7 +173,7 @@ fun HealthLensScreen(
             }
         }
 
-        item {
+        if (!showFirstRun) item {
             HealthStatCard(
                 totalCount = items.size,
                 alertCount = alertCount,
@@ -192,7 +209,7 @@ fun HealthLensScreen(
             }
         }
 
-        item {
+        if (!showFirstRun) item {
             Text(
                 text = stringResource(R.string.health_items_title),
                 style = MaterialTheme.typography.titleMedium
@@ -200,7 +217,7 @@ fun HealthLensScreen(
         }
 
         if (items.isEmpty()) {
-            item {
+            if (!showFirstRun) item {
                 Text(
                     text = stringResource(R.string.health_empty_message),
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -284,7 +301,10 @@ private fun VaultMedicationsCard(
                                     text = it,
                                     // User-entered values (e.g. "500 mg") keep their own direction in the Arabic UI.
                                     style = MaterialTheme.typography.bodySmall.withContentDirection(),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    // Align with the screen's reading side, not the value's own direction.
+                                    textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         med.refillInDays?.let { days ->

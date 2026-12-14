@@ -77,4 +77,6 @@
         <item quantity="one">%1$d hotel</item>
         <item quantity="other">%1$d hotels</item>
     </plurals>
+    <string name="travel_empty_body">Save a flight ticket, hotel booking or passport. Your next trip, its route and a passport validity check will appear here.</string>
+    <string name="travel_empty_action">Add a travel document</string>
 </resources>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -204,3 +205,54 @@ fun SectionHeading(
  */
 fun androidx.compose.ui.text.TextStyle.withContentDirection(): androidx.compose.ui.text.TextStyle =
     copy(textDirection = androidx.compose.ui.text.style.TextDirection.Content)
+
+/**
+ * First-run card for a lens with nothing saved yet: says what the screen will show once
+ * the user adds something, with one button to add it. Shown in place of zero-value tiles.
+ */
+@Composable
+fun LensEmptyCard(
+    icon: ImageVector,
+    title: String,
+    body: String,
+    actionLabel: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier.padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(VaultSpacing.sm)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(40.dp)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.semantics { heading() }
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            androidx.compose.material3.Button(
+                onClick = onAction,
+                modifier = Modifier.padding(top = VaultSpacing.xs).heightIn(min = VaultSpacing.minTouchTarget)
+            ) {
+                Text(actionLabel)
+            }
+        }
+    }
+}

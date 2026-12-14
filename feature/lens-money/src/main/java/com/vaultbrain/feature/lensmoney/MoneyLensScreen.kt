@@ -56,6 +56,8 @@ fun MoneyLensScreen(
     }
 
     val monthlyBurnRate = subscriptions.sumOf { it.parsedMetadata.parseAmount() ?: 0.0 }
+    // Show a currency only when every subscription agrees on one; never guess.
+    val burnRateCurrency = subscriptions.mapNotNull { VaultMoneyInsights.currencyOf(it) }.distinct().singleOrNull()
 
     val now = System.currentTimeMillis()
     val upcomingTrials = items.filter {
@@ -68,6 +70,7 @@ fun MoneyLensScreen(
     val isDemoMode = remember(context) { com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context) }
     val categories = remember { SpendingAnalyticsProvider.getCategories() }
     val warranties = remember { SpendingAnalyticsProvider.getWarranties() }
+    val showFirstRun = items.isEmpty() && !isDemoMode
     // The user's own spending and warranties, computed on-device from their saved items.
     val realSpend = remember(items, isDemoMode) {
         if (isDemoMode) null else VaultMoneyInsights.monthlySpend(items, System.currentTimeMillis())
@@ -108,6 +111,19 @@ fun MoneyLensScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        // A real user with nothing saved yet sees one clear first step instead of zero totals.
+        if (showFirstRun) {
+            item(key = "first_run") {
+                com.vaultbrain.core.common.ui.LensEmptyCard(
+                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    title = stringResource(R.string.money_empty_message),
+                    body = stringResource(R.string.money_empty_body),
+                    actionLabel = stringResource(R.string.money_empty_action),
+                    onAction = onQuickAdd
+                )
+            }
         }
 
         if (upcomingTrials.isNotEmpty()) {
@@ -166,18 +182,23 @@ fun MoneyLensScreen(
             }
         }
 
-        // Tax Deductible Expenses & CSV Export Hero
-        if (items.isNotEmpty() || isDemoMode) {
+        // CSV export. The sample "tax eligible" total is Demo Mode only: summing every saved
+        // amount would mix currencies and claim tax status Nemory cannot know.
+        if (isDemoMode) {
             item {
-                val computedTotal = remember(items, isDemoMode) {
-                    if (items.isEmpty() && isDemoMode) {
-                        "$1,085.45"
-                    } else {
-                        val sum = items.sumOf { it.parsedMetadata.parseAmount() ?: it.targetPrice ?: 0.0 }
-                        String.format(java.util.Locale.US, "%.2f", sum)
-                    }
-                }
-                TaxDeductibleCard(totalLabel = computedTotal, onExportClick = onExportClick)
+                TaxDeductibleCard(
+                    title = stringResource(R.string.money_tax_title),
+                    detail = stringResource(R.string.money_tax_total_label, "$1,085.45"),
+                    onExportClick = onExportClick
+                )
+            }
+        } else if (items.isNotEmpty()) {
+            item {
+                TaxDeductibleCard(
+                    title = stringResource(R.string.money_export_title),
+                    detail = pluralStringResource(R.plurals.money_export_count, items.size, items.size),
+                    onExportClick = onExportClick
+                )
             }
         }
 
@@ -201,9 +222,9 @@ fun MoneyLensScreen(
             }
         }
 
-        item {
+        if (!showFirstRun) item {
             MoneyStatCard(
-                monthlyBurnRate = monthlyBurnRate,
+                monthlyBurnRate = formatMoney(monthlyBurnRate, burnRateCurrency),
                 subscriptionCount = subscriptions.size,
                 receiptCount = receiptCount
             )
@@ -237,7 +258,7 @@ fun MoneyLensScreen(
             }
         }
 
-        item {
+        if (!showFirstRun) item {
             Text(
                 text = stringResource(R.string.money_items_title),
                 style = MaterialTheme.typography.titleMedium
@@ -245,7 +266,7 @@ fun MoneyLensScreen(
         }
 
         if (items.isEmpty()) {
-            item {
+            if (!showFirstRun) item {
                 Text(
                     text = stringResource(R.string.money_empty_message),
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -583,7 +604,7 @@ private fun WarrantiesSection(
 }
 
 @Composable
-private fun TaxDeductibleCard(totalLabel: String, onExportClick: () -> Unit) {
+private fun TaxDeductibleCard(title: String, detail: String, onExportClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -608,7 +629,7 @@ private fun TaxDeductibleCard(totalLabel: String, onExportClick: () -> Unit) {
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = stringResource(R.string.money_tax_title),
+                        text = title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -616,7 +637,7 @@ private fun TaxDeductibleCard(totalLabel: String, onExportClick: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.money_tax_total_label, totalLabel),
+                    text = detail,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -672,7 +693,7 @@ private fun TrialAlertCard(title: String, alertDate: Long, onClick: () -> Unit) 
 
 @Composable
 private fun MoneyStatCard(
-    monthlyBurnRate: Double,
+    monthlyBurnRate: String,
     subscriptionCount: Int,
     receiptCount: Int
 ) {

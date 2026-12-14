@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +68,8 @@ fun TravelLensScreen(
     val isDemoMode = remember(context) { com.vaultbrain.core.common.OnboardingState.isDemoModeEnabled(context) }
     val sampleTrip = remember { DefaultTripProvider.getSampleTrip() }
     // The user's own next trip, built only from their saved flights, hotels and documents.
+    // A real user with nothing saved yet sees one clear first step instead of zero tiles.
+    val showFirstRun = items.isEmpty() && !isDemoMode
     val vaultTrip = remember(items, relatedItems, now, isDemoMode) {
         if (isDemoMode) null else VaultTripBuilder.build(items, now, relatedItems)
     }
@@ -104,14 +108,26 @@ fun TravelLensScreen(
             )
         }
 
-        item {
-            TravelStatCard(
-                totalCount = items.size,
-                placesCount = placesCount,
-                upcomingCount = upcomingCount,
-                flightCount = flightCount,
-                hotelCount = hotelCount
-            )
+        if (showFirstRun) {
+            item(key = "first_run") {
+                com.vaultbrain.core.common.ui.LensEmptyCard(
+                    icon = Icons.Default.Flight,
+                    title = stringResource(R.string.travel_empty_message),
+                    body = stringResource(R.string.travel_empty_body),
+                    actionLabel = stringResource(R.string.travel_empty_action),
+                    onAction = onQuickAdd
+                )
+            }
+        } else {
+            item {
+                TravelStatCard(
+                    totalCount = items.size,
+                    placesCount = placesCount,
+                    upcomingCount = upcomingCount,
+                    flightCount = flightCount,
+                    hotelCount = hotelCount
+                )
+            }
         }
 
         // Sample Active Trip Binder (Demo Mode only)
@@ -168,9 +184,11 @@ fun TravelLensScreen(
             OfflineChecklistSection()
         }
 
-        // Group Bill Splitter
-        item {
-            BillSplitterCard(items = items)
+        // Group Bill Splitter (needs saved bookings with prices to split)
+        if (!showFirstRun) {
+            item {
+                BillSplitterCard(items = items)
+            }
         }
 
         // Quick Add Section
@@ -193,7 +211,7 @@ fun TravelLensScreen(
             }
         }
 
-        item {
+        if (!showFirstRun) item {
             Text(
                 text = stringResource(R.string.travel_items_title),
                 style = MaterialTheme.typography.titleMedium
@@ -201,7 +219,8 @@ fun TravelLensScreen(
         }
 
         if (items.isEmpty()) {
-            item {
+            // On first run the card at the top already explains what to add.
+            if (!showFirstRun) item {
                 Text(
                     text = stringResource(R.string.travel_empty_message),
                     modifier = Modifier.fillMaxWidth().padding(32.dp),
@@ -674,13 +693,52 @@ private fun TravelStatCard(
     flightCount: Int,
     hotelCount: Int
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    val stats = listOf(
+        stringResource(R.string.travel_stat_hero_upcoming) to upcomingCount,
+        stringResource(R.string.travel_stat_hero_flights) to flightCount,
+        stringResource(R.string.travel_stat_hero_hotels) to hotelCount
+    )
+    // At large text sizes three tiles side by side cut their labels off, so they stack.
+    if (LocalDensity.current.fontScale >= 1.3f) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            stats.forEach { (label, count) -> HeroStatRow(label, count.toString()) }
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            stats.forEach { (label, count) -> HeroStatBox(label, count.toString(), Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
+private fun HeroStatRow(label: String, value: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
     ) {
-        HeroStatBox(stringResource(R.string.travel_stat_hero_upcoming), upcomingCount.toString(), Modifier.weight(1f))
-        HeroStatBox(stringResource(R.string.travel_stat_hero_flights), flightCount.toString(), Modifier.weight(1f))
-        HeroStatBox(stringResource(R.string.travel_stat_hero_hotels), hotelCount.toString(), Modifier.weight(1f))
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.weight(1f).padding(end = 8.dp)
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
     }
 }
 

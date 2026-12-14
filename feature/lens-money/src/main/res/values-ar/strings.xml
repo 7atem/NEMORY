@@ -55,7 +55,7 @@
     <string name="money_item_category">الفئة: %1$s</string>
     <string name="money_item_tax">الضريبة: %1$s</string>
     <string name="money_burn_rate_title">معدل إنفاق الاشتراكات النشطة</string>
-    <string name="money_burn_rate_value">%1$.2f شهريًا</string>
+    <string name="money_burn_rate_value">%1$s شهريًا</string>
     <string name="money_burn_rate_counts">الاشتراكات المتتبعة: %1$d · إجمالي الإيصالات: %2$d</string>
     <plurals name="money_trial_expiring_message">
         <item quantity="zero">ألغِ %1$s اليوم لتجنب الرسوم</item>
@@ -79,5 +79,16 @@
         <item quantity="few">%1$d عناصر بعملات أخرى غير مشمولة.</item>
         <item quantity="many">%1$d عنصرًا بعملات أخرى غير مشمولة.</item>
         <item quantity="other">%1$d عنصر بعملات أخرى غير مشمول.</item>
+    </plurals>
+    <string name="money_empty_body">احفظ الإيصالات والفواتير والضمانات. سيظهر هنا إنفاق هذا الشهر حسب الفئة وتذكيرات الضمان.</string>
+    <string name="money_empty_action">إضافة إيصال</string>
+    <string name="money_export_title">تصدير سجلاتك</string>
+    <plurals name="money_export_count">
+        <item quantity="zero">لا توجد سجلات للتصدير</item>
+        <item quantity="one">سجل واحد جاهز للتصدير بصيغة CSV</item>
+        <item quantity="two">سجلان جاهزان للتصدير بصيغة CSV</item>
+        <item quantity="few">%d سجلات جاهزة للتصدير بصيغة CSV</item>
+        <item quantity="many">%d سجلًا جاهزًا للتصدير بصيغة CSV</item>
+        <item quantity="other">%d سجل جاهز للتصدير بصيغة CSV</item>
     </plurals>
 </resources>
