@@ -14,8 +14,11 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
-  XCODE_VERSION: '16.4'
-  IOS_RUNTIME: '18.5'
+  # Kotlin 2.3.x links against the Xcode 26 SDKs (its platform libraries are built with
+  # Xcode 26.0.1), so Xcode 16 fails at framework link time ('_LocationEssentials' not found).
+  # Xcode 26.3 ships on both macos-15 and macos-15-intel. The deployment target stays iOS 17.
+  XCODE_VERSION: '26.3'
+  IOS_RUNTIME: '26.2'
 
 jobs:
   ios-test:
@@ -35,18 +38,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p iosApp/build shared/build/logs
-          if [ -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then
-            sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
-          elif [ -d "/Applications/Xcode.app" ]; then
-            sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"
+          if [ ! -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then
+            echo "::error::Xcode ${XCODE_VERSION} is not installed on this runner image"
+            ls -d /Applications/Xcode*.app
+            exit 1
           fi
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
           uname -m | tee iosApp/build/architecture.txt
           xcodebuild -version | tee iosApp/build/xcode-version.txt
           xcrun simctl list runtimes | tee iosApp/build/runtimes.txt
           xcrun simctl list devices available -j > iosApp/build/devices.json
           DEVICE_ID=$(python3 - <<'PY'
           import json, os, re
-          env_rt = os.environ.get('IOS_RUNTIME', '18')
+          env_rt = os.environ.get('IOS_RUNTIME', '26')
           data = json.load(open('iosApp/build/devices.json'))['devices']
           valid_runtimes = []
           for rt_id, devs in data.items():
@@ -65,7 +69,7 @@ jobs:
                   break
           if not selected_iphones: selected_iphones = valid_runtimes[0][1]
           selected_device = None
-          for pref in ['iPhone 16 Pro', 'iPhone 15 Pro', 'iPhone 14 Pro']:
+          for pref in ['iPhone 17 Pro', 'iPhone 16 Pro', 'iPhone 15 Pro']:
               for d in selected_iphones:
                   if pref in d['name']:
                       selected_device = d
@@ -173,11 +177,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p iosApp/build
-          if [ -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then
-            sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
-          elif [ -d "/Applications/Xcode.app" ]; then
-            sudo xcode-select -s "/Applications/Xcode.app/Contents/Developer"
+          if [ ! -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then
+            echo "::error::Xcode ${XCODE_VERSION} is not installed on this runner image"
+            ls -d /Applications/Xcode*.app
+            exit 1
           fi
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
           xcodebuild -version
       - name: Generate Xcode project
         run: |
