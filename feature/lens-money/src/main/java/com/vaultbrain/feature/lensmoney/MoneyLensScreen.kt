@@ -1,5 +1,11 @@
 package com.vaultbrain.feature.lensmoney
 
+import com.vaultbrain.core.common.lens.monthWindow
+import com.vaultbrain.core.common.lens.toLensItem
+import com.vaultbrain.core.common.lens.toLensItems
+import com.vaultbrain.shared.lens.MonthlySpend
+import com.vaultbrain.shared.lens.SpendBucket
+import com.vaultbrain.shared.lens.VaultMoneyInsights
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -57,7 +63,7 @@ fun MoneyLensScreen(
 
     val monthlyBurnRate = subscriptions.sumOf { it.parsedMetadata.parseAmount() ?: 0.0 }
     // Show a currency only when every subscription agrees on one; never guess.
-    val burnRateCurrency = subscriptions.mapNotNull { VaultMoneyInsights.currencyOf(it) }.distinct().singleOrNull()
+    val burnRateCurrency = subscriptions.mapNotNull { it.toLensItem().currencyCode }.distinct().singleOrNull()
 
     val now = System.currentTimeMillis()
     val upcomingTrials = items.filter {
@@ -73,11 +79,11 @@ fun MoneyLensScreen(
     val showFirstRun = items.isEmpty() && !isDemoMode
     // The user's own spending and warranties, computed on-device from their saved items.
     val realSpend = remember(items, isDemoMode) {
-        if (isDemoMode) null else VaultMoneyInsights.monthlySpend(items, System.currentTimeMillis())
+        if (isDemoMode) null else VaultMoneyInsights.monthlySpend(items.toLensItems(), monthWindow(System.currentTimeMillis()))
     }
     val realWarranties = remember(items, relatedItems, isDemoMode) {
         if (isDemoMode) emptyList()
-        else VaultMoneyInsights.warranties((items + relatedItems).distinctBy { it.id }, System.currentTimeMillis())
+        else VaultMoneyInsights.warranties((items + relatedItems).distinctBy { it.id }.toLensItems(), System.currentTimeMillis())
     }
     var rates by remember { mutableStateOf<List<CurrencyRateItem>>(emptyList()) }
     var cryptoAssets by remember { mutableStateOf<List<CryptoAssetRate>>(emptyList()) }
