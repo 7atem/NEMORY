@@ -1,0 +1,27 @@
+name: OCR model conversion
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/ocr-models/**
+      - .github/workflows/ocr-models.yml
+permissions:
+  contents: read
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install converter
+        run: pip install paddlepaddle==3.2.2 paddle2onnx==2.1.0 onnx==1.17.0 pyyaml
+      - name: Convert official PP-OCRv5 models
+        run: bash tools/ocr-models/convert.sh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ppocrv5-arabic-onnx
+          path: out/
+          retention-days: 7
