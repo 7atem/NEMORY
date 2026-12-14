@@ -1,0 +1,32 @@
+name: Embedding model build
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/embedding-model/**
+      - .github/workflows/embedding-model.yml
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libegl1 libgles2
+          pip install numpy safetensors tokenizers huggingface_hub mediapipe
+      - name: Build table and compare with the current model
+        run: |
+          mkdir -p out
+          python tools/embedding-model/convert.py out
+          (cd out && sha256sum * | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multilingual-static-embedding
+          path: out/
+          retention-days: 7

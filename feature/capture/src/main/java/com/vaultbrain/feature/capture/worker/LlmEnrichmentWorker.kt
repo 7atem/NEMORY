@@ -16,6 +16,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.vaultbrain.core.ai.llm.CapturePromptEvidence
+import com.vaultbrain.core.ai.llm.DeviceLoadGuard
 import com.vaultbrain.core.ai.llm.LlmClient
 import com.vaultbrain.shared.model.EnrichmentState
 import com.vaultbrain.core.database.repository.VaultRepository
@@ -42,10 +43,13 @@ class LlmEnrichmentWorker @AssistedInject constructor(
     private val repository: VaultRepository,
     private val llmClient: LlmClient,
     private val enrichmentGenerator: CaptureEnrichmentGenerator,
-    private val embeddingGenerator: VaultEmbeddingGenerator
+    private val embeddingGenerator: VaultEmbeddingGenerator,
+    private val loadGuard: DeviceLoadGuard
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        // A very hot device throttles the model and gets hotter; try again after backoff.
+        if (loadGuard.shouldPauseUserRequestedBatch()) return Result.retry()
         setForeground(createForegroundInfo(processed = 0, total = 0, activating = true))
         if (!llmClient.warmup()) {
             postFailureNotification()
@@ -59,6 +63,10 @@ class LlmEnrichmentWorker @AssistedInject constructor(
         publishProgress(processed, total)
 
         while (true) {
+            if (loadGuard.shouldPauseUserRequestedBatch()) {
+                Log.i(TAG, "Pausing local AI enrichment: device is too hot")
+                return Result.retry()
+            }
             val claimed = repository.claimNextEnrichment(
                 staleAfterMillis = STALE_CLAIM_MS,
                 retryAfterMillis = RETRY_AFTER_MS,

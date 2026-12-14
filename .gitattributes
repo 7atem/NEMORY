@@ -4,3 +4,8 @@
 # OCR model assets are binary/exact; never convert line endings.
 core/ai/vision/src/main/assets/ocr/*.onnx binary
 core/ai/vision/src/main/assets/ocr/*.txt -text
+
+# Embedding table vocabulary must keep exact bytes (one token per line).
+core/ai/embeddings/src/main/assets/embeddings/*.txt -text
+core/ai/embeddings/src/main/assets/embeddings/*.bin binary
+core/ai/embeddings/src/test/resources/*.tsv -text

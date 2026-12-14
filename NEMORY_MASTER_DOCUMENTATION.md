@@ -579,7 +579,9 @@ never compile the full regex corpus per capture.
 ### 4.4 Embeddings and vector records
 
 `VaultEmbeddingGenerator` stores up to two active 100-dimensional, L2-normalized text
-embeddings per item:
+embeddings per item, produced on-device by the multilingual static embedding model
+(Arabic and English in one vector space; a model change triggers a full re-embed by
+`EmbeddingBackfillWorker`):
 
 - `ocr_text`: capped raw OCR text;
 - `summary`: title, summary, and labeled metadata in the RAG record layout.

@@ -1,7 +1,7 @@
 package com.vaultbrain.core.ai.embeddings.di
 
-import com.vaultbrain.core.ai.embeddings.AllMiniLmEmbeddingModel
 import com.vaultbrain.core.ai.embeddings.MobileClipEmbeddingModel
+import com.vaultbrain.core.ai.embeddings.MultilingualStaticEmbeddingModel
 import com.vaultbrain.core.ai.embeddings.TextEmbeddingModel
 import com.vaultbrain.core.ai.embeddings.VisionEmbeddingModel
 import dagger.Binds
@@ -17,7 +17,7 @@ abstract class EmbeddingsModule {
     @Binds
     @Singleton
     abstract fun bindTextEmbeddingModel(
-        impl: AllMiniLmEmbeddingModel
+        impl: MultilingualStaticEmbeddingModel
     ): TextEmbeddingModel
 
     @Binds

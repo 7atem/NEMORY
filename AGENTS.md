@@ -78,7 +78,11 @@ answer limitations, and the Gmail/tasks authorization and sync work still needed
   `experience/ExperienceKeywordLibrary` (precompiled keyword regexes),
   `experience/parsers/*` per-experience parsers.
   `KeywordDictionary` now lives in the KMP `shared` module and is consumed via `implementation(project(":shared"))`.
-- `core/ai/embeddings` — text/vision embedding models (All-MiniLM, MobileCLIP).
+- `core/ai/embeddings` — text/vision embedding models. Text uses `MultilingualStaticEmbeddingModel`
+  (sentence-transformers `static-similarity-mrl-multilingual-v1`, Apache-2.0: a static WordPiece
+  lookup table truncated to 100 dims, int8, 11 MB in `assets/embeddings`, pure Kotlin, so Arabic and
+  English queries find documents in either language). Rebuilt by `tools/embedding-model/convert.py`
+  (workflow `embedding-model.yml`, which also scores it against the old encoder). MobileCLIP stays disabled.
 - `core/ai/rag` — `RagEngine` retrieval/rerank/answer pipeline (reads the vector store,
   validates numbered claim citations, and can add matching bounded external context).
 - `core/ai/llm` — tiered on-device providers. `TieredLlmClientSelector` prefers the
@@ -98,6 +102,15 @@ answer limitations, and the Gmail/tasks authorization and sync work still needed
   transcription path for Arabic documents (superseded for normal use by the PaddleOCR pass), gated by
   `nemory.arabicVlExperiment` (default false); extracted values must appear verbatim
   in the VL transcription.
+  `QwenLlmClient.supportsImageInput()` is false unless `nemory.arabicVlExperiment` is set, so
+  production captures send images only to Gemini Nano; Qwen reads the OCR text. The selector
+  keeps the downloaded model primary for text but falls back to the other ready engine when the
+  primary returns nothing (Nano BUSY is retried once after AICore's suggested delay; quota,
+  background-use and too-large errors are not). `DeviceLoadGuard` pauses background model work at
+  moderate heat or in Battery Saver and user-started bulk enrichment at severe heat; the daily
+  insights worker also requires charging. `VaultBrainApplication.onTrimMemory` frees the native
+  model through `QwenLlmClient.releaseIfIdle()` (never during a generation; it reloads on next use).
+  See `docs/on-device-model-practices.md`.
   Hybrid interfaces exist, but the build binds `DisabledCloudAiRuntime`.
 - `core/notifications` — `UnifiedAlertManager`, `PersistentCaptureNotificationManager`,
   `GemmaDownloadPromptManager` (one-tap model download prompt for supported
@@ -240,8 +253,11 @@ grayscale pseudo-image embedding is disabled and must not be re-enabled; a real,
 licensed semantic image encoder needs a compatible separate index. `PostSaveDuplicateDetector`
 only queries `ocr_text`/`summary`. Embedding failures are logged and never fail the
 item — it stays searchable via FTS. `EmbeddingBackfillWorker` (unique work
-`embedding_backfill`, `KEEP`, enqueued from `VaultBrainApplication`) one-time embeds
-older items that have no rows in the vector store.
+`embedding_backfill`, `KEEP`, enqueued from `VaultBrainApplication`) embeds items that
+have no rows in the vector store. It records `TextEmbeddingModel.modelId`; when the id
+changes it clears every item and collection vector first (`VectorStore.clearAll`) and
+re-embeds the vault, because vectors from different models are not comparable. Change
+`modelId` whenever the text model or its output changes.
 
 **Vector-store threat model:** embeddings are stored in the app-private ObjectBox
 sandbox. They benefit from Android sandbox isolation and decoy-mode suppression, but
