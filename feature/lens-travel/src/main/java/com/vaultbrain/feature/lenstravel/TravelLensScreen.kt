@@ -32,6 +32,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vaultbrain.core.common.ui.SharedItemCard
+import com.vaultbrain.core.common.lens.toLensItems
+import com.vaultbrain.shared.lens.PassportReadiness
+import com.vaultbrain.shared.lens.PnrParser
+import com.vaultbrain.shared.lens.TravelParsedInfo
+import com.vaultbrain.shared.lens.TripFlight
+import com.vaultbrain.shared.lens.VaultTrip
+import com.vaultbrain.shared.lens.VaultTripBuilder
 import com.vaultbrain.shared.model.VaultItem
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -48,7 +55,7 @@ fun TravelLensScreen(
     val placesCount = remember(items) { items.mapNotNull { it.locationName }.distinct().size }
     // Same rules as the trip card, so the tiles and the card never disagree. Flights and
     // hotels rarely carry an expiry date, so "upcoming" uses the booking date.
-    val activeItems = remember(items) { items.filterNot { it.isArchived } }
+    val activeItems = remember(items) { items.filterNot { it.isArchived }.toLensItems() }
     val upcomingCount = remember(activeItems, now) {
         activeItems.count { item ->
             val bookingDate = if (VaultTripBuilder.isFlight(item) || VaultTripBuilder.isHotel(item)) {
@@ -71,7 +78,7 @@ fun TravelLensScreen(
     // A real user with nothing saved yet sees one clear first step instead of zero tiles.
     val showFirstRun = items.isEmpty() && !isDemoMode
     val vaultTrip = remember(items, relatedItems, now, isDemoMode) {
-        if (isDemoMode) null else VaultTripBuilder.build(items, now, relatedItems)
+        if (isDemoMode) null else VaultTripBuilder.build(items.toLensItems(), now, relatedItems.toLensItems())
     }
     var weather by remember { mutableStateOf<DestinationWeather?>(null) }
     var holidays by remember { mutableStateOf<List<PublicHoliday>>(emptyList()) }
@@ -151,7 +158,7 @@ fun TravelLensScreen(
             item(key = "vault_trip") {
                 VaultTripHeroCard(
                     trip = trip,
-                    onShowGatePass = trip.primaryFlight?.let { flight -> { selectedGatePassDoc = flight } }
+                    onShowGatePass = trip.primaryFlight?.let { flight -> { selectedGatePassDoc = flight.toTripDocItem() } }
                 )
             }
         }
@@ -1222,3 +1229,18 @@ private fun SkyscannerFlightDealsCard() {
         }
     }
 }
+
+/** The shared trip's outbound flight as the gate pass model. */
+private fun TripFlight.toTripDocItem() = TripDocItem(
+    id = id,
+    title = title,
+    subtitle = subtitle,
+    category = "Flight",
+    refCode = refCode,
+    originIata = originIata,
+    destinationIata = destinationIata,
+    seat = seat,
+    gate = gate,
+    terminal = terminal,
+    passengerName = passengerName
+)

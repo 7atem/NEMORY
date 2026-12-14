@@ -208,7 +208,7 @@ Both apps are in good shape for a **private beta**. They are not ready for a **p
 |---|---|
 | H1 Real-device and screen-reader pass | **Open.** Needs a person with phones. The Android audit of labels and 48dp targets on the emulator (Home and five lens screens) found nothing to fix. |
 | H2 iOS tests | **Started.** New `iosAppTests` unit-test target, run in CI with the UI tests; it starts with `VaultCurrency` tests. |
-| H3 Duplicated rules | **Open, proposed as its own piece of work.** The platforms store metadata under different keys (`total` vs `Total Amount`), so a shared module first needs one metadata mapping. |
+| H3 Duplicated rules | **Fixed.** `VaultMoneyInsights`, `VaultTripBuilder`, `VaultMedications` (and `PnrParser`) moved to `shared/commonMain/.../lens` over a platform-neutral `LensItem`, with one metadata mapping per platform. Android and the iOS Finance, Travel and Health hubs call them; their tests moved to `shared/commonTest` and also run in `:shared:iosSimulatorArm64Test`. |
 | M1 iOS medical profile | **Fixed.** Moved to the Keychain (`MedicalProfileStore`, this device only, readable only while unlocked), migrated once from UserDefaults, then removed. Today's dose-taken flags stay in UserDefaults (low sensitivity). |
 | M2 Arabic OCR | **Open.** Needs a model evaluation. |
 | M3 iOS permission strings | **Fixed.** The unused Health write permission is removed; the read string now says exactly what is read and that nothing is written (EN + AR). |

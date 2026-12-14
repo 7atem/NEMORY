@@ -1,24 +1,25 @@
 import XCTest
+import shared
 @testable import iosApp
 
-/// Totals built from the user's own items must never mix or guess currencies.
+/// Totals built from the user's own items must never mix or guess currencies. Detection and
+/// totals are the shared Kotlin rules (tested in shared/commonTest); these tests check that the
+/// iOS app reaches them through the framework and formats the result honestly.
 final class VaultCurrencyTests: XCTestCase {
 
-    func testDetectsCodesAndSymbols() {
-        XCTAssertEqual(VaultCurrency.detect("Total: AED 245.50"), "AED")
-        XCTAssertEqual(VaultCurrency.detect("245.50 د.إ"), "AED")
-        XCTAssertEqual(VaultCurrency.detect("EGP 1,200"), "EGP")
-        XCTAssertEqual(VaultCurrency.detect("١٢٠ جنيه"), "EGP")
-        XCTAssertEqual(VaultCurrency.detect("SAR 99"), "SAR")
-        XCTAssertEqual(VaultCurrency.detect("€12.00"), "EUR")
-        XCTAssertEqual(VaultCurrency.detect("£8"), "GBP")
-        XCTAssertEqual(VaultCurrency.detect("$49.99"), "USD")
-        XCTAssertEqual(VaultCurrency.detect("JPY"), "JPY")
+    func testDetectsCodesAndSymbolsThroughSharedRules() {
+        let mapping = IosLensMapping.shared
+        XCTAssertEqual(mapping.detectCurrency(text: "Total: AED 245.50"), "AED")
+        XCTAssertEqual(mapping.detectCurrency(text: "245.50 د.إ"), "AED")
+        XCTAssertEqual(mapping.detectCurrency(text: "١٢٠ جنيه"), "EGP")
+        XCTAssertEqual(mapping.detectCurrency(text: "€12.00"), "EUR")
+        XCTAssertEqual(mapping.detectCurrency(text: "$49.99"), "USD")
+        XCTAssertEqual(mapping.detectCurrency(text: "JPY"), "JPY")
     }
 
     func testNoMarkerMeansUnknownNotDollars() {
-        XCTAssertNil(VaultCurrency.detect("245.50"))
-        XCTAssertNil(VaultCurrency.detect(""))
+        XCTAssertNil(IosLensMapping.shared.detectCurrency(text: "245.50"))
+        XCTAssertNil(IosLensMapping.shared.detectCurrency(text: ""))
     }
 
     func testFormatsKnownCurrencyWithItsCode() {
@@ -33,14 +34,17 @@ final class VaultCurrencyTests: XCTestCase {
         XCTAssertTrue(text.contains("12"), text)
     }
 
-    func testDominantIgnoresUnknownAndPicksMostCommon() {
-        XCTAssertEqual(VaultCurrency.dominant(["AED", nil, "USD", "AED"]), "AED")
-        XCTAssertNil(VaultCurrency.dominant([nil, nil]))
-        XCTAssertNil(VaultCurrency.dominant([]))
+    func testMonthWindowContainsNow() {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        let window = IosLensInput.shared.monthWindow(nowMillis: now)
+        XCTAssertTrue(window.isThisMonth(millis: now))
+        XCTAssertFalse(window.isLastMonth(millis: now))
     }
 
-    func testDominantTieIsStable() {
-        let first = VaultCurrency.dominant(["USD", "AED"])
-        XCTAssertEqual(first, VaultCurrency.dominant(["AED", "USD"]))
+    func testSharedBuildersReturnNothingForAnEmptyVault() {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        XCTAssertNil(VaultMoneyInsights.shared.monthlySpend(items: [], window: IosLensInput.shared.monthWindow(nowMillis: now)))
+        XCTAssertNil(VaultTripBuilder.shared.build(items: [], now: now, documents: []))
+        XCTAssertTrue(VaultMedications.shared.from(items: [], now: now).isEmpty)
     }
 }

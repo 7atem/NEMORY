@@ -1,4 +1,4 @@
-package com.vaultbrain.feature.lenstravel
+package com.vaultbrain.shared.lens
 
 /**
  * Result data class for parsed travel reservation tokens.

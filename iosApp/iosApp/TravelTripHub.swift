@@ -34,6 +34,15 @@ struct TripBinder: Identifiable, Sendable {
     let identityItems: [TripDocItem]
     let expenseItems: [TripDocItem]
     let places: [TripPlaceItem]
+    /// Passport readiness for the next trip from the shared builder; nil in Demo Mode.
+    var passportStatus: TripPassportStatus? = nil
+    /// Travel insurance saved for the next trip; nil in Demo Mode.
+    var hasTravelInsurance: Bool? = nil
+}
+
+/// Mirrors the shared `PassportReadiness` as a Sendable Swift value for the views.
+enum TripPassportStatus: Sendable {
+    case valid, expiresTooSoon, expiryUnknown, missing
 }
 
 struct TripDocItem: Identifiable, Sendable {
@@ -100,15 +109,23 @@ final class TripClusteringEngine: ObservableObject {
 
     private let bridge = IosVaultBridge.shared
 
-    private struct TravelItemSnapshot: Sendable {
-        let id: String
-        let title: String
-        let summary: String?
-        let rawOcrText: String?
-        let parsedMetadataJson: String
-        let lensTags: [String]
-        let createdAtMillis: Int64
-        let expiryDateMillis: Int64
+    /// Sendable results of the shared trip builder and the binder lists, computed in the bridge callback.
+    private struct TravelLoad: Sendable {
+        struct Trip: Sendable {
+            let start: Date
+            let end: Date
+            let destination: String?
+            let passport: TripPassportStatus
+            let hasInsurance: Bool
+        }
+        var flights: [TripDocItem] = []
+        var lodging: [TripDocItem] = []
+        var identity: [TripDocItem] = []
+        var expenses: [TripDocItem] = []
+        // Spend per currency; a trip paid in AED and USD shows both, never one relabelled sum.
+        var spendByCurrency: [String: Double] = [:]
+        var destination: String?
+        var trip: Trip?
     }
 
     func clear() {
@@ -124,50 +141,26 @@ final class TripClusteringEngine: ObservableObject {
         isLoading = true
         defer { isLoading = false }
 
-        let snapshots: [TravelItemSnapshot] = await withCheckedContinuation { continuation in
+        let nowMillis = Int64(Date().timeIntervalSince1970 * 1000)
+        let load: TravelLoad = await withCheckedContinuation { continuation in
             bridge.loadItemsWithDetails(lensTag: nil) { details in
-                let mapped = details.compactMap { detail -> TravelItemSnapshot? in
-                    let lower = detail.title.lowercased()
-                    let isTravelOrId = detail.lensTags.contains("TRAVEL")
-                        || detail.primaryLensId == "TRAVEL"
-                        || lower.contains("passport")
-                        || lower.contains("visa")
-                        || lower.contains("جواز")
-                        || lower.contains("تأشيرة")
-                    guard isTravelOrId else { return nil }
-                    return TravelItemSnapshot(
-                        id: detail.id,
-                        title: detail.title,
-                        summary: detail.summary,
-                        rawOcrText: detail.rawOcrText,
-                        parsedMetadataJson: detail.parsedMetadataJson,
-                        lensTags: detail.lensTags,
-                        createdAtMillis: detail.createdAtMillis,
-                        expiryDateMillis: detail.expiryDateMillis
-                    )
-                }
-                continuation.resume(returning: mapped)
+                continuation.resume(returning: Self.computeTravel(details, nowMillis: nowMillis))
             }
+        }
+        guard !DecoySessionState.shared.isDecoy else {
+            clear()
+            return
         }
 
         let calendarTravelEvents: [CalendarConnector.UpcomingLifeEvent] = CalendarConnector.shared.isAuthorized
             ? CalendarConnector.shared.upcomingEvents.filter { $0.suggestedLens == "TRAVEL" }
             : []
 
-        guard !snapshots.isEmpty || !calendarTravelEvents.isEmpty else {
-            clear()
-            return
-        }
-
-        var flights: [TripDocItem] = []
-        var lodging: [TripDocItem] = []
-        var identity: [TripDocItem] = []
-        var expenses: [TripDocItem] = []
-        // Spend per currency; a trip paid in AED and USD shows both, never one relabelled sum.
-        var spendByCurrency: [String: Double] = [:]
-        var detectedDestination: String? = nil
-        var earliestDate: Date? = nil
-        var latestDate: Date? = nil
+        var flights = load.flights
+        var lodging = load.lodging
+        var detectedDestination = load.trip?.destination ?? load.destination
+        var calendarStart: Date? = nil
+        var calendarEnd: Date? = nil
 
         let dateFmt = DateFormatter()
         dateFmt.dateStyle = .medium
@@ -175,8 +168,8 @@ final class TripClusteringEngine: ObservableObject {
         // Zero-effort Calendar enrichment: surface real upcoming flights & hotels from Apple Calendar
         for event in calendarTravelEvents {
             let lowerTitle = event.title.lowercased()
-            if earliestDate == nil || event.startDate < earliestDate! { earliestDate = event.startDate }
-            if latestDate == nil || event.endDate > latestDate! { latestDate = event.endDate }
+            if calendarStart == nil || event.startDate < calendarStart! { calendarStart = event.startDate }
+            if calendarEnd == nil || event.endDate > calendarEnd! { calendarEnd = event.endDate }
             let route = Self.extractRoute(from: "\(event.title) \(event.location ?? "")")
             let routeCodes = Self.splitRoute(route)
             if detectedDestination == nil {
@@ -213,124 +206,25 @@ final class TripClusteringEngine: ObservableObject {
             }
         }
 
-        for snap in snapshots {
-            let meta = Self.parseMetadata(snap.parsedMetadataJson)
-            let blob = "\(snap.title) \(snap.summary ?? "") \(meta["Document Type"] ?? "") \(snap.rawOcrText?.prefix(400) ?? "")".lowercased()
-            let docType = meta["Document Type"] ?? "Travel Document"
-            let merchant = meta["Merchant / Issuer"] ?? meta["Airline"] ?? meta["Hotel"] ?? ""
-            let amountStr = meta["Total Amount"] ?? meta["Amount"] ?? meta["Price"]
-            if let amountStr, let val = Self.extractNumericAmount(amountStr), val > 0 {
-                let code = meta["Currency"].flatMap(VaultCurrency.detect) ?? VaultCurrency.detect(amountStr)
-                spendByCurrency[code ?? "", default: 0] += val
-            }
-
-            let itemDate = snap.expiryDateMillis > 0
-                ? Date(timeIntervalSince1970: Double(snap.expiryDateMillis) / 1000.0)
-                : Date(timeIntervalSince1970: Double(snap.createdAtMillis) / 1000.0)
-            if earliestDate == nil || itemDate < earliestDate! { earliestDate = itemDate }
-            if latestDate == nil || itemDate > latestDate! { latestDate = itemDate }
-
-            let dateText = meta["Date"] ?? (snap.expiryDateMillis > 0 ? dateFmt.string(from: itemDate) : nil)
-            let refCode = meta["Booking Reference"] ?? meta["PNR"] ?? meta["Flight Number"] ?? meta["Reference"] ?? meta["Receipt Number"]
-            let barcode = meta["Barcode / QR"]
-
-            let route = meta["Route"] ?? Self.extractRoute(from: "\(snap.title) \(snap.rawOcrText ?? "")")
-            let routeCodes = Self.splitRoute(route)
-            if detectedDestination == nil, let dest = routeCodes.destination {
-                detectedDestination = dest
-            }
-
-            let isFlight = blob.contains("boarding") || blob.contains("flight") || blob.contains("airline") || blob.contains("e-ticket") || blob.contains("eticket") || blob.contains("تذكرة طيران") || blob.contains("رحلة") || meta["Flight Number"] != nil || route != nil
-            let isLodging = blob.contains("hotel") || blob.contains("airbnb") || blob.contains("booking") || blob.contains("resort") || blob.contains("check-in") || blob.contains("فندق")
-            let isIdentity = blob.contains("passport") || blob.contains("visa") || blob.contains("insurance") || blob.contains("جواز") || blob.contains("تأشيرة")
-
-            if isFlight {
-                let flightNo = meta["Flight Number"] ?? Self.extractFlightNumber(from: "\(snap.title) \(snap.rawOcrText ?? "")")
-                let seat = meta["Seat"] ?? Self.extractField(pattern: #"(?i)\bseat\s*[:#]?\s*([0-9]{1,2}[A-K])\b"#, in: snap.rawOcrText ?? "")
-                let gate = meta["Gate"] ?? Self.extractField(pattern: #"(?i)\bgate\s*[:#]?\s*([A-Z]?[0-9]{1,3}[A-Z]?)\b"#, in: snap.rawOcrText ?? "")
-                let subParts = [route, seat.map { "Seat \($0)" }, gate.map { "Gate \($0)" }, merchant.isEmpty ? nil : merchant].compactMap { $0 }
-                flights.append(TripDocItem(
-                    id: snap.id,
-                    title: snap.title,
-                    subtitle: subParts.isEmpty ? (snap.summary ?? docType) : subParts.joined(separator: " • "),
-                    category: docType,
-                    date: dateText,
-                    amount: amountStr,
-                    refCode: refCode ?? flightNo,
-                    icon: "airplane.departure",
-                    airline: merchant.isEmpty ? nil : merchant,
-                    flightNumber: flightNo,
-                    originCode: routeCodes.origin,
-                    destinationCode: routeCodes.destination,
-                    seat: seat,
-                    gate: gate,
-                    barcodePayload: barcode
-                ))
-            } else if isLodging {
-                if detectedDestination == nil { detectedDestination = merchant.isEmpty ? snap.title : merchant }
-                lodging.append(TripDocItem(
-                    id: snap.id,
-                    title: snap.title,
-                    subtitle: snap.summary ?? (merchant.isEmpty ? docType : merchant),
-                    category: docType,
-                    date: dateText,
-                    amount: amountStr,
-                    refCode: refCode,
-                    icon: "bed.double.fill",
-                    airline: nil,
-                    flightNumber: nil,
-                    originCode: nil,
-                    destinationCode: nil,
-                    seat: nil,
-                    gate: nil,
-                    barcodePayload: barcode
-                ))
-            } else if isIdentity {
-                identity.append(TripDocItem(
-                    id: snap.id,
-                    title: snap.title,
-                    subtitle: snap.summary ?? (dateText.map { "Valid until \($0)" } ?? docType),
-                    category: docType,
-                    date: dateText,
-                    amount: amountStr,
-                    refCode: refCode,
-                    icon: blob.contains("insurance") ? "shield.checkerboard" : "person.text.rectangle.fill",
-                    airline: nil,
-                    flightNumber: nil,
-                    originCode: nil,
-                    destinationCode: nil,
-                    seat: nil,
-                    gate: nil,
-                    barcodePayload: barcode
-                ))
-            } else {
-                expenses.append(TripDocItem(
-                    id: snap.id,
-                    title: snap.title,
-                    subtitle: snap.summary ?? (merchant.isEmpty ? docType : merchant),
-                    category: docType,
-                    date: dateText,
-                    amount: amountStr,
-                    refCode: refCode,
-                    icon: "doc.text.fill",
-                    airline: nil,
-                    flightNumber: nil,
-                    originCode: nil,
-                    destinationCode: nil,
-                    seat: nil,
-                    gate: nil,
-                    barcodePayload: barcode
-                ))
-            }
+        guard !(flights.isEmpty && lodging.isEmpty && load.identity.isEmpty && load.expenses.isEmpty) else {
+            clear()
+            return
         }
 
-        let start = earliestDate ?? Date()
-        let end = latestDate ?? start
-        let rangeText = start == end
-            ? start.formatted(date: .abbreviated, time: .omitted)
-            : "\(start.formatted(date: .abbreviated, time: .omitted)) – \(end.formatted(date: .abbreviated, time: .omitted))"
+        // Dates come only from the user's next trip (shared builder) or real calendar events;
+        // with neither, the binder says so instead of showing a made-up range.
+        let start = load.trip?.start ?? calendarStart
+        let end = load.trip?.end ?? calendarEnd ?? start
+        let rangeText: String
+        if let start, let end {
+            rangeText = Calendar.current.isDate(start, inSameDayAs: end)
+                ? start.formatted(date: .abbreviated, time: .omitted)
+                : "\(start.formatted(date: .abbreviated, time: .omitted)) – \(end.formatted(date: .abbreviated, time: .omitted))"
+        } else {
+            rangeText = String(localized: "No upcoming trip saved")
+        }
 
-        let totalSpendStr = spendByCurrency.isEmpty ? "—" : spendByCurrency
+        let totalSpendStr = load.spendByCurrency.isEmpty ? "—" : load.spendByCurrency
             .sorted { $0.value > $1.value }
             .map { VaultCurrency.format($0.value, code: $0.key.isEmpty ? nil : $0.key) }
             .joined(separator: " + ")
@@ -341,19 +235,149 @@ final class TripClusteringEngine: ObservableObject {
             countryCode: "",
             title: detectedDestination ?? String(localized: "My Travel Binder"),
             dateRangeText: rangeText,
-            departureDate: start,
-            returnDate: end,
-            isUpcoming: end >= Date(),
+            departureDate: start ?? Date(),
+            returnDate: end ?? Date(),
+            isUpcoming: start != nil && (end ?? Date()) >= Date(),
             totalSpendFormatted: totalSpendStr,
             flightItems: flights,
             lodgingItems: lodging,
-            identityItems: identity,
-            expenseItems: expenses,
-            places: []
+            identityItems: load.identity,
+            expenseItems: load.expenses,
+            places: [],
+            passportStatus: load.trip?.passport,
+            hasTravelInsurance: load.trip?.hasInsurance
         )
 
         self.trips = [binder]
         self.activeTrip = binder
+    }
+
+    /// The next trip, flight/hotel detection, route, seat and passport/insurance readiness all
+    /// come from the shared Kotlin `VaultTripBuilder` (tested once for Android and iOS).
+    /// This only sorts the user's items into the binder's lists.
+    private nonisolated static func computeTravel(_ details: [VaultItemDetail], nowMillis: Int64) -> TravelLoad {
+        var load = TravelLoad()
+        let builder = VaultTripBuilder.shared
+        let all = IosLensInput.shared.from(details: details)
+        var metaById: [String: [String: String]] = [:]
+        for detail in details {
+            metaById[detail.id] = IosLensMapping.shared.parseMetadata(raw: detail.parsedMetadataJson)
+        }
+        func isVisa(_ item: LensItem) -> Bool {
+            let text = "\(item.title) \(item.subtype ?? "")".lowercased()
+            return text.contains("visa") || text.contains("تأشيرة")
+        }
+        func isIdentity(_ item: LensItem) -> Bool {
+            builder.isPassport(item: item) || builder.isTravelInsurance(item: item) || isVisa(item)
+        }
+
+        let travel = all.filter { $0.primaryLensId == "TRAVEL" || $0.lensTags.contains("TRAVEL") }
+        let travelIds = Set(travel.map(\.id))
+        // Passports, visas and insurance filed under another lens (usually Bureaucracy) count
+        // for readiness and the identity list only, never as bookings or trip expenses.
+        let documents = all.filter { !travelIds.contains($0.id) && isIdentity($0) }
+
+        if let trip = builder.build(items: travel, now: nowMillis, documents: documents) {
+            load.trip = TravelLoad.Trip(
+                start: Date(timeIntervalSince1970: Double(trip.startMillis) / 1000.0),
+                end: Date(timeIntervalSince1970: Double(trip.endMillis) / 1000.0),
+                destination: trip.destinationIata,
+                passport: passportStatus(trip.passport),
+                hasInsurance: trip.hasInsurance
+            )
+        }
+
+        let dateFmt = DateFormatter()
+        dateFmt.dateStyle = .medium
+
+        for item in travel + documents {
+            let meta = metaById[item.id] ?? [:]
+            let isBooking = travelIds.contains(item.id)
+            let docType = item.subtype ?? "Travel Document"
+            let merchant = item.merchant ?? meta["Airline"] ?? meta["Hotel"] ?? ""
+            let amountText = item.amount.map { VaultCurrency.format($0.doubleValue, code: item.currencyCode) }
+            if isBooking, let amount = item.amount?.doubleValue {
+                load.spendByCurrency[item.currencyCode ?? "", default: 0] += amount
+            }
+            let expiry = item.expiryDate.map { Date(timeIntervalSince1970: Double($0.int64Value) / 1000.0) }
+            let dateText = meta["Date"] ?? expiry.map { dateFmt.string(from: $0) }
+            let refCode = meta["Booking Reference"] ?? meta["PNR"] ?? meta["Flight Number"] ?? meta["Reference"] ?? meta["Receipt Number"]
+            let barcode = meta["Barcode / QR"]
+
+            if isBooking && builder.isFlight(item: item) {
+                let info = builder.travelInfo(item: item)
+                let route: String? = if let origin = info.originIata, let dest = info.destinationIata {
+                    "\(origin) ➔ \(dest)"
+                } else {
+                    item.route
+                }
+                if load.destination == nil { load.destination = info.destinationIata }
+                let subParts = [route, info.seat.map { "Seat \($0)" }, info.gate.map { "Gate \($0)" }, merchant.isEmpty ? nil : merchant].compactMap { $0 }
+                load.flights.append(TripDocItem(
+                    id: item.id,
+                    title: item.title,
+                    subtitle: subParts.isEmpty ? (item.summary ?? docType) : subParts.joined(separator: " • "),
+                    category: docType,
+                    date: dateText,
+                    amount: amountText,
+                    refCode: refCode ?? info.pnr ?? info.flightNumber,
+                    icon: "airplane.departure",
+                    airline: merchant.isEmpty ? nil : merchant,
+                    flightNumber: info.flightNumber,
+                    originCode: info.originIata,
+                    destinationCode: info.destinationIata,
+                    seat: info.seat,
+                    gate: info.gate,
+                    barcodePayload: barcode
+                ))
+            } else if isBooking && builder.isHotel(item: item) {
+                if load.destination == nil { load.destination = merchant.isEmpty ? item.title : merchant }
+                load.lodging.append(TripDocItem(
+                    id: item.id,
+                    title: item.title,
+                    subtitle: item.summary ?? (merchant.isEmpty ? docType : merchant),
+                    category: docType,
+                    date: dateText,
+                    amount: amountText,
+                    refCode: refCode,
+                    icon: "bed.double.fill",
+                    barcodePayload: barcode
+                ))
+            } else if !isBooking || isIdentity(item) {
+                let isInsurance = item.title.lowercased().contains("insurance") || item.title.contains("تأمين")
+                load.identity.append(TripDocItem(
+                    id: item.id,
+                    title: item.title,
+                    subtitle: item.summary ?? (dateText.map { "Valid until \($0)" } ?? docType),
+                    category: docType,
+                    date: dateText,
+                    amount: amountText,
+                    refCode: refCode,
+                    icon: isInsurance ? "shield.checkerboard" : "person.text.rectangle.fill",
+                    barcodePayload: barcode
+                ))
+            } else {
+                load.expenses.append(TripDocItem(
+                    id: item.id,
+                    title: item.title,
+                    subtitle: item.summary ?? (merchant.isEmpty ? docType : merchant),
+                    category: docType,
+                    date: dateText,
+                    amount: amountText,
+                    refCode: refCode,
+                    icon: "doc.text.fill",
+                    barcodePayload: barcode
+                ))
+            }
+        }
+        return load
+    }
+
+    private nonisolated static func passportStatus(_ readiness: PassportReadiness) -> TripPassportStatus {
+        if readiness == PassportReadiness.valid { return .valid }
+        if readiness == PassportReadiness.expiresTooSoon { return .expiresTooSoon }
+        if readiness == PassportReadiness.expiryUnknown { return .expiryUnknown }
+        return .missing
     }
 
     func loadDemoPreview() {
@@ -456,24 +480,6 @@ final class TripClusteringEngine: ObservableObject {
             "MAD": (40.4983, -3.5676)
         ]
         return table[code]
-    }
-
-    private nonisolated static func parseMetadata(_ json: String) -> [String: String] {
-        guard let data = json.data(using: .utf8),
-              let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return [:]
-        }
-        var out: [String: String] = [:]
-        for (k, v) in dict { out[k] = String(describing: v) }
-        return out
-    }
-
-    private nonisolated static func extractNumericAmount(_ raw: String) -> Double? {
-        let pattern = #"([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)"#
-        guard let regex = try? NSRegularExpression(pattern: pattern),
-              let match = regex.firstMatch(in: raw, range: NSRange(raw.startIndex..<raw.endIndex, in: raw)),
-              let range = Range(match.range(at: 1), in: raw) else { return nil }
-        return Double(raw[range].replacingOccurrences(of: ",", with: ""))
     }
 
     private nonisolated static func extractRoute(from text: String) -> String? {
@@ -1357,17 +1363,27 @@ struct TravelTripHubView: View {
     }
 
     private func checklistSection(trip: TripBinder) -> some View {
-        let hasPassport = trip.identityItems.contains { $0.title.lowercased().contains("passport") || $0.title.contains("جواز") || $0.category.lowercased().contains("identity") }
+        let savedPassport = trip.identityItems.contains { $0.title.lowercased().contains("passport") || $0.title.contains("جواز") || $0.category.lowercased().contains("identity") }
         let hasFlight = !trip.flightItems.isEmpty
         let hasHotel = !trip.lodgingItems.isEmpty
-        let hasInsurance = trip.identityItems.contains { $0.title.lowercased().contains("insurance") || $0.category.lowercased().contains("insurance") }
+        // Real trips use the shared readiness rules (six-month passport margin, travel insurance
+        // from any lens); the Demo Mode preview has no status and keeps its sample checks.
+        let hasPassport = trip.passportStatus.map { $0 == .valid } ?? savedPassport
+        let passportTitle: LocalizedStringKey = switch trip.passportStatus {
+        case .valid: "Passport valid for this trip"
+        case .expiresTooSoon: "Passport expires within 6 months of return"
+        case .expiryUnknown: "Check passport expiry date"
+        case .missing: "No passport saved"
+        case nil: "Passport / ID saved offline"
+        }
+        let hasInsurance = trip.hasTravelInsurance ?? trip.identityItems.contains { $0.title.lowercased().contains("insurance") || $0.category.lowercased().contains("insurance") }
 
         return VStack(alignment: .leading, spacing: 12) {
             Label("Offline Departure Checklist", systemImage: "checklist")
                 .font(.headline)
 
             VStack(spacing: 8) {
-                checklistItem(title: "Passport / ID saved offline", isChecked: hasPassport)
+                checklistItem(title: passportTitle, isChecked: hasPassport)
                 checklistItem(title: "Boarding pass & flight details saved", isChecked: hasFlight)
                 checklistItem(title: "Hotel confirmation saved", isChecked: hasHotel)
                 checklistItem(title: "Travel medical insurance saved", isChecked: hasInsurance)
