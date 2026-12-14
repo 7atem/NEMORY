@@ -1,16 +1,24 @@
-package com.vaultbrain.feature.lensmoney
+package com.vaultbrain.shared.lens
 
-import com.vaultbrain.core.common.metadata.MetadataValueNormalizer
 import com.vaultbrain.shared.model.Classification
-import com.vaultbrain.shared.model.VaultItem
-import java.time.Instant
-import java.time.YearMonth
-import java.time.ZoneId
 
 /** Spending buckets for the user's own items. Labels are resolved in the UI. */
 enum class SpendBucket { PURCHASES, BILLS, INVOICES, SUBSCRIPTIONS, OTHER }
 
 data class SpendBucketTotal(val bucket: SpendBucket, val amount: Double, val share: Float)
+
+/**
+ * Calendar month boundaries in the user's time zone, computed by the platform
+ * (Android `YearMonth` + `ZoneId`, iOS `Calendar.current`). Starts are inclusive.
+ */
+data class MonthWindow(
+    val lastMonthStart: Long,
+    val thisMonthStart: Long,
+    val nextMonthStart: Long
+) {
+    fun isThisMonth(millis: Long): Boolean = millis >= thisMonthStart && millis < nextMonthStart
+    fun isLastMonth(millis: Long): Boolean = millis >= lastMonthStart && millis < thisMonthStart
+}
 
 /**
  * This month's spending, summed only in the most common currency so totals never mix
@@ -23,7 +31,11 @@ data class MonthlySpend(
     /** Change against last month, or null when last month has nothing to compare with. */
     val changeVsLastMonth: Double?,
     /** Items with an amount in another currency, left out of [total]. */
-    val otherCurrencyCount: Int
+    val otherCurrencyCount: Int,
+    /** Items counted in [total]. */
+    val countedItems: Int,
+    /** Last month's total in the same currency (0 when nothing was saved). */
+    val previousMonthTotal: Double
 )
 
 data class VaultWarranty(
@@ -36,50 +48,32 @@ data class VaultWarranty(
     val isUrgent: Boolean
 )
 
-/** Pure, deterministic money insights from vault items. The caller supplies clock and zone. */
+/** Pure, deterministic money insights from vault items. The caller supplies the clock and month window. */
 object VaultMoneyInsights {
     private const val DAY = 24L * 60 * 60 * 1000
     private const val URGENT_DAYS = 30
-    private val AMOUNT_KEYS = listOf("total", "amount_due", "amount", "value", "price", "sum")
-    private val NON_AMOUNT = Regex("[^0-9.]")
-    private val DATE_KEYS = listOf("purchase_date", "date", "invoice_date", "due_date")
-
-    internal fun amountOf(item: VaultItem): Double? =
-        AMOUNT_KEYS.firstNotNullOfOrNull { key ->
-            item.parsedMetadata[key]?.replace(",", "")?.replace(NON_AMOUNT, "")?.toDoubleOrNull()
-        }?.takeIf { it > 0 }
-
-    internal fun currencyOf(item: VaultItem): String? =
-        item.parsedMetadata["currency"]?.trim()?.uppercase()?.takeIf { it.length == 3 && it.all(Char::isLetter) }
 
     /** When the money was spent: the document's own date, else when it was saved. */
-    internal fun spendDate(item: VaultItem): Long =
-        DATE_KEYS.firstNotNullOfOrNull { key -> item.parsedMetadata[key] }
-            ?.let(MetadataValueNormalizer::parseDateToEpochMillis)
-            ?: item.createdAt
+    fun spendDate(item: LensItem): Long = item.documentDate ?: item.createdAt
 
-    internal fun bucketOf(item: VaultItem): SpendBucket = when {
+    fun bucketOf(item: LensItem): SpendBucket = when {
         item.recurringRule != null || item.title.contains("subscription", ignoreCase = true) -> SpendBucket.SUBSCRIPTIONS
-        item.effectiveClassification == Classification.RECEIPT -> SpendBucket.PURCHASES
-        item.effectiveClassification == Classification.UTILITY_BILL -> SpendBucket.BILLS
-        item.effectiveClassification == Classification.INVOICE -> SpendBucket.INVOICES
+        item.classification == Classification.RECEIPT -> SpendBucket.PURCHASES
+        item.classification == Classification.UTILITY_BILL -> SpendBucket.BILLS
+        item.classification == Classification.INVOICE -> SpendBucket.INVOICES
         else -> SpendBucket.OTHER
     }
 
-    fun monthlySpend(items: List<VaultItem>, now: Long, zone: ZoneId = ZoneId.systemDefault()): MonthlySpend? {
-        val thisMonth = YearMonth.from(Instant.ofEpochMilli(now).atZone(zone))
-        val lastMonth = thisMonth.minusMonths(1)
-        fun monthOf(item: VaultItem) = YearMonth.from(Instant.ofEpochMilli(spendDate(item)).atZone(zone))
-
+    fun monthlySpend(items: List<LensItem>, window: MonthWindow): MonthlySpend? {
         val priced = items
             .filterNot { it.isArchived || it.isStealth }
-            .mapNotNull { item -> amountOf(item)?.let { item to it } }
-        val current = priced.filter { monthOf(it.first) == thisMonth }
+            .mapNotNull { item -> item.amount?.takeIf { it > 0 }?.let { item to it } }
+        val current = priced.filter { window.isThisMonth(spendDate(it.first)) }
         if (current.isEmpty()) return null
 
-        val currency = current.mapNotNull { currencyOf(it.first) }
+        val currency = current.mapNotNull { it.first.currencyCode }
             .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-        fun sameCurrency(item: VaultItem) = currency == null || currencyOf(item).let { it == null || it == currency }
+        fun sameCurrency(item: LensItem) = currency == null || item.currencyCode.let { it == null || it == currency }
 
         val counted = current.filter { sameCurrency(it.first) }
         val total = counted.sumOf { it.second }
@@ -91,23 +85,28 @@ object VaultMoneyInsights {
             }
             .sortedByDescending { it.amount }
 
-        val previous = priced.filter { monthOf(it.first) == lastMonth && sameCurrency(it.first) }.sumOf { it.second }
+        val previous = priced
+            .filter { window.isLastMonth(spendDate(it.first)) && sameCurrency(it.first) }
+            .sumOf { it.second }
         return MonthlySpend(
             total = total,
             currencyCode = currency,
             buckets = buckets,
             changeVsLastMonth = if (previous > 0) (total - previous) / previous else null,
-            otherCurrencyCount = current.size - counted.size
+            otherCurrencyCount = current.size - counted.size,
+            countedItems = counted.size,
+            previousMonthTotal = previous
         )
     }
 
-    fun warranties(items: List<VaultItem>, now: Long): List<VaultWarranty> =
+    fun isWarranty(item: LensItem): Boolean =
+        item.classification == Classification.WARRANTY_CARD ||
+            item.title.contains("warranty", ignoreCase = true) || item.title.contains("ضمان")
+
+    fun warranties(items: List<LensItem>, now: Long): List<VaultWarranty> =
         items
             .filterNot { it.isArchived || it.isStealth }
-            .filter { item ->
-                item.effectiveClassification == Classification.WARRANTY_CARD ||
-                    item.title.contains("warranty", ignoreCase = true) || item.title.contains("ضمان")
-            }
+            .filter(::isWarranty)
             .mapNotNull { item ->
                 val expiry = item.expiryDate?.takeIf { it >= now } ?: return@mapNotNull null
                 val span = (expiry - item.createdAt).coerceAtLeast(DAY)
@@ -115,7 +114,7 @@ object VaultMoneyInsights {
                 VaultWarranty(
                     itemId = item.id,
                     title = item.title,
-                    issuer = item.parsedMetadata["merchant"] ?: item.parsedMetadata["supplier"],
+                    issuer = item.merchant,
                     expiryMillis = expiry,
                     daysRemaining = days,
                     elapsed = ((now - item.createdAt).toFloat() / span).coerceIn(0f, 1f),

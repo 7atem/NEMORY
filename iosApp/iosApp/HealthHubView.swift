@@ -396,9 +396,10 @@ struct HealthHubView: View {
             return
         }
 
-        let snapshots: [HealthItemSnapshot] = await withCheckedContinuation { continuation in
+        let nowMillis = Int64(Date().timeIntervalSince1970 * 1000)
+        let loaded: (snapshots: [HealthItemSnapshot], meds: [MedicationSnapshot]) = await withCheckedContinuation { continuation in
             bridge.loadItemsWithDetails(lensTag: "HEALTH") { details in
-                let mapped = details.map { detail in
+                let snapshots = details.map { detail in
                     HealthItemSnapshot(
                         id: detail.id,
                         title: detail.title,
@@ -409,22 +410,23 @@ struct HealthHubView: View {
                         expiryDateMillis: detail.expiryDateMillis
                     )
                 }
-                continuation.resume(returning: mapped)
+                continuation.resume(returning: (snapshots, Self.computeMedications(details, nowMillis: nowMillis)))
             }
         }
+        guard !DecoySessionState.shared.isDecoy else {
+            prescriptions = []
+            return
+        }
 
-        var loadedItems: [MedicalSubscriptionItem] = []
-        let cal = Calendar.current
         let now = Date()
         let todayKeyFmt = DateFormatter()
         todayKeyFmt.dateFormat = "yyyy-MM-dd"
         let todayStamp = todayKeyFmt.string(from: now)
 
-        for snap in snapshots {
+        // Zero-effort auto-fill: if the user scanned a medical insurance card, populate Emergency Medical ID automatically
+        for snap in loaded.snapshots {
             let meta = Self.parseMetadata(snap.parsedMetadataJson)
             let blob = "\(snap.title) \(meta["Document Type"] ?? "") \(meta["Medication"] ?? "") \(snap.summary ?? "")".lowercased()
-
-            // Zero-effort auto-fill: if the user scanned a medical insurance card, populate Emergency Medical ID automatically
             if blob.contains("insurance") || blob.contains("تأمين") || meta["Policy Number"] != nil || meta["Member ID"] != nil {
                 if medicalProfile.insuranceProvider.isEmpty,
                    let provider = meta["Merchant / Issuer"] ?? meta["Provider"] ?? (!snap.title.isEmpty ? snap.title : nil) {
@@ -435,62 +437,65 @@ struct HealthHubView: View {
                     medicalProfile.memberId = member
                 }
             }
+        }
 
-            let isRxOrMed = meta["Medication"] != nil
-                || meta["Dosage"] != nil
-                || meta["Rx Number"] != nil
-                || blob.contains("prescription")
-                || blob.contains("medication")
-                || blob.contains("supplement")
-                || blob.contains("pharmacy")
-                || blob.contains("tablet")
-                || blob.contains("capsule")
-                || blob.range(of: #"\d\s?mg\b"#, options: .regularExpression) != nil
-                || blob.contains("روشتة")
-                || blob.contains("دواء")
-                || blob.contains("صيدلية")
-
-            guard isRxOrMed else { continue }
-
-            let refillDate: Date
-            let daysLeft: Int
-            if snap.expiryDateMillis > 0 {
-                refillDate = Date(timeIntervalSince1970: Double(snap.expiryDateMillis) / 1000.0)
-                daysLeft = max(0, cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: refillDate)).day ?? 0)
-            } else {
-                // No date on the document: show "No refill date" rather than a made-up countdown.
-                refillDate = now
-                daysLeft = 0
-            }
-
+        // The list, its order and the refill countdown come from the shared VaultMedications
+        // builder: only saved prescriptions, and no refill date unless one was saved.
+        prescriptions = loaded.meds.map { med in
+            let daysLeft = med.refillInDays ?? 0
             let totalCycle = max(daysLeft, 30)
-            let doctor = meta["Doctor"] ?? meta["Pharmacy"] ?? meta["Merchant / Issuer"] ?? String(localized: "Saved in Health Vault")
-            let dosage = meta["Dosage"] ?? meta["Medication"] ?? snap.summary ?? String(localized: "As directed")
-            let rxNum = meta["Rx Number"] ?? meta["Reference"] ?? String(snap.id.suffix(6)).uppercased()
-            let cost = meta["Total Amount"] ?? meta["Monthly Cost"] ?? "—"
-            let doseKey = "nemory_dose_\(snap.id)_\(todayStamp)"
-
-            loadedItems.append(MedicalSubscriptionItem(
-                id: snap.id,
-                name: snap.title,
-                category: meta["Document Type"] ?? "Prescription",
-                doctorOrPharmacy: doctor,
-                dosageInstructions: dosage,
-                nextRefillDate: refillDate,
+            return MedicalSubscriptionItem(
+                id: med.id,
+                name: med.name,
+                category: med.category ?? "Prescription",
+                doctorOrPharmacy: med.prescriber ?? String(localized: "Saved in Health Vault"),
+                dosageInstructions: med.dosage ?? med.frequency ?? String(localized: "As directed"),
+                nextRefillDate: med.refillInDays.map { now.addingTimeInterval(Double($0) * 86400) } ?? now,
                 daysRemaining: daysLeft,
                 totalCycleDays: totalCycle,
                 pillsLeft: daysLeft,
                 totalPills: totalCycle,
-                rxNumber: rxNum,
-                monthlyCost: cost,
+                rxNumber: med.rxNumber ?? String(med.id.suffix(6)).uppercased(),
+                monthlyCost: med.cost ?? "—",
                 autoRefillActive: false,
-                didTakeDoseToday: UserDefaults.standard.bool(forKey: doseKey),
-                hasRefillDate: snap.expiryDateMillis > 0
-            ))
+                didTakeDoseToday: UserDefaults.standard.bool(forKey: "nemory_dose_\(med.id)_\(todayStamp)"),
+                hasRefillDate: med.refillInDays != nil
+            )
         }
+    }
 
-        prescriptions = loadedItems.sorted {
-            ($0.hasRefillDate ? $0.daysRemaining : Int.max) < ($1.hasRefillDate ? $1.daysRemaining : Int.max)
+    private struct MedicationSnapshot: Sendable {
+        let id: String
+        let name: String
+        let category: String?
+        let prescriber: String?
+        let dosage: String?
+        let frequency: String?
+        let refillInDays: Int?
+        let rxNumber: String?
+        let cost: String?
+    }
+
+    private nonisolated static func computeMedications(_ details: [VaultItemDetail], nowMillis: Int64) -> [MedicationSnapshot] {
+        let items = IosLensInput.shared.from(details: details)
+        let byId = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var metaById: [String: [String: String]] = [:]
+        for detail in details {
+            metaById[detail.id] = IosLensMapping.shared.parseMetadata(raw: detail.parsedMetadataJson)
+        }
+        return VaultMedications.shared.from(items: items, now: nowMillis).map { med in
+            let meta = metaById[med.itemId] ?? [:]
+            return MedicationSnapshot(
+                id: med.itemId,
+                name: med.name,
+                category: byId[med.itemId]?.subtype,
+                prescriber: med.prescriber,
+                dosage: med.dosage,
+                frequency: med.frequency,
+                refillInDays: med.refillInDays.map { Int($0.int32Value) },
+                rxNumber: meta["Rx Number"] ?? meta["Reference"],
+                cost: meta["Total Amount"] ?? meta["Monthly Cost"]
+            )
         }
     }
 

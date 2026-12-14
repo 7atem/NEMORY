@@ -1,6 +1,116 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Purchases & receipts": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المشتريات والإيصالات"
+          }
+        }
+      }
+    },
+    "Bills & utilities": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفواتير والخدمات"
+          }
+        }
+      }
+    },
+    "Invoices": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الفواتير التجارية"
+          }
+        }
+      }
+    },
+    "Subscriptions": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاشتراكات"
+          }
+        }
+      }
+    },
+    "Other": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أخرى"
+          }
+        }
+      }
+    },
+    "Warranty": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ضمان"
+          }
+        }
+      }
+    },
+    "No upcoming trip saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد رحلة قادمة محفوظة"
+          }
+        }
+      }
+    },
+    "Passport valid for this trip": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جواز السفر صالح لهذه الرحلة"
+          }
+        }
+      }
+    },
+    "Passport expires within 6 months of return": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ينتهي جواز السفر خلال 6 أشهر من العودة"
+          }
+        }
+      }
+    },
+    "Check passport expiry date": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحقّق من تاريخ انتهاء جواز السفر"
+          }
+        }
+      }
+    },
+    "No passport saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد جواز سفر محفوظ"
+          }
+        }
+      }
+    },
     "%@ • Gate %@ • Seat %@": {
       "localizations": {
         "ar": {

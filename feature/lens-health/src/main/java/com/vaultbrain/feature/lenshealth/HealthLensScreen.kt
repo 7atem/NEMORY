@@ -1,5 +1,8 @@
 package com.vaultbrain.feature.lenshealth
 
+import com.vaultbrain.core.common.lens.toLensItems
+import com.vaultbrain.shared.lens.VaultMedication
+import com.vaultbrain.shared.lens.VaultMedications
 import com.vaultbrain.core.common.ui.withContentDirection
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -80,7 +83,7 @@ fun HealthLensScreen(
     // The user's own medications, from their saved prescriptions.
     val showFirstRun = items.isEmpty() && !isDemoMode
     val realMedications = remember(items, now, isDemoMode) {
-        if (isDemoMode) emptyList() else VaultMedications.from(items, now)
+        if (isDemoMode) emptyList() else VaultMedications.from(items.toLensItems(), now)
     }
 
     var airQuality by remember { mutableStateOf<AirQualitySnapshot?>(null) }
