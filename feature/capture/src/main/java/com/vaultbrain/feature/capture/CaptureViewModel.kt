@@ -20,6 +20,8 @@ import com.vaultbrain.core.ai.llm.LlmClient
 import com.vaultbrain.core.ai.llm.LlmImageInput
 import com.vaultbrain.core.ai.llm.gemma.GemmaModelManager
 import com.vaultbrain.core.ai.llm.gemma.OnDeviceModelStatus
+import com.vaultbrain.core.ai.vision.ArabicOcrPostProcess
+import com.vaultbrain.core.ai.vision.ArabicTextRecognizer
 import com.vaultbrain.core.ai.vision.VisionAnalyzer
 import com.vaultbrain.core.common.UserExperienceFrequency
 import com.vaultbrain.core.ai.heuristics.experience.ExperienceParserRegistry
@@ -62,6 +64,7 @@ class CaptureViewModel @Inject constructor(
     private val alertManager: UnifiedAlertManager,
     private val mediaVaultStorage: MediaVaultStorage,
     private val latinRecognizer: TextRecognizer,
+    private val arabicRecognizer: ArabicTextRecognizer,
     private val experienceFrequency: UserExperienceFrequency,
     private val captureEnrichmentGenerator: CaptureEnrichmentGenerator,
     private val llmClient: LlmClient,
@@ -678,8 +681,14 @@ class CaptureViewModel @Inject constructor(
         }.filter { it.isNotBlank() }.joinToString("\n\n").trim()
     }
 
-    private suspend fun recognizeBestCandidate(bitmap: Bitmap): String {
-        return runCatching { latinRecognizer.recognizeBestDocument(bitmap) }.getOrDefault("")
+    /**
+     * ML Kit reads the Latin text; the on-device PaddleOCR pass runs at the same time and adds the
+     * Arabic lines ML Kit cannot read. Either pass failing leaves the other's text.
+     */
+    private suspend fun recognizeBestCandidate(bitmap: Bitmap): String = coroutineScope {
+        val arabic = async { runCatching { arabicRecognizer.recognizeArabicLines(bitmap) }.getOrDefault(emptyList()) }
+        val latin = runCatching { latinRecognizer.recognizeBestDocument(bitmap) }.getOrDefault("")
+        ArabicOcrPostProcess.merge(latin, arabic.await())
     }
 
 

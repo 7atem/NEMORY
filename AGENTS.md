@@ -99,7 +99,7 @@ answer limitations, and the Gmail/tasks authorization and sync work still needed
   full CPU vision is therefore hardware-gated and disabled for production use, with Qwen3-VL-2B serving
   as an on-device text LLM over deterministic OCR evidence.
   `ArabicScriptCoverage` + `ArabicDocumentTranscriber` add an experimental VL
-  transcription path for Arabic documents (ML Kit OCR is Latin-only), gated by
+  transcription path for Arabic documents (superseded for normal use by the PaddleOCR pass), gated by
   `nemory.arabicVlExperiment` (default false); extracted values must appear verbatim
   in the VL transcription.
   `QwenLlmClient.supportsImageInput()` is false unless `nemory.arabicVlExperiment` is set, so
@@ -211,7 +211,14 @@ matching — do not insert suggestions into the membership table.
      preview. Plain images are decoded once at a 2400 px cap and reused for OCR + vision.
    - OCR runs raw + contrast-enhanced passes **concurrently** through the shared
      `TextRecognizer` (`recognizeBestDocument`), with a conditional 90°/180°/270° retry.
-     The installed recognizer is Latin-script only; Arabic UI support does not imply Arabic OCR.
+     ML Kit's installed recognizer is Latin-script only. `ArabicTextRecognizer` (`core/ai/vision`)
+     runs PaddleOCR PP-OCRv5 (detector + Arabic recognizer, ONNX in `assets/ocr`, Apache-2.0) on the
+     same bitmap at the same time and `ArabicOcrPostProcess.merge` appends its Arabic lines after the
+     Latin text (Latin stays first so parsers see the same input). The recognizer reads in visual
+     order; `toLogicalOrder` restores reading order. Mixed Arabic/Latin lines are read reliably only
+     for their Arabic part, which is why Latin comes from ML Kit. The ONNX Runtime library ships for
+     arm64-v8a and x86_64 only; elsewhere the pass reports unavailable and capture continues. Models
+     are regenerated reproducibly by `tools/ocr-models/convert.sh` (workflow `ocr-models.yml`).
    - `VisionAnalyzer.analyze()` runs colors/labels/barcodes/classifier concurrently.
    - `HeuristicExtractor` merges OCR text, barcodes, vision objects, and the neural
      classification into metadata/lens tags/confidence.

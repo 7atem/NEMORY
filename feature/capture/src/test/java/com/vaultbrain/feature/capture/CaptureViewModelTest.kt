@@ -30,6 +30,7 @@ class CaptureViewModelTest {
     private val alertManager = mockk<UnifiedAlertManager>()
     private val mediaVaultStorage = mockk<MediaVaultStorage>()
     private val latinRecognizer = mockk<TextRecognizer>()
+    private val arabicRecognizer = mockk<com.vaultbrain.core.ai.vision.ArabicTextRecognizer>(relaxed = true)
     private val experienceFrequency = mockk<UserExperienceFrequency>()
     private val captureEnrichmentGenerator = mockk<CaptureEnrichmentGenerator>()
     private val llmClient = mockk<LlmClient>()
@@ -46,6 +47,7 @@ class CaptureViewModelTest {
         alertManager = alertManager,
         mediaVaultStorage = mediaVaultStorage,
         latinRecognizer = latinRecognizer,
+        arabicRecognizer = arabicRecognizer,
         experienceFrequency = experienceFrequency,
         captureEnrichmentGenerator = captureEnrichmentGenerator,
         llmClient = llmClient,
