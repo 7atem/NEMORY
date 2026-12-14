@@ -8,9 +8,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ExperimentalComposeApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.AccessibilitySyncOptions
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
@@ -25,12 +23,10 @@ import platform.UIKit.UIViewController
  * recreating or cross-boundary state writes deadlock Kotlin/Native under
  * XCUITest.
  */
-@OptIn(ExperimentalComposeApi::class)
-fun MainViewController(): UIViewController = ComposeUIViewController(
-    configure = {
-        accessibilitySyncOptions = AccessibilitySyncOptions.Always(debugLogger = null)
-    }
-) {
+// Compose Multiplatform 1.12 removed `accessibilitySyncOptions`: the accessibility tree
+// is now synced on demand whenever iOS accessibility (VoiceOver or XCUITest) reads it,
+// so the old `AccessibilitySyncOptions.Always` setting is no longer needed.
+fun MainViewController(): UIViewController = ComposeUIViewController {
     val arabic = SampleLanguageState.isArabic.value
 
     // Sibling composables at the root container overlap; the toggle and the
