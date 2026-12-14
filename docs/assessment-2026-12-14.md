@@ -215,7 +215,7 @@ Both apps are in good shape for a **private beta**. They are not ready for a **p
 | M4 Screenshot protection | **Unchanged.** Kept off at the owner's earlier request. |
 | M5 Vector store disclosure | **Open.** Belongs in the store privacy listing. |
 | M6 Maven mirror | **Downgraded to low.** On closer reading, CI never uses the aliyun mirrors (they are skipped when `CI` is set), and locally the official repositories are tried first. Dependency verification is still a nice-to-have. |
-| M7 Toolchain upgrade | **Open, proposed as its own piece of work.** Compose BOM 2026.12.00 needs Kotlin ≥ 2.2, which also moves KSP, Compose Multiplatform and the KMP iOS framework. |
+| M7 Toolchain upgrade | **Fixed in the toolchain PR.** Compose BOM 2026.12.00, Kotlin 2.3.21, KSP 2.3.15, Compose Multiplatform 1.12.2, kotlinx-serialization 1.10.0, compileSdk 37.1 (targetSdk unchanged). The catalog's old Kotlin 2.0.21 was never in effect: AGP 9.3.2 already forced Kotlin Gradle plugin 2.2.10. The Travel tile stacking stays, because auto-size would shrink text a user enlarged. |
 | M8 Real name in demo data | **Fixed.** Replaced with the fictional "Alex Morgan" on Android, iOS and shared; the stale catalog entry is removed. |
 | L1 `!!` audit | **Done, no change needed.** Model-output parsing is wrapped in `runCatching`, and every other use follows an explicit null check. |
 | L2 System-search stubs | **Fixed by removal.** The unused Android AppSearch and iOS Spotlight managers are deleted. Indexing vault titles there would show them without the app lock. |

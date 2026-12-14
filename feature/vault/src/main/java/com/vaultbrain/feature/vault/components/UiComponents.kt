@@ -218,7 +218,7 @@ fun VaultItemCard(
                     if (sharedTransitionScope != null && animatedVisibilityScope != null) {
                         with(sharedTransitionScope) {
                             imageModifier = imageModifier.sharedElement(
-                                state = rememberSharedContentState(key = "image_${item.id}"),
+                                sharedContentState = rememberSharedContentState(key = "image_${item.id}"),
                                 animatedVisibilityScope = animatedVisibilityScope
                             )
                         }
