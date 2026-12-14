@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install converter
-        run: pip install paddlepaddle==3.2.2 paddle2onnx==2.1.0 onnx==1.17.0 pyyaml
+        run: pip install paddlepaddle==3.2.2 paddle2onnx==2.1.0 onnx==1.17.0 pyyaml packaging
       - name: Convert official PP-OCRv5 models
         run: bash tools/ocr-models/convert.sh out
       - uses: actions/upload-artifact@v4
