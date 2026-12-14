@@ -2,11 +2,13 @@ package com.vaultbrain.feature.capture.worker
 
 import android.content.Context
 import androidx.hilt.work.HiltWorker
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.vaultbrain.core.ai.llm.DeviceLoadGuard
 import com.vaultbrain.core.ai.llm.LlmClient
 import com.vaultbrain.core.database.repository.VaultRepository
 import com.vaultbrain.core.ai.embeddings.TextEmbeddingModel
@@ -24,7 +26,8 @@ class VaultInsightsWorker @AssistedInject constructor(
     private val repository: VaultRepository,
     private val llmClient: LlmClient,
     private val embeddingModel: TextEmbeddingModel,
-    private val vectorStore: VectorStore
+    private val vectorStore: VectorStore,
+    private val loadGuard: DeviceLoadGuard
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
@@ -32,6 +35,9 @@ class VaultInsightsWorker @AssistedInject constructor(
             return Result.retry()
         }
         if (!llmClient.isAvailable() || !embeddingModel.isAvailable()) {
+            return Result.retry()
+        }
+        if (loadGuard.shouldPauseBackgroundInference()) {
             return Result.retry()
         }
 
@@ -109,11 +115,18 @@ class VaultInsightsWorker @AssistedInject constructor(
         private val TAG_REGEX = Regex("\"tag\":\\s*\"(.*?)\"")
 
         fun enqueue(context: Context) {
+            // Up to 15 model calls in the background: only while charging with a healthy battery.
+            val constraints = Constraints.Builder()
+                .setRequiresCharging(true)
+                .setRequiresBatteryNotLow(true)
+                .build()
             val request = PeriodicWorkRequestBuilder<VaultInsightsWorker>(1, TimeUnit.DAYS)
+                .setConstraints(constraints)
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
+                // UPDATE applies the new constraints to schedules created by older versions.
+                ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
         }

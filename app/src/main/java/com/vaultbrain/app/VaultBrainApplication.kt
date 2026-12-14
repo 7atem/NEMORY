@@ -9,6 +9,7 @@ import com.vaultbrain.core.ai.llm.gemma.GemmaDownloadEligibility
 import com.vaultbrain.core.ai.llm.gemma.GemmaModelManager
 import com.vaultbrain.core.ai.llm.gemma.OnDeviceModelStatus
 import com.vaultbrain.core.ai.llm.LlmClient
+import com.vaultbrain.core.ai.llm.QwenLlmClient
 import com.vaultbrain.core.ai.llm.di.Gemma
 import com.vaultbrain.core.notifications.GemmaDownloadPromptManager
 import com.vaultbrain.core.integrations.calendar.CalendarConnector
@@ -102,6 +103,29 @@ class VaultBrainApplication : Application(), Configuration.Provider, ImageLoader
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val gemmaRuntimeActivated = MutableStateFlow(false)
+
+    /**
+     * The downloaded language model holds about 2 GB of native memory. When the system asks for
+     * memory back, free it if no generation is running; it reloads on the next request.
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        @Suppress("DEPRECATION")
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            releaseIdleLanguageModel()
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() {
+        super.onLowMemory()
+        releaseIdleLanguageModel()
+    }
+
+    private fun releaseIdleLanguageModel() {
+        if (!::gemmaLlmClient.isInitialized) return
+        (gemmaLlmClient.get() as? QwenLlmClient)?.releaseIfIdle()
+    }
 
     override fun onCreate() {
         super.onCreate()
