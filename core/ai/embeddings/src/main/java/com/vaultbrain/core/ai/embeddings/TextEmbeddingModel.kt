@@ -11,6 +11,13 @@ interface TextEmbeddingModel {
     fun isAvailable(): Boolean
 
     /**
+     * Identifies the model that produced stored vectors. When it changes, vectors from the old
+     * model are cleared and items are re-embedded, because vectors from different models cannot
+     * be compared.
+     */
+    val modelId: String get() = "universal-sentence-encoder-lite/d100"
+
+    /**
      * Produces an embedding vector for the given [text].
      *
      * Implementations must normalize the returned vector if cosine similarity is used

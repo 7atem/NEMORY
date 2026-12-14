@@ -40,7 +40,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     // MediaPipe Tasks supplies the runtime used by the bundled text embedder.
-    implementation(libs.mediapipe.tasks.text)
 
     // Hilt
     implementation(libs.hilt.android)
