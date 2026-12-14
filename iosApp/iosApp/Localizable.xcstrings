@@ -8925,6 +8925,174 @@
           }
         }
       }
+    },
+    "No spending saved this month": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد إنفاق محفوظ لهذا الشهر"
+          }
+        }
+      }
+    },
+    "Receipts and bills dated this month will be broken down here.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستظهر هنا الإيصالات والفواتير المؤرخة بهذا الشهر مصنفة حسب الفئة."
+          }
+        }
+      }
+    },
+    "Export your records": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تصدير سجلاتك"
+          }
+        }
+      }
+    },
+    "A CSV of your saved receipts and bills, with each amount in its own currency.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملف CSV لإيصالاتك وفواتيرك المحفوظة، مع كل مبلغ بعملته الأصلية."
+          }
+        }
+      }
+    },
+    "%lld items in another currency not included": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عناصر بعملة أخرى غير مشمولة"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصرًا بعملة أخرى غير مشمول"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصر واحد بعملة أخرى غير مشمول"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld عنصر بعملة أخرى غير مشمول"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "عنصران بعملة أخرى غير مشمولين"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد عناصر بعملة أخرى"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item in another currency not included"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items in another currency not included"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld records ready to export": {
+      "localizations": {
+        "ar": {
+          "variations": {
+            "plural": {
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld سجلات جاهزة للتصدير"
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld سجلًا جاهزًا للتصدير"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "سجل واحد جاهز للتصدير"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld سجل جاهز للتصدير"
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "سجلان جاهزان للتصدير"
+                }
+              },
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لا توجد سجلات للتصدير"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld record ready to export"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld records ready to export"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"

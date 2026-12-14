@@ -163,7 +163,8 @@ final class TripClusteringEngine: ObservableObject {
         var lodging: [TripDocItem] = []
         var identity: [TripDocItem] = []
         var expenses: [TripDocItem] = []
-        var totalSpend: Double = 0
+        // Spend per currency; a trip paid in AED and USD shows both, never one relabelled sum.
+        var spendByCurrency: [String: Double] = [:]
         var detectedDestination: String? = nil
         var earliestDate: Date? = nil
         var latestDate: Date? = nil
@@ -218,8 +219,9 @@ final class TripClusteringEngine: ObservableObject {
             let docType = meta["Document Type"] ?? "Travel Document"
             let merchant = meta["Merchant / Issuer"] ?? meta["Airline"] ?? meta["Hotel"] ?? ""
             let amountStr = meta["Total Amount"] ?? meta["Amount"] ?? meta["Price"]
-            if let amountStr, let val = Self.extractNumericAmount(amountStr) {
-                totalSpend += val
+            if let amountStr, let val = Self.extractNumericAmount(amountStr), val > 0 {
+                let code = meta["Currency"].flatMap(VaultCurrency.detect) ?? VaultCurrency.detect(amountStr)
+                spendByCurrency[code ?? "", default: 0] += val
             }
 
             let itemDate = snap.expiryDateMillis > 0
@@ -328,10 +330,10 @@ final class TripClusteringEngine: ObservableObject {
             ? start.formatted(date: .abbreviated, time: .omitted)
             : "\(start.formatted(date: .abbreviated, time: .omitted)) – \(end.formatted(date: .abbreviated, time: .omitted))"
 
-        let spendFmt = NumberFormatter()
-        spendFmt.numberStyle = .currency
-        spendFmt.currencySymbol = "$"
-        let totalSpendStr = totalSpend > 0 ? (spendFmt.string(from: NSNumber(value: totalSpend)) ?? String(format: "$%.2f", totalSpend)) : "—"
+        let totalSpendStr = spendByCurrency.isEmpty ? "—" : spendByCurrency
+            .sorted { $0.value > $1.value }
+            .map { VaultCurrency.format($0.value, code: $0.key.isEmpty ? nil : $0.key) }
+            .joined(separator: " + ")
 
         let binder = TripBinder(
             id: "vault-trip-binder",
