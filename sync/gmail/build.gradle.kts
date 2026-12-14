@@ -7,7 +7,9 @@ plugins {
 
 android {
     namespace = "com.vaultbrain.sync.gmail"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 29

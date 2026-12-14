@@ -9,7 +9,9 @@ plugins {
 
 android {
     namespace = "com.vaultbrain.core.common"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 29

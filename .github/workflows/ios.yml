@@ -30,7 +30,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Install Android SDK required by Gradle configuration
-        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
       - name: Select and record Apple toolchain
         run: |
           set -euo pipefail
@@ -168,7 +168,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Install Android SDK required by Gradle configuration
-        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
       - name: Select Apple toolchain
         run: |
           set -euo pipefail

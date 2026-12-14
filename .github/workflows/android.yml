@@ -17,7 +17,7 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Install native toolchain
-        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'ndk;27.2.12479018' 'cmake;3.22.1' 'platforms;android-36' 'build-tools;36.0.0'
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'ndk;27.2.12479018' 'cmake;3.22.1' 'platforms;android-37.1' 'build-tools;36.0.0'
       - name: Validate bilingual resources
         run: python3 scripts/check_localization.py
       - name: Build and test including native runtime

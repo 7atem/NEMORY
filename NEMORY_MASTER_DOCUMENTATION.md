@@ -902,11 +902,13 @@ app and store listing if the publisher adopts a dedicated support or privacy add
 ### 8.1 Toolchain
 
 - Android Gradle Plugin 9.3.2
-- Kotlin 2.2.21
+- Kotlin 2.3.21, KSP 2.3.15
 - Java/JVM 17
-- compileSdk / targetSdk 36
+- compileSdk 37.1 (`release(37) { minorApiLevel = 1 }`, required by Compose 1.13), targetSdk 36
 - minSdk 29
-- Compose + Material 3
+- Compose BOM 2026.12.00 (Compose 1.13, Material 3 1.5) + Material 3
+- Compose Multiplatform 1.12.2 in `shared` (its iOS klibs are built with Kotlin 2.3.20, so
+  Kotlin must stay at 2.3.x or later; CMP 1.13 needs Kotlin 2.4)
 - Hilt dependency injection
 
 Use the checked-in Gradle wrapper. Android SDK components and a Java 17-compatible JDK

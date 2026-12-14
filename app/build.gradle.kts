@@ -27,7 +27,9 @@ val nativeRuntimeOmitted = providers.gradleProperty("nemory.skipNativeForTests")
 
 android {
     namespace = "com.vaultbrain.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.nemory.app"

@@ -108,11 +108,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.AnnotatedString
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.vaultbrain.shared.model.Classification
 import com.vaultbrain.shared.domain.LensId
@@ -1098,7 +1098,8 @@ private fun TranslationCard(
 private fun ExtractedTextCard(rawOcrText: String) {
     var expanded by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val clipboardScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(copied) {
         if (copied) {
@@ -1127,7 +1128,9 @@ private fun ExtractedTextCard(rawOcrText: String) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
                         onClick = {
-                            clipboard.setText(AnnotatedString(rawOcrText))
+                            clipboardScope.launch {
+                                clipboard.setClipEntry(ClipEntry(android.content.ClipData.newPlainText(null, rawOcrText)))
+                            }
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             copied = true
                         }
@@ -1387,7 +1390,7 @@ private fun CapturedMediaCard(uri: String, mimeType: String?, itemId: String) {
                 if (sharedTransitionScope != null && animatedVisibilityScope != null) {
                     with(sharedTransitionScope) {
                         imageModifier = imageModifier.sharedElement(
-                            state = rememberSharedContentState(key = "image_${itemId}"),
+                            sharedContentState = rememberSharedContentState(key = "image_${itemId}"),
                             animatedVisibilityScope = animatedVisibilityScope
                         )
                     }

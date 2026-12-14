@@ -70,13 +70,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -678,7 +681,8 @@ private fun AssistantBubble(
     modifier: Modifier = Modifier
 ) {
     if (text.isBlank() && evidence == null) return
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val clipboardScope = rememberCoroutineScope()
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var copied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
@@ -758,7 +762,9 @@ private fun AssistantBubble(
                                 }
                                 if (text.isNotBlank()) add(text)
                             }.joinToString("\n")
-                            clipboard.setText(AnnotatedString(copyText))
+                            clipboardScope.launch {
+                                clipboard.setClipEntry(ClipEntry(android.content.ClipData.newPlainText(null, copyText)))
+                            }
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             copied = true
                         }
