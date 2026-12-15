@@ -26,7 +26,12 @@ import platform.posix.memcpy
  */
 object IosVaultBridge {
     private val database by lazy { getSharedVaultDatabase() }
-    private val repository by lazy { VaultRepository(database) }
+    private val repository by lazy {
+        VaultRepository(
+            database,
+            com.vaultbrain.shared.embeddings.SemanticSearch(com.vaultbrain.shared.embeddings.IosEmbeddingAssets::load),
+        )
+    }
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
         NSLog("Nemory IosVaultBridge coroutine error: %@", throwable.message ?: "unknown")
     }
@@ -73,6 +78,7 @@ object IosVaultBridge {
             archivedListeners.toList().forEach { it(emptyList()) }
             collectionListeners.toList().forEach { it(emptyList()) }
             brainListeners.toList().forEach { it(emptyList()) }
+            repository.clearSemanticCache()
         }
     }
 

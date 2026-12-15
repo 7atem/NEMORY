@@ -83,6 +83,12 @@ answer limitations, and the Gmail/tasks authorization and sync work still needed
   lookup table truncated to 100 dims, int8, 11 MB in `assets/embeddings`, pure Kotlin, so Arabic and
   English queries find documents in either language). Rebuilt by `tools/embedding-model/convert.py`
   (workflow `embedding-model.yml`, which also scores it against the old encoder). MobileCLIP stays disabled.
+  The tokenizer, table and `SemanticSearch` ranker live in KMP `shared/.../embeddings` (only NFD
+  decomposition is per platform), so iOS search uses the same model: the shared `VaultRepository`
+  lists keyword (FTS) matches first, then items above `SemanticSearch.DEFAULT_MIN_SCORE` (0.35,
+  calibrated in `SemanticSearchCalibrationTest`: no unrelated test document reaches it), and Brain's
+  iOS fallback uses it before substring matching. iOS bundles the same two asset files via
+  `iosApp/project.yml` and keeps vectors only in memory, cleared on Decoy Mode.
 - `core/ai/rag` — `RagEngine` retrieval/rerank/answer pipeline (reads the vector store,
   validates numbered claim citations, and can add matching bounded external context).
 - `core/ai/llm` — tiered on-device providers. `TieredLlmClientSelector` prefers the

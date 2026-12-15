@@ -3,6 +3,7 @@ package com.vaultbrain.shared.data
 import com.vaultbrain.shared.database.SharedVaultDatabase
 import com.vaultbrain.shared.database.dao.PersonalCollectionRow
 import com.vaultbrain.shared.database.entity.VaultItemEntity
+import com.vaultbrain.shared.embeddings.SemanticSearch
 import com.vaultbrain.shared.model.SourceType
 import com.vaultbrain.shared.util.currentTimeMillis
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +19,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * Lives in commonMain so any platform shell (SwiftUI demos today, shared
  * Compose screens tomorrow) drives the same code path.
  */
-class VaultRepository(private val database: SharedVaultDatabase) {
+class VaultRepository(
+    private val database: SharedVaultDatabase,
+    /** Optional meaning-based ranking added after keyword matches (iOS search and Brain). */
+    private val semanticSearch: SemanticSearch? = null,
+) {
 
     private val items get() = database.vaultItemDao()
 
@@ -41,9 +46,37 @@ class VaultRepository(private val database: SharedVaultDatabase) {
     fun observeSearch(query: String): Flow<List<VaultItemSummary>> {
         val sanitized = sanitizeFtsQuery(query)
         if (sanitized == null) return observeItems()
-        return items.observeSearchFts(sanitized).map { list ->
+        val semantic = semanticSearch ?: return items.observeSearchFts(sanitized).map { list ->
             list.filter { !it.isArchived }.map { it.toSummary() }
         }
+        // Keyword matches first, then items that match by meaning (for example an English query
+        // and an Arabic document). Re-evaluated whenever the vault changes.
+        return items.observeActive().map { active ->
+            val keyword = items.searchFts(sanitized).filter { !it.isArchived }
+            val seen = keyword.mapTo(HashSet()) { it.id }
+            val byId = active.associateBy { it.id }
+            val related = semantic.rank(query, active.filter { it.id !in seen }.map { it.toSemanticDocument() })
+                .mapNotNull { (id, _) -> byId[id] }
+            (keyword + related).map { it.toSummary() }
+        }
+    }
+
+    /** Drops cached search vectors, for example when Decoy Mode starts. */
+    suspend fun clearSemanticCache() {
+        semanticSearch?.clear()
+    }
+
+    private fun VaultItemEntity.toSemanticDocument(): SemanticSearch.Document {
+        val details = buildString {
+            append(title)
+            summary?.takeIf { it.isNotBlank() }?.let { append(". ").append(it) }
+            userNotes?.takeIf { it.isNotBlank() }?.let { append(". ").append(it) }
+            parseMetadataMap(parsedMetadata).values.filter { it.isNotBlank() }
+                .joinTo(this, prefix = ". ", separator = ". ")
+            val tagList = parseLensTags(tags)
+            if (tagList.isNotEmpty()) tagList.joinTo(this, prefix = ". ", separator = ", ")
+        }
+        return SemanticSearch.Document(id = id, details = details, ocrText = rawOcrText)
     }
 
     private fun sanitizeFtsQuery(query: String, useOr: Boolean = false): String? {
@@ -313,6 +346,11 @@ class VaultRepository(private val database: SharedVaultDatabase) {
                     if (orQuery != null) {
                         visible = items.searchFts(orQuery).filter { !it.isArchived && !it.isStealth }
                     }
+                }
+                if (visible.isEmpty() && semanticSearch != null) {
+                    val byId = active.associateBy { it.id }
+                    visible = semanticSearch.rank(q, active.map { it.toSemanticDocument() }, limit = 5)
+                        .mapNotNull { (id, _) -> byId[id] }
                 }
                 if (visible.isEmpty()) {
                     // Fallback substring match across title, summary, notes, and metadata for quoted/Arabic queries

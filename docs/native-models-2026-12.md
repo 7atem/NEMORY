@@ -2,7 +2,17 @@
 
 December 2026. This is a research note, not a release decision. Every option below runs on the device, is free, and sends nothing to a cloud AI, as AGENTS.md requires. Claims from vendor pages are marked as such; nothing here has been measured on a Nemory test device yet.
 
-## What the apps use today
+## Status, 15 December 2026
+
+- **Done: Arabic OCR on Android** (PR 21). PaddleOCR PP-OCRv5 detector and Arabic recognizer through ONNX Runtime, merged after ML Kit's Latin text. Reads a rendered Arabic bill exactly on the emulator in under a second; mixed Arabic/Latin lines are read reliably only for the Arabic part.
+- **Done: multilingual search on both apps** (PRs 22 and this one). Instead of EmbeddingGemma (gated under the Gemma license, so it cannot be downloaded by the app without each user accepting terms), both apps use sentence-transformers' `static-similarity-mrl-multilingual-v1` (Apache-2.0): a lookup table, 11 MB, no ML runtime, under 1 ms per text. On our bilingual test set it ranks the right document first for 12 of 12 queries (All-MiniLM/USE: 7 of 12). The code is shared Kotlin (`shared/.../embeddings`), so Android and iOS embed text identically. EmbeddingGemma remains the upgrade path if its license becomes workable.
+- **Done: runtime best practices on Android** (PR 20). Thermal and battery-saver pauses, memory release on `onTrimMemory`, fallback between Qwen and Gemini Nano, a single retry when Nano reports busy, CPU vision off in production.
+- **Done: guided generation on iOS** (PR 19).
+- **Not done, needs real devices:** making Gemini Nano the first choice and benchmarking Gemma 4 E2B on the GPU (recommendation 3), and `RecognizeDocumentsRequest` on iOS. Both depend on measurements on physical phones.
+
+The rest of this note is the original research, kept for its reasoning and sources.
+
+## What the apps used at the time of this note
 
 | Job | Android | iOS |
 |---|---|---|
