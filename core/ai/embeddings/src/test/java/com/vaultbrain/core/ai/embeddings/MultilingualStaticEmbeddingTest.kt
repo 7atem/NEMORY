@@ -2,6 +2,7 @@ package com.vaultbrain.core.ai.embeddings
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.vaultbrain.shared.embeddings.StaticEmbeddingTable
 import org.junit.Test
 import java.io.File
 
@@ -9,8 +10,8 @@ class MultilingualStaticEmbeddingTest {
 
     private val table: StaticEmbeddingTable by lazy {
         StaticEmbeddingTable.load(
-            vocabulary = File("src/main/assets/embeddings/multilingual_static_vocab.txt").inputStream(),
-            table = File("src/main/assets/embeddings/multilingual_static_100.bin").inputStream()
+            vocabulary = File("src/main/assets/embeddings/multilingual_static_vocab.txt").readText(),
+            table = File("src/main/assets/embeddings/multilingual_static_100.bin").readBytes()
         )
     }
 

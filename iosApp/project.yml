@@ -18,6 +18,11 @@ targets:
     platform: iOS
     sources:
       - path: iosApp
+      # Multilingual search embedding table, shared with Android (see shared/.../embeddings).
+      - path: ../core/ai/embeddings/src/main/assets/embeddings/multilingual_static_vocab.txt
+        buildPhase: resources
+      - path: ../core/ai/embeddings/src/main/assets/embeddings/multilingual_static_100.bin
+        buildPhase: resources
     info:
       path: iosApp/Info.plist
       properties:
