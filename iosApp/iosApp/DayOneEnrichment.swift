@@ -188,8 +188,7 @@ final class PhotoLibraryScanner: ObservableObject {
             let options = PHFetchOptions()
             options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
             options.predicate = NSPredicate(
-                format: "mediaType == %d AND creationDate >= %@",
-                PHAssetMediaType.image.rawValue,
+                format: "creationDate >= %@",
                 cutoffDate as NSDate
             )
             options.fetchLimit = maxAssets * 2

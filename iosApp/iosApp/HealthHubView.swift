@@ -9,7 +9,9 @@ import HealthKit
 final class HealthKitConnector: ObservableObject {
     static let shared = HealthKitConnector()
 
-    private let healthStore = HKHealthStore()
+    private lazy var healthStore: HKHealthStore? = {
+        HKHealthStore.isHealthDataAvailable() ? HKHealthStore() : nil
+    }()
 
     @Published var isHealthKitAvailable: Bool = false
     @Published var isAuthorized: Bool = false
@@ -64,6 +66,11 @@ final class HealthKitConnector: ObservableObject {
             readTypes.insert(sleepType)
         }
 
+        guard let healthStore else {
+            self.authorizationStatusText = String(localized: "Unsupported")
+            return
+        }
+
         do {
             try await healthStore.requestAuthorization(toShare: [], read: readTypes)
             self.isAuthorized = true
@@ -116,7 +123,7 @@ final class HealthKitConnector: ObservableObject {
     }
 
     private func queryCumulativeSum(identifier: HKQuantityTypeIdentifier, unit: HKUnit, predicate: NSPredicate) async -> Double? {
-        guard let quantityType = HKQuantityType.quantityType(forIdentifier: identifier) else { return nil }
+        guard let healthStore, let quantityType = HKQuantityType.quantityType(forIdentifier: identifier) else { return nil }
         return await withCheckedContinuation { continuation in
             let query = HKStatisticsQuery(quantityType: quantityType, quantitySamplePredicate: predicate, options: .cumulativeSum) { _, result, _ in
                 let value = result?.sumQuantity()?.doubleValue(for: unit)
@@ -127,7 +134,7 @@ final class HealthKitConnector: ObservableObject {
     }
 
     private func queryLatestQuantity(identifier: HKQuantityTypeIdentifier, unit: HKUnit) async -> Double? {
-        guard let quantityType = HKQuantityType.quantityType(forIdentifier: identifier) else { return nil }
+        guard let healthStore, let quantityType = HKQuantityType.quantityType(forIdentifier: identifier) else { return nil }
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierEndDate, ascending: false)
         return await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: quantityType, predicate: nil, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
@@ -139,7 +146,7 @@ final class HealthKitConnector: ObservableObject {
     }
 
     private func queryRecentSleepMinutes(endingAt now: Date) async -> Int? {
-        guard let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
+        guard let healthStore, let sleepType = HKCategoryType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
         let start = now.addingTimeInterval(-24 * 3600)
         let predicate = HKQuery.predicateForSamples(withStart: start, end: now, options: [])
         return await withCheckedContinuation { continuation in

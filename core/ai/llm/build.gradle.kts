@@ -60,7 +60,12 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags("-std=c++17")
-                arguments("-DGGML_NATIVE=OFF", "-DGGML_OPENMP=OFF")
+                arguments(
+                    "-DCMAKE_BUILD_TYPE=Release",
+                    "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--strip-all",
+                    "-DGGML_NATIVE=OFF",
+                    "-DGGML_OPENMP=OFF"
+                )
             }
         }
 

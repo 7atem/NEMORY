@@ -35,13 +35,22 @@ android {
         applicationId = "com.nemory.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 16
-        versionName = "1.3.0" + if (nativeRuntimeOmitted) "-nonative" else ""
+        versionCode = 17
+        versionName = "1.3.1" + if (nativeRuntimeOmitted) "-nonative" else ""
         buildConfigField("boolean", "NATIVE_RUNTIME_OMITTED", nativeRuntimeOmitted.toString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "x86_64")
+            isUniversalApk = false
         }
     }
 
@@ -96,6 +105,7 @@ android {
             excludes += "META-INF/DEPENDENCIES"
         }
         jniLibs {
+            useLegacyPackaging = true
             // The Arabic OCR runtime ships only for the 64-bit ABIs the on-device model supports;
             // on 32-bit devices the Arabic pass reports itself unavailable and capture continues.
             excludes += "lib/armeabi-v7a/libonnxruntime*.so"

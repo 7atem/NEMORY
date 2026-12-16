@@ -36,10 +36,6 @@ fun getSharedVaultDatabase(): SharedVaultDatabase {
     val protectionAttrs = mapOf<Any?, Any?>(
         NSFileProtectionKey to NSFileProtectionComplete
     )
-    // Protect the Documents directory itself so SQLite-created -wal/-shm files inherit NSFileProtectionComplete on first launch.
-    documentDirectory.path?.let { docsPath ->
-        fileManager.setAttributes(protectionAttrs, ofItemAtPath = docsPath, error = null)
-    }
 
     val dbPath = "${documentDirectory.path}/shared_vault.db"
     fun applyProtection() {
@@ -57,6 +53,7 @@ fun getSharedVaultDatabase(): SharedVaultDatabase {
     )
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.Default)
+        .fallbackToDestructiveMigration(dropAllTables = true)
         .build()
 
     applyProtection()
