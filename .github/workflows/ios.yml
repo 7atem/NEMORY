@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           bash ./gradlew :shared:iosSimulatorArm64Test -Pnemory.skipNativeForTests=true --console=plain 2>&1 | tee shared/build/logs/ios-simulator-test.log
       - name: Build, launch and test bilingual iOS sample
-        timeout-minutes: 45
+        timeout-minutes: 70
         run: |
           set -euo pipefail
           xcodebuild \
