@@ -33,15 +33,16 @@ class OnDeviceModelDownloadWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
+        val needsMmproj = BuildConfig.ARABIC_VL_EXPERIMENT
         if (!GemmaDownloadConfig.isValid(
                 url = BuildConfig.QWEN_MODEL_URL,
                 sha256 = BuildConfig.QWEN_MODEL_SHA256,
                 sizeBytes = BuildConfig.QWEN_MODEL_SIZE_BYTES
-            ) || !GemmaDownloadConfig.isValid(
+            ) || (needsMmproj && !GemmaDownloadConfig.isValid(
                 url = BuildConfig.QWEN_MMPROJ_URL,
                 sha256 = BuildConfig.QWEN_MMPROJ_SHA256,
                 sizeBytes = BuildConfig.QWEN_MMPROJ_SIZE_BYTES
-            )
+            ))
         ) {
             return Result.failure(workDataOf(KEY_ERROR to ERROR_INVALID_CONFIG))
         }
@@ -55,7 +56,8 @@ class OnDeviceModelDownloadWorker @AssistedInject constructor(
         val mmprojPartial = File(modelsDir, "${OnDeviceModelManager.MMPROJ_FILE_NAME}.partial")
         val mmprojTarget = File(modelsDir, OnDeviceModelManager.MMPROJ_FILE_NAME)
 
-        val totalBytesCombined = BuildConfig.QWEN_MODEL_SIZE_BYTES + BuildConfig.QWEN_MMPROJ_SIZE_BYTES
+        val totalBytesCombined = BuildConfig.QWEN_MODEL_SIZE_BYTES +
+            if (needsMmproj) BuildConfig.QWEN_MMPROJ_SIZE_BYTES else 0L
 
         return try {
             // 1. Download language model if not target existing
@@ -76,8 +78,8 @@ class OnDeviceModelDownloadWorker @AssistedInject constructor(
                 atomicRename(modelPartial, modelTarget)
             }
 
-            // 2. Download mmproj vision projector if not target existing
-            if (!mmprojTarget.exists()) {
+            // 2. Download mmproj vision projector only when experimental Arabic VL mode is enabled (saves 445 MB)
+            if (needsMmproj && !mmprojTarget.exists()) {
                 downloadFile(
                     urlStr = BuildConfig.QWEN_MMPROJ_URL,
                     expectedSizeBytes = BuildConfig.QWEN_MMPROJ_SIZE_BYTES,

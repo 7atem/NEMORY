@@ -90,12 +90,13 @@ class OnDeviceModelManager @Inject constructor(
         if (legacyGemmaFile.exists()) legacyGemmaFile.delete()
         if (legacyGemmaPartial.exists()) legacyGemmaPartial.delete()
 
+        val needsMmproj = BuildConfig.ARABIC_VL_EXPERIMENT
         _status.value = GemmaModelFileVerifier.resolveStatus(
             supported = supported,
             modelFile = modelFile,
             expectedModelSha256 = BuildConfig.QWEN_MODEL_SHA256,
-            mmprojFile = mmprojFile,
-            expectedMmprojSha256 = BuildConfig.QWEN_MMPROJ_SHA256
+            mmprojFile = if (needsMmproj) mmprojFile else null,
+            expectedMmprojSha256 = if (needsMmproj) BuildConfig.QWEN_MMPROJ_SHA256 else null
         )
     }
 
@@ -106,29 +107,30 @@ class OnDeviceModelManager @Inject constructor(
     /** Enqueues the model download after an explicit user request. */
     fun downloadModel() {
         if (!supported) return
+        val needsMmproj = BuildConfig.ARABIC_VL_EXPERIMENT
         if (!GemmaDownloadConfig.isValid(
                 url = BuildConfig.QWEN_MODEL_URL,
                 sha256 = BuildConfig.QWEN_MODEL_SHA256,
                 sizeBytes = BuildConfig.QWEN_MODEL_SIZE_BYTES
-            ) || !GemmaDownloadConfig.isValid(
+            ) || (needsMmproj && !GemmaDownloadConfig.isValid(
                 url = BuildConfig.QWEN_MMPROJ_URL,
                 sha256 = BuildConfig.QWEN_MMPROJ_SHA256,
                 sizeBytes = BuildConfig.QWEN_MMPROJ_SIZE_BYTES
-            )
+            ))
         ) {
             _status.value = OnDeviceModelStatus.ERROR
             return
         }
 
-        if (modelFile.exists() && mmprojFile.exists()) {
+        if (modelFile.exists() && (!needsMmproj || mmprojFile.exists())) {
             _status.value = OnDeviceModelStatus.QUEUED
             scope.launch {
                 val diskStatus = GemmaModelFileVerifier.resolveStatus(
                     supported = supported,
                     modelFile = modelFile,
                     expectedModelSha256 = BuildConfig.QWEN_MODEL_SHA256,
-                    mmprojFile = mmprojFile,
-                    expectedMmprojSha256 = BuildConfig.QWEN_MMPROJ_SHA256
+                    mmprojFile = if (needsMmproj) mmprojFile else null,
+                    expectedMmprojSha256 = if (needsMmproj) BuildConfig.QWEN_MMPROJ_SHA256 else null
                 )
                 if (diskStatus == OnDeviceModelStatus.READY) {
                     _status.value = OnDeviceModelStatus.READY

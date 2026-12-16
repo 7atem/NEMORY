@@ -94,8 +94,9 @@ answer limitations, and the Gmail/tasks authorization and sync work still needed
 - `core/ai/llm` — tiered on-device providers. `TieredLlmClientSelector` prefers the
   available Qwen3-VL-2B provider (`QwenLlmClient`, llama.cpp JNI), with Gemini Nano
   (`NanoPromptClient`, foreground-gated) as the text fallback and Gemma 3 1B int4 as
-  download fallback. `OnDeviceModelManager` verifies the language GGUF plus vision projector
-  in `filesDir/models/` using URL/SHA-256 configuration in `gradle.properties` (about 1.55 GB combined).
+  download fallback. `OnDeviceModelManager` verifies the language GGUF in `filesDir/models/`
+  (about 1.11 GB; the 445 MB vision projector `mmproj` is only downloaded and verified when
+  `BuildConfig.ARABIC_VL_EXPERIMENT` is enabled) using URL/SHA-256 configuration in `gradle.properties`.
   Legacy Gemma type aliases/qualifiers remain for compatibility. Native compilation
   requires NDK 27.2.12479018 + CMake 3.22.1 in the SDK; `-Pnemory.skipNativeForTests=true`
   skips it for test builds and stamps the app versionName with `-nonative` (plus
@@ -115,7 +116,8 @@ answer limitations, and the Gmail/tasks authorization and sync work still needed
   background-use and too-large errors are not). `DeviceLoadGuard` pauses background model work at
   moderate heat or in Battery Saver and user-started bulk enrichment at severe heat; the daily
   insights worker also requires charging. `VaultBrainApplication.onTrimMemory` frees the native
-  model through `QwenLlmClient.releaseIfIdle()` (never during a generation; it reloads on next use).
+  model through `QwenLlmClient.releaseIfIdle()` and the Arabic OCR ONNX sessions through
+  `ArabicTextRecognizer.releaseIfIdle()` (never during an active call; both reload lazily on next use).
   See `docs/on-device-model-practices.md`.
   Hybrid interfaces exist, but the build binds `DisabledCloudAiRuntime`.
 - `core/notifications` — `UnifiedAlertManager`, `PersistentCaptureNotificationManager`,

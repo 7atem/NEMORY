@@ -51,17 +51,34 @@ class ArabicTextRecognizer @Inject constructor(
         }
     }
 
+    /**
+     * Releases ONNX Runtime sessions under memory pressure if no recognition is currently running.
+     * Sessions reload lazily on the next capture.
+     */
+    fun releaseIfIdle() {
+        if (!mutex.tryLock()) return
+        try {
+            runCatching { detector?.close() }
+            runCatching { recognizer?.close() }
+            detector = null
+            recognizer = null
+            dictionary = emptyList()
+        } finally {
+            mutex.unlock()
+        }
+    }
+
     private fun ensureLoaded(): Boolean {
         if (detector != null && recognizer != null) return true
         if (unavailable) return false
         return try {
             val env = OrtEnvironment.getEnvironment()
-            val options = OrtSession.SessionOptions().apply {
-                setIntraOpNumThreads(THREADS)
-                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            OrtSession.SessionOptions().use { options ->
+                options.setIntraOpNumThreads(THREADS)
+                options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+                detector = env.createSession(readAsset(DET_MODEL), options)
+                recognizer = env.createSession(readAsset(REC_MODEL), options)
             }
-            detector = env.createSession(readAsset(DET_MODEL), options)
-            recognizer = env.createSession(readAsset(REC_MODEL), options)
             dictionary = context.assets.open(DICTIONARY).bufferedReader(Charsets.UTF_8).use { it.readText() }
                 .split('\n').map { it.removeSuffix("\r") }.dropLastWhile { it.isEmpty() }
             environment = env

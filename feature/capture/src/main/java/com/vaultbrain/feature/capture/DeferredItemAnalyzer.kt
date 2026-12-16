@@ -17,6 +17,7 @@ import com.vaultbrain.shared.model.ProcessingState
 import com.vaultbrain.shared.model.VaultItem
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -209,10 +210,17 @@ class DeferredItemAnalyzer @Inject constructor(
         item
     }
 
-    private suspend fun recognize(bitmap: Bitmap): String {
-        val latin = runCatching { latinRecognizer.recognizeBestDocument(bitmap).trim() }.getOrDefault("")
-        val arabic = runCatching { arabicRecognizer.recognizeArabicLines(bitmap) }.getOrDefault(emptyList())
-        return com.vaultbrain.core.ai.vision.ArabicOcrPostProcess.merge(latin, arabic).trim()
+    private suspend fun recognize(bitmap: Bitmap): String = kotlinx.coroutines.coroutineScope {
+        val latinDeferred = async {
+            runCatching { latinRecognizer.recognizeBestDocument(bitmap).trim() }.getOrDefault("")
+        }
+        val arabicDeferred = async {
+            runCatching { arabicRecognizer.recognizeArabicLines(bitmap) }.getOrDefault(emptyList())
+        }
+        com.vaultbrain.core.ai.vision.ArabicOcrPostProcess.merge(
+            latinDeferred.await(),
+            arabicDeferred.await()
+        ).trim()
     }
 
     private fun decodeBitmap(uri: Uri): Bitmap? = runCatching {

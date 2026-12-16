@@ -65,6 +65,7 @@ struct HomeView: View {
                             .capsTracking(1.2)
 
                         let headerActions = HStack(spacing: 8) {
+                            #if DEBUG
                             NavigationLink {
                                 ContentView()
                             } label: {
@@ -77,6 +78,7 @@ struct HomeView: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("openSample")
                             .accessibilityLabel("Open Sample")
+                            #endif
 
                             NavigationLink {
                                 SettingsDemoView()

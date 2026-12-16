@@ -101,30 +101,38 @@ class VaultBrainApplication : Application(), Configuration.Provider, ImageLoader
     @Inject
     lateinit var vaultReminderDao: dagger.Lazy<com.vaultbrain.shared.database.dao.VaultReminderDao>
 
+    @Inject
+    lateinit var arabicTextRecognizer: dagger.Lazy<com.vaultbrain.core.ai.vision.ArabicTextRecognizer>
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val gemmaRuntimeActivated = MutableStateFlow(false)
 
     /**
-     * The downloaded language model holds about 2 GB of native memory. When the system asks for
-     * memory back, free it if no generation is running; it reloads on the next request.
+     * The downloaded language model holds about 2 GB of native memory and the Arabic OCR ONNX
+     * runtime holds ~100 MB. When the system asks for memory back, free both if idle; they reload
+     * lazily on the next request.
      */
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         @Suppress("DEPRECATION")
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
-            releaseIdleLanguageModel()
+            releaseIdleAiRuntimes()
         }
     }
 
     @Deprecated("Deprecated in Java")
     override fun onLowMemory() {
         super.onLowMemory()
-        releaseIdleLanguageModel()
+        releaseIdleAiRuntimes()
     }
 
-    private fun releaseIdleLanguageModel() {
-        if (!::gemmaLlmClient.isInitialized) return
-        (gemmaLlmClient.get() as? QwenLlmClient)?.releaseIfIdle()
+    private fun releaseIdleAiRuntimes() {
+        if (::gemmaLlmClient.isInitialized) {
+            (gemmaLlmClient.get() as? QwenLlmClient)?.releaseIfIdle()
+        }
+        if (::arabicTextRecognizer.isInitialized) {
+            arabicTextRecognizer.get().releaseIfIdle()
+        }
     }
 
     override fun onCreate() {
