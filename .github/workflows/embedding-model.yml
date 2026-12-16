@@ -2,6 +2,7 @@ name: Embedding model build
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - tools/embedding-model/**
       - .github/workflows/embedding-model.yml
