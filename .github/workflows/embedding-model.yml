@@ -20,7 +20,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q libegl1 libgles2
-          pip install numpy safetensors tokenizers huggingface_hub mediapipe
+          pip install numpy safetensors "tokenizers<1.0.0" huggingface_hub mediapipe
       - name: Build table and compare with the current model
         run: |
           mkdir -p out
