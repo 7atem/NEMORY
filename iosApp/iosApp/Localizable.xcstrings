@@ -9210,6 +9210,26 @@
           }
         }
       }
+    },
+    "Authenticate to disable Nemory App Lock.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قم بالمصادقة لتعطيل قفل تطبيق Nemory."
+          }
+        }
+      }
+    },
+    "Authenticate to exit Decoy Mode and access your vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قم بالمصادقة للخروج من وضع التمويه والوصول إلى خزنتك."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

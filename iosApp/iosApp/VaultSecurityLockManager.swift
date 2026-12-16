@@ -8,23 +8,87 @@ import shared
 final class VaultSecurityLockManager: ObservableObject {
     static let shared = VaultSecurityLockManager()
 
-    @AppStorage("nemory_app_lock_enabled") var isAppLockEnabled: Bool = false
-    @AppStorage("nemory_privacy_blur_enabled") var isPrivacyBlurEnabled: Bool = true
+    private static let appLockKey = "nemory_app_lock_enabled"
+    private static let privacyBlurKey = "nemory_privacy_blur_enabled"
+
+    @Published var isAppLockEnabled: Bool {
+        didSet { UserDefaults.standard.set(isAppLockEnabled, forKey: Self.appLockKey) }
+    }
+    @Published var isPrivacyBlurEnabled: Bool {
+        didSet { UserDefaults.standard.set(isPrivacyBlurEnabled, forKey: Self.privacyBlurKey) }
+    }
 
     @Published var isLocked: Bool = false
     @Published var isDecoyMode: Bool = false
     @Published var authErrorMessage: String? = nil
 
     private init() {
-        isDecoyMode = DecoySessionState.shared.isDecoy
-        if isAppLockEnabled {
-            isLocked = true
+        let lockEnabled = UserDefaults.standard.bool(forKey: Self.appLockKey)
+        let blurEnabled = UserDefaults.standard.object(forKey: Self.privacyBlurKey) == nil
+            ? true
+            : UserDefaults.standard.bool(forKey: Self.privacyBlurKey)
+        self.isAppLockEnabled = lockEnabled
+        self.isPrivacyBlurEnabled = blurEnabled
+        self.isDecoyMode = DecoySessionState.shared.isDecoy
+        if lockEnabled {
+            self.isLocked = true
         }
     }
 
     func lockIfEnabled() {
         if isAppLockEnabled {
             isLocked = true
+        }
+    }
+
+    /// Requires Face ID / passcode before disabling App Lock so Decoy sessions cannot bypass lock.
+    func requestSetAppLock(_ enabled: Bool) {
+        if enabled {
+            isAppLockEnabled = true
+            return
+        }
+        guard isAppLockEnabled else { return }
+        authenticate(reason: String(localized: "Authenticate to disable Nemory App Lock.")) { [weak self] ok in
+            if ok {
+                self?.isAppLockEnabled = false
+            }
+        }
+    }
+
+    /// Requires Face ID / passcode before exiting Decoy Mode when App Lock is enabled.
+    func requestSetDecoyMode(_ enabled: Bool) {
+        if enabled {
+            setDecoyMode(true)
+            return
+        }
+        if isAppLockEnabled && isDecoyMode {
+            authenticate(reason: String(localized: "Authenticate to exit Decoy Mode and access your vault.")) { [weak self] ok in
+                if ok {
+                    self?.setDecoyMode(false)
+                }
+            }
+        } else {
+            setDecoyMode(false)
+        }
+    }
+
+    private func authenticate(reason: String, onComplete: @escaping (Bool) -> Void) {
+        authErrorMessage = nil
+        Task {
+            let context = LAContext()
+            var error: NSError?
+            guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+                authErrorMessage = error?.localizedDescription ?? String(localized: "Device authentication is unavailable.")
+                onComplete(false)
+                return
+            }
+            do {
+                let success = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+                onComplete(success)
+            } catch {
+                authErrorMessage = error.localizedDescription
+                onComplete(false)
+            }
         }
     }
 

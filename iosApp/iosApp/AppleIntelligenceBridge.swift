@@ -37,7 +37,7 @@ final class AppleIntelligenceBridge: NSObject, AppleFoundationModelDelegate, @un
         }
 
         #if canImport(FoundationModels)
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), !Self.isMostlyArabicScript(prompt) {
             if case .available = SystemLanguageModel.default.availability {
                 let session = LanguageModelSession()
                 let response = try await session.respond(to: prompt)

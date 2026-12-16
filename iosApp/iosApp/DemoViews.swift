@@ -173,13 +173,19 @@ struct AboutView: View {
     var body: some View {
         List {
             Section {
-                Toggle("App Lock (Face ID / Passcode)", isOn: $lockManager.isAppLockEnabled)
+                Toggle(
+                    "App Lock (Face ID / Passcode)",
+                    isOn: Binding(
+                        get: { lockManager.isAppLockEnabled },
+                        set: { lockManager.requestSetAppLock($0) }
+                    )
+                )
                 Toggle("App Switcher Privacy Blur", isOn: $lockManager.isPrivacyBlurEnabled)
                 Toggle(
                     "Decoy Mode",
                     isOn: Binding(
                         get: { lockManager.isDecoyMode },
-                        set: { lockManager.setDecoyMode($0) }
+                        set: { lockManager.requestSetDecoyMode($0) }
                     )
                 )
             } header: {

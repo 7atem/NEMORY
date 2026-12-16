@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import shared
 
 /// The emergency medical profile (blood type, allergies, insurer, member ID).
 /// Stored in the Keychain, on this device only and readable only while it is unlocked,
@@ -35,11 +36,12 @@ final class MedicalProfileStore: ObservableObject {
     private static func migrateFromUserDefaults(_ field: Field) {
         let defaults = UserDefaults.standard
         guard let legacy = defaults.string(forKey: field.rawValue) else { return }
-        if read(field) == nil && !legacy.isEmpty {
-            write(legacy, for: field)
+        let trimmed = legacy.trimmingCharacters(in: .whitespacesAndNewlines)
+        if read(field) == nil && !trimmed.isEmpty {
+            write(trimmed, for: field)
         }
-        // Remove the plain copy only once the Keychain holds the value (or it was empty).
-        if legacy.isEmpty || read(field) == legacy {
+        // Remove the plain copy once the Keychain holds the trimmed value (or it was empty).
+        if trimmed.isEmpty || read(field) == trimmed {
             defaults.removeObject(forKey: field.rawValue)
         }
     }
@@ -63,6 +65,7 @@ final class MedicalProfileStore: ObservableObject {
     }
 
     private static func write(_ value: String, for field: Field) {
+        guard !DecoySessionState.shared.isDecoy else { return }
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             SecItemDelete(baseQuery(field) as CFDictionary)
