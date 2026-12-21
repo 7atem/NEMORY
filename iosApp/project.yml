@@ -38,11 +38,13 @@ targets:
           - en
           - ar
         CFBundleDisplayName: Nemory
-        CFBundleShortVersionString: "1.3.2"
-        CFBundleVersion: "18"
+        CFBundleShortVersionString: "1.3.3"
+        CFBundleVersion: "19"
         NSFaceIDUsageDescription: "Nemory uses Face ID to lock and protect your private encrypted vault."
         NSCameraUsageDescription: "Nemory uses the camera to capture documents and photos into your vault."
         NSPhotoLibraryUsageDescription: "Nemory lets you pick photos from your library to store in your vault."
+        NSPhotoLibraryAddUsageDescription: "Nemory can save exported vault images back to your photo library when requested."
+        NSMicrophoneUsageDescription: "Nemory uses the microphone to record on-device voice notes into your vault."
         NSLocationWhenInUseUsageDescription: "Nemory can attach your current location to captures so you remember where they happened."
         NSRemindersUsageDescription: "Nemory connects with Apple Reminders to sync deadlines, bill reminders, and expiry alerts."
         NSRemindersFullAccessUsageDescription: "Nemory connects with Apple Reminders to sync deadlines, bill reminders, and expiry alerts."
@@ -67,7 +69,7 @@ targets:
               - public.plain-text
     settings:
       base:
-        MARKETING_VERSION: "1.3.2"
+        MARKETING_VERSION: "1.3.3"
         PRODUCT_BUNDLE_IDENTIFIER: com.nemory.ios.sample
         OTHER_LDFLAGS:
           - $(inherited)

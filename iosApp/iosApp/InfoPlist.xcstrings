@@ -77,6 +77,26 @@
         }
       }
     },
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم نيموري الميكروفون لتسجيل الملاحظات الصوتية على الجهاز وحفظها في خزنتك."
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكن لنيموري حفظ صور الخزنة المُصدّرة في مكتبة الصور عند طلبك."
+          }
+        }
+      }
+    },
     "NSPhotoLibraryUsageDescription": {
       "localizations": {
         "ar": {

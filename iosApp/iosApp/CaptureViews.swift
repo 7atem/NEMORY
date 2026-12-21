@@ -226,8 +226,9 @@ struct CaptureSheet: View {
                         if images.count > 1 {
                             importImages(images, source: "CAMERA")
                         } else if let first = images.first {
+                            let safeImage = first.nemoryDownsampled(maxDimension: 2048)
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                                activeModal = .review(first, "CAMERA")
+                                activeModal = .review(safeImage, "CAMERA")
                             }
                         }
                     } onCancel: {
@@ -236,9 +237,10 @@ struct CaptureSheet: View {
                 #endif
                 case .camera:
                     CameraPicker { image in
+                        let safeImage = image.nemoryDownsampled(maxDimension: 2048)
                         activeModal = nil
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                            activeModal = .review(image, "CAMERA")
+                            activeModal = .review(safeImage, "CAMERA")
                         }
                     } onCancel: {
                         activeModal = nil
@@ -249,8 +251,9 @@ struct CaptureSheet: View {
                         if images.count > 1 {
                             importImages(images, source: "GALLERY")
                         } else if let first = images.first {
+                            let safeImage = first.nemoryDownsampled(maxDimension: 2048)
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                                activeModal = .review(first, "GALLERY")
+                                activeModal = .review(safeImage, "GALLERY")
                             }
                         }
                     }
@@ -279,16 +282,19 @@ struct CaptureSheet: View {
             var failures = 0
             var importedIds: [String] = []
 
-            for image in images {
+            for rawImage in images {
+                let image = rawImage.nemoryDownsampled(maxDimension: 2048)
                 let tempPath: String? = await Task.detached(priority: .userInitiated) {
-                    guard let jpeg = image.jpegData(compressionQuality: 0.9) else { return nil }
-                    let path = NSTemporaryDirectory() + "nemory-import-\(UUID().uuidString).jpg"
-                    guard FileManager.default.createFile(
-                        atPath: path,
-                        contents: jpeg,
-                        attributes: [.protectionKey: FileProtectionType.complete]
-                    ) else { return nil }
-                    return path
+                    autoreleasepool {
+                        guard let jpeg = image.jpegData(compressionQuality: 0.85) else { return nil }
+                        let path = NSTemporaryDirectory() + "nemory-import-\(UUID().uuidString).jpg"
+                        guard FileManager.default.createFile(
+                            atPath: path,
+                            contents: jpeg,
+                            attributes: [.protectionKey: FileProtectionType.complete]
+                        ) else { return nil }
+                        return path
+                    }
                 }.value
 
                 guard let tempPath else {
@@ -589,7 +595,7 @@ struct GalleryPicker: UIViewControllerRepresentable {
                     group.enter()
                     provider.loadObject(ofClass: UIImage.self) { object, _ in
                         if let image = object as? UIImage {
-                            accumulator.append(image)
+                            accumulator.append(image.nemoryDownsampled(maxDimension: 2048))
                         }
                         group.leave()
                     }
@@ -597,7 +603,7 @@ struct GalleryPicker: UIViewControllerRepresentable {
                     group.enter()
                     provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
                         if let data, let image = UIImage(data: data) {
-                            accumulator.append(image)
+                            accumulator.append(image.nemoryDownsampled(maxDimension: 2048))
                         }
                         group.leave()
                     }
@@ -606,6 +612,32 @@ struct GalleryPicker: UIViewControllerRepresentable {
 
             group.notify(queue: .main) {
                 self.onImages(accumulator.getAll())
+            }
+        }
+    }
+}
+
+extension UIImage {
+    /// Caps high-resolution camera/gallery images (e.g. 48MP iPhone 16 Pro photos) to at most
+    /// `maxDimension` px on the longest side so OCR, preview rendering, and JPEG encoding stay
+    /// well within iOS Jetsam memory limits.
+    func nemoryDownsampled(maxDimension: CGFloat) -> UIImage {
+        let pixelWidth = size.width * scale
+        let pixelHeight = size.height * scale
+        let longest = max(pixelWidth, pixelHeight)
+        guard longest > maxDimension, longest > 0 else { return self }
+        let ratio = maxDimension / longest
+        let targetSize = CGSize(
+            width: max(1, floor(pixelWidth * ratio)),
+            height: max(1, floor(pixelHeight * ratio))
+        )
+        return autoreleasepool {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1.0
+            format.opaque = true
+            let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+            return renderer.image { _ in
+                self.draw(in: CGRect(origin: .zero, size: targetSize))
             }
         }
     }

@@ -161,20 +161,17 @@ final class WatchBridge: NSObject, WCSessionDelegate, ObservableObject, @uncheck
 
     private override init() {
         super.init()
-        if WCSession.isSupported() {
-            isSupported = true
-            let session = WCSession.default
-            session.delegate = self
-            session.activate()
-        }
+        isSupported = WCSession.isSupported()
     }
 
     func activate() {
-        if WCSession.isSupported() {
-            let session = WCSession.default
-            if session.activationState == .notActivated {
-                session.activate()
-            }
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        if session.delegate == nil {
+            session.delegate = self
+        }
+        if session.activationState == .notActivated {
+            session.activate()
         }
     }
 

@@ -9,8 +9,26 @@ import HealthKit
 final class HealthKitConnector: ObservableObject {
     static let shared = HealthKitConnector()
 
+    /// Checks the embedded provisioning profile (present on sideloaded / dev / TestFlight builds)
+    /// for `com.apple.developer.healthkit`. Calling `HKHealthStore.requestAuthorization` without
+    /// that entitlement throws an uncatchable Objective-C `NSInvalidArgumentException` (`SIGABRT`).
+    private static func hasHealthKitEntitlement() -> Bool {
+        #if targetEnvironment(simulator)
+        return true
+        #else
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let profile = String(data: data, encoding: .ascii) ?? String(data: data, encoding: .isoLatin1) else {
+            // App Store builds do not ship embedded.mobileprovision; only signed HealthKit builds ship there.
+            return false
+        }
+        return profile.contains("com.apple.developer.healthkit")
+        #endif
+    }
+
     private lazy var healthStore: HKHealthStore? = {
-        HKHealthStore.isHealthDataAvailable() ? HKHealthStore() : nil
+        guard Self.hasHealthKitEntitlement(), HKHealthStore.isHealthDataAvailable() else { return nil }
+        return HKHealthStore()
     }()
 
     @Published var isHealthKitAvailable: Bool = false
@@ -27,9 +45,12 @@ final class HealthKitConnector: ObservableObject {
     @Published var lastSyncDate: Date? = nil
 
     init() {
-        self.isHealthKitAvailable = HKHealthStore.isHealthDataAvailable()
+        let entitled = Self.hasHealthKitEntitlement()
+        self.isHealthKitAvailable = entitled && HKHealthStore.isHealthDataAvailable()
         if self.isHealthKitAvailable {
             self.authorizationStatusText = String(localized: "Available")
+        } else if !entitled {
+            self.authorizationStatusText = String(localized: "Requires signed Apple Health profile")
         } else {
             self.authorizationStatusText = String(localized: "Unsupported")
         }
@@ -39,6 +60,12 @@ final class HealthKitConnector: ObservableObject {
         guard !DecoySessionState.shared.isDecoy else {
             resetVitals()
             self.authorizationStatusText = String(localized: "Unavailable in Decoy Mode")
+            return
+        }
+        guard Self.hasHealthKitEntitlement() else {
+            self.isHealthKitAvailable = false
+            self.isAuthorized = false
+            self.authorizationStatusText = String(localized: "Requires signed Apple Health profile")
             return
         }
         guard HKHealthStore.isHealthDataAvailable() else {

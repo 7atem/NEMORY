@@ -182,10 +182,18 @@ object IosVaultBridge {
         latestArchived?.let(onChange)
         if (archivedObserver != null) return
         archivedObserver = scope.launch {
-            repository.observeArchivedItems().collect { summaries ->
-                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
-                latestArchived = safe
-                archivedListeners.toList().forEach { it(safe) }
+            try {
+                repository.observeArchivedItems().collect { summaries ->
+                    val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                    latestArchived = safe
+                    archivedListeners.toList().forEach { it(safe) }
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                NSLog("Nemory observeArchivedItems error: %@", e.message ?: "unknown")
+            } finally {
+                archivedObserver = null
             }
         }
     }
@@ -276,10 +284,18 @@ object IosVaultBridge {
         if (observingCollections) return
         observingCollections = true
         scope.launch {
-            repository.observeCollections().collect { summaries ->
-                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
-                latestCollections = safe
-                collectionListeners.toList().forEach { it(safe) }
+            try {
+                repository.observeCollections().collect { summaries ->
+                    val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                    latestCollections = safe
+                    collectionListeners.toList().forEach { it(safe) }
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                NSLog("Nemory observeCollections error: %@", e.message ?: "unknown")
+            } finally {
+                observingCollections = false
             }
         }
     }
@@ -315,9 +331,15 @@ object IosVaultBridge {
             return
         }
         itemCollectionObservers[itemId] = scope.launch {
-            repository.observeCollectionsForItem(itemId).collect { summaries ->
-                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
-                onChange(safe)
+            try {
+                repository.observeCollectionsForItem(itemId).collect { summaries ->
+                    val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                    onChange(safe)
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                NSLog("Nemory observeCollectionsForItem error: %@", e.message ?: "unknown")
             }
         }
     }
@@ -330,9 +352,15 @@ object IosVaultBridge {
             return
         }
         collectionItemObservers[collectionId] = scope.launch {
-            repository.observeCollectionItems(collectionId).collect { summaries ->
-                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
-                onChange(safe)
+            try {
+                repository.observeCollectionItems(collectionId).collect { summaries ->
+                    val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else summaries
+                    onChange(safe)
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                NSLog("Nemory observeCollectionItems error: %@", e.message ?: "unknown")
             }
         }
     }
@@ -385,10 +413,18 @@ object IosVaultBridge {
         if (observingBrain) return
         observingBrain = true
         scope.launch {
-            repository.observeBrainMessages().collect { messages ->
-                val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else messages
-                latestBrainMessages = safe
-                brainListeners.toList().forEach { it(safe) }
+            try {
+                repository.observeBrainMessages().collect { messages ->
+                    val safe = if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) emptyList() else messages
+                    latestBrainMessages = safe
+                    brainListeners.toList().forEach { it(safe) }
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                NSLog("Nemory observeBrainMessages error: %@", e.message ?: "unknown")
+            } finally {
+                observingBrain = false
             }
         }
     }
@@ -445,8 +481,15 @@ object IosVaultBridge {
             return
         }
         scope.launch {
-            repository.clearBrainMessages()
-            onDone()
+            try {
+                repository.clearBrainMessages()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (e: Throwable) {
+                NSLog("Nemory clearBrainMessages error: %@", e.message ?: "unknown")
+            } finally {
+                onDone()
+            }
         }
     }
 
