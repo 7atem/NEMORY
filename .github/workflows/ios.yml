@@ -23,7 +23,7 @@ env:
 jobs:
   ios-test:
     name: iOS KMP & UI tests
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -38,12 +38,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p iosApp/build shared/build/logs
-          if [ ! -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then
-            echo "::error::Xcode ${XCODE_VERSION} is not installed on this runner image"
-            ls -d /Applications/Xcode*.app
+          XCODE_APP="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ ! -d "$XCODE_APP" ]; then
+            XCODE_APP=$(ls -d /Applications/Xcode_26.*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+          if [ -z "$XCODE_APP" ] || [ ! -d "$XCODE_APP" ]; then
+            XCODE_APP="/Applications/Xcode.app"
+          fi
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::No Xcode installation found on this runner image"
+            ls -d /Applications/Xcode*.app || true
             exit 1
           fi
-          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+          echo "Using Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           uname -m | tee iosApp/build/architecture.txt
           xcodebuild -version | tee iosApp/build/xcode-version.txt
           xcrun simctl list runtimes | tee iosApp/build/runtimes.txt
@@ -177,12 +185,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p iosApp/build
-          if [ ! -d "/Applications/Xcode_${XCODE_VERSION}.app" ]; then
-            echo "::error::Xcode ${XCODE_VERSION} is not installed on this runner image"
-            ls -d /Applications/Xcode*.app
+          XCODE_APP="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ ! -d "$XCODE_APP" ]; then
+            XCODE_APP=$(ls -d /Applications/Xcode_26.*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+          if [ -z "$XCODE_APP" ] || [ ! -d "$XCODE_APP" ]; then
+            XCODE_APP="/Applications/Xcode.app"
+          fi
+          if [ ! -d "$XCODE_APP" ]; then
+            echo "::error::No Xcode installation found on this runner image"
+            ls -d /Applications/Xcode*.app || true
             exit 1
           fi
-          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+          echo "Using Xcode: $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
       - name: Generate Xcode project
         run: |

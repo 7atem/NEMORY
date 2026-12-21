@@ -73,7 +73,7 @@ final class LayoutScreenshotTests: XCTestCase {
         let prefix = "Layout-\(variant.rawValue)"
 
         _ = element(in: app, identifier: "homeAskBrainBar").waitForExistence(timeout: 20)
-        sleep(2)
+        usleep(500_000)
         snapshot("\(prefix)-Home")
         // The lower half of Home (setup card, recent captures, Life Hubs list). Captured
         // even when the row can't be brought fully clear of the floating button.
@@ -89,9 +89,8 @@ final class LayoutScreenshotTests: XCTestCase {
             snapshot("\(prefix)-\(screen.name)")
             if screen.scrolls {
                 if let scroll = scrollSurface(in: app) {
-                    drag(scroll, from: 0.85, to: 0.15)
-                    drag(scroll, from: 0.85, to: 0.35)
-                    sleep(1)
+                    drag(scroll, from: 0.85, to: 0.20)
+                    usleep(400_000)
                     snapshot("\(prefix)-\(screen.name)-2")
                 }
             }
@@ -109,9 +108,8 @@ final class LayoutScreenshotTests: XCTestCase {
                 waitForScreen(app)
                 snapshot("\(prefix)-ItemDetail")
                 if let scroll = scrollSurface(in: app) {
-                    drag(scroll, from: 0.85, to: 0.15)
-                    drag(scroll, from: 0.85, to: 0.35)
-                    sleep(1)
+                    drag(scroll, from: 0.85, to: 0.20)
+                    usleep(400_000)
                     snapshot("\(prefix)-ItemDetail-2")
                 }
             }
@@ -123,12 +121,11 @@ final class LayoutScreenshotTests: XCTestCase {
         let review = app.navigationBars.firstMatch
         _ = review.waitForExistence(timeout: 20)
         // On-device OCR runs before the form appears.
-        sleep(6)
+        sleep(3)
         snapshot("\(prefix)-CaptureReview")
         if let scroll = scrollSurface(in: app) {
-            drag(scroll, from: 0.85, to: 0.15)
-            drag(scroll, from: 0.85, to: 0.35)
-            sleep(1)
+            drag(scroll, from: 0.85, to: 0.20)
+            usleep(400_000)
             snapshot("\(prefix)-CaptureReview-2")
         }
     }
@@ -163,8 +160,8 @@ final class LayoutScreenshotTests: XCTestCase {
             return frame.minY >= 0 && min(frame.maxY, frame.midY + 60) <= limit
         }
 
-        for _ in 0..<14 where !visible() { drag(surface, from: 0.7, to: 0.4) }
-        for _ in 0..<20 where !visible() { drag(surface, from: 0.3, to: 0.7) }
+        for _ in 0..<8 where !visible() { drag(surface, from: 0.72, to: 0.35) }
+        for _ in 0..<10 where !visible() { drag(surface, from: 0.30, to: 0.72) }
         return visible()
     }
 
@@ -178,13 +175,13 @@ final class LayoutScreenshotTests: XCTestCase {
     private func drag(_ surface: XCUIElement, from startY: CGFloat, to endY: CGFloat) {
         let start = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
         let end = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: endY))
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        start.press(forDuration: 0.02, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 0.02)
     }
 
     private func waitForScreen(_ app: XCUIApplication) {
         // Give data-backed screens a moment to render before capturing.
         _ = app.navigationBars.firstMatch.waitForExistence(timeout: 10)
-        sleep(2)
+        usleep(500_000)
     }
 
     /// Pops back to Home with the navigation bar's back button (the first bar button,
