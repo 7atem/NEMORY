@@ -16,7 +16,7 @@
     <string name="settings_gemma_not_supported">غير مدعوم على هذا الجهاز</string>
     <string name="settings_gemma_not_supported_body">ذاكرة هذا الجهاز أقل من 4 غيغابايت. تستمر الميزات الأساسية في العمل مع التعرف المحلي على النص.</string>
     <string name="settings_gemma_not_downloaded">النموذج الاختياري غير محمَّل</string>
-    <string name="settings_gemma_not_downloaded_body">يحمِّل نموذجًا على الجهاز بحجم ~1.6 غيغابايت لتنظيم خاص أذكى، حتى بدون Gemini Nano. ويعمل دون اتصال بالكامل بعد ذلك.</string>
+    <string name="settings_gemma_not_downloaded_body">يحمِّل نموذجًا على الجهاز بحجم ~1.1 غيغابايت لتنظيم خاص أذكى، حتى بدون Gemini Nano. ويعمل دون اتصال بالكامل بعد ذلك.</string>
     <string name="settings_gemma_queued">التنزيل في قائمة الانتظار</string>
     <string name="settings_gemma_queued_body">يجهّز Nemory التنزيل وينتظر الاتصال بالشبكة.</string>
     <string name="settings_gemma_downloading">جارٍ تنزيل النموذج على الجهاز</string>
@@ -25,7 +25,7 @@
     <string name="settings_gemma_ready_body">الذكاء الخاص نشط لتفاصيل الالتقاط والإثراء في الخلفية وإجابات Brain والموجزات والترجمة.</string>
     <string name="settings_gemma_error">فشل تنزيل النموذج</string>
     <string name="settings_gemma_error_body">فشل التنزيل أو التحقق أو تشغيل النموذج. يمكنك المحاولة مجددًا.</string>
-    <string name="settings_gemma_download">تنزيل (~1.6 غيغابايت)</string>
+    <string name="settings_gemma_download">تنزيل (~1.1 غيغابايت)</string>
     <string name="settings_gemma_delete">حذف النموذج</string>
     <string name="settings_gemma_reprocess_all">تحسين كل العناصر المحفوظة مرة أخرى</string>
     <string name="settings_gemma_activating">جارٍ تفعيل النموذج وتجهيز خزنتك…</string>
@@ -50,7 +50,6 @@
     <string name="settings_biometrics">فتح القفل بالبصمة</string>
     <string name="settings_auto_lock">القفل التلقائي</string>
     <string name="settings_cloud_backup">النسخ الاحتياطي السحابي</string>
-    <string name="settings_lenses">العدسات</string>
     <string name="settings_storage">التخزين والبيانات</string>
     <string name="settings_support_nemory">دعم Nemory</string>
     <string name="settings_ads_removed">تمت إزالة الإعلانات</string>
@@ -89,7 +88,6 @@
     <string name="settings_backup_passphrase_help">استخدم 12 حرفًا على الأقل للنسخة الجديدة واحفظ كلمة المرور بأمان.</string>
     <string name="settings_continue">متابعة</string>
     <string name="settings_cancel">إلغاء</string>
-    <string name="settings_enabled_for_everyone">مُفعل للجميع</string>
     <string name="settings_help_support">المساعدة والدعم</string>
     <string name="settings_privacy_policy">سياسة الخصوصية</string>
     <string name="settings_privacy_summary">ملخص الخصوصية</string>
@@ -122,9 +120,9 @@
     <string name="settings_theme_system">النظام الافتراضي</string>
     <string name="settings_theme_light">فاتح</string>
     <string name="settings_theme_dark">داكن</string>
-    <string name="settings_magic_screenshot">التعرف الذكي على لقطات الشاشة</string>
+    <string name="settings_magic_screenshot">اقتراح حفظ لقطات الشاشة الجديدة</string>
     <string name="settings_magic_screenshot_permission">مطلوب إذن التخزين</string>
-    <string name="settings_magic_screenshot_disclosure_title">التعرف الذكي على لقطات الشاشة</string>
+    <string name="settings_magic_screenshot_disclosure_title">اقتراح حفظ لقطات الشاشة الجديدة</string>
     <string name="settings_magic_screenshot_disclosure_body">عند التفعيل، يراقب Nemory لقطات الشاشة ليقترح حفظ اللقطات المفيدة (إيصالات، تذاكر، إلخ) في خزنتك. الوصول إلى لقطات الشاشة يحدث محليًا وفقط عندما تختار الاستيراد. هذه الميزة اختيارية ويمكن إيقافها في أي وقت.</string>
     <string name="settings_magic_screenshot_agree">تفعيل</string>
     <string name="settings_magic_screenshot_decline">ليس الآن</string>
@@ -151,7 +149,7 @@
     <string name="settings_backup_show_passphrase">إظهار كلمة المرور</string>
     <string name="settings_backup_hide_passphrase">إخفاء كلمة المرور</string>
     <string name="settings_gemma_delete_title">حذف النموذج على الجهاز؟</string>
-    <string name="settings_gemma_delete_body">سيؤدي ذلك إلى إزالة النموذج المحمَّل (~1.6 غيغابايت) من جهازك. يستمر التعرف على النص والبحث والتذكيرات في العمل ويمكنك إعادة تنزيله لاحقًا.</string>
+    <string name="settings_gemma_delete_body">سيؤدي ذلك إلى إزالة النموذج المحمَّل (~1.1 غيغابايت) من جهازك. يستمر التعرف على النص والبحث والتذكيرات في العمل ويمكنك إعادة تنزيله لاحقًا.</string>
     <string name="settings_cloud_approvals_clear_title">إلغاء جميع الموافقات؟</string>
     <string name="settings_cloud_approvals_clear_body">سيتم مسح جميع موافقات الفئات المحفوظة. سيُطلب منك التأكيد مجددًا قبل أي معاينة مستقبلية.</string>
     <string name="settings_calendar_disconnect_title">قطع اتصال التقويم؟</string>
@@ -167,9 +165,4 @@
     <string name="privacy_card_calendar_title">الوصول إلى التقويم</string>
     <string name="privacy_card_gmail_title">حالة Gmail</string>
     <string name="pin_setup_dots_description">تم إدخال %1$d من %2$d أرقام</string>
-    <string name="settings_lens_money">المال</string>
-    <string name="settings_lens_health">الصحة</string>
-    <string name="settings_lens_travel">السفر</string>
-    <string name="settings_lens_bureaucracy">المعاملات الرسمية</string>
-    <string name="settings_lens_media">قائمة المشاهدة</string>
 </resources>

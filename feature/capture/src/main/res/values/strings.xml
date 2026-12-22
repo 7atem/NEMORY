@@ -21,7 +21,7 @@
     <string name="feature_capture_suggested_lenses">Suggested lenses</string>
     <string name="feature_capture_review_title">Review &amp; save</string>
     <string name="feature_capture_review_hint">Check the important details before saving. Automatic text recognition does not support Arabic script and may miss small print.</string>
-    <string name="feature_capture_arabic_ocr_notice">Automatic text recognition is Latin-optimized. Add an Arabic title and notes for quick searching.</string>
+    <string name="feature_capture_arabic_ocr_notice">Little or no text was found. Add a title and notes in Arabic or English so you can search for this later.</string>
     <string name="feature_capture_ready">Looks ready</string>
     <string name="feature_capture_check">A quick check is recommended</string>
     <string name="feature_capture_ready_body">Nemory found a strong match. You can still adjust anything below.</string>

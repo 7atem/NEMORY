@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="money_stat_title">عدسة المال</string>
+    <string name="money_stat_title">ملخص المال</string>
     <string name="money_stat_receipts">الإيصالات: %1$d</string>
     <string name="money_stat_valued">عناصر ذات قيمة: %1$d</string>
     <string name="money_stat_total">إجمالي العناصر: %1$d</string>
@@ -15,7 +15,7 @@
     <string name="money_item_price">القيمة: %1$.2f</string>
     <string name="money_item_recurring">متكرر</string>
     <string name="money_export_csv">تصدير CSV</string>
-    <string name="money_lens_view_subtitle">عرض لخزنتك — يمكن أن تظهر العناصر في أكثر من عدسة.</string>
+    <string name="money_lens_view_subtitle">كل ما حفظته عن هذا الموضوع. قد يظهر العنصر في أكثر من مساحة.</string>
     <string name="money_empty_message">لا توجد عناصر مالية أو تسوق بعد</string>
     <string name="money_section_recent">الأخيرة</string>
     <string name="money_section_older">الأقدم</string>
@@ -54,7 +54,7 @@
     <string name="money_iban_hint">اكتب أو الصق رقم IBAN للتحقق منه. يتم التحقق على جهازك فقط.</string>
     <string name="money_item_category">الفئة: %1$s</string>
     <string name="money_item_tax">الضريبة: %1$s</string>
-    <string name="money_burn_rate_title">معدل إنفاق الاشتراكات النشطة</string>
+    <string name="money_burn_rate_title">الاشتراكات شهريًا</string>
     <string name="money_burn_rate_value">%1$s شهريًا</string>
     <string name="money_burn_rate_counts">الاشتراكات المتتبعة: %1$d · إجمالي الإيصالات: %2$d</string>
     <plurals name="money_trial_expiring_message">

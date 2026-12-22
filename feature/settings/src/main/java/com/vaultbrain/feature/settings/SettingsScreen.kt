@@ -317,41 +317,6 @@ fun SettingsScreen(
         ) {
             PrivacyDashboardSection(onPrivacyScoreClick = onPrivacyScoreClick)
             
-            GeneralSection(
-                lensAccess = uiState.lensAccess,
-                magicScreenshotEnabled = uiState.magicScreenshotEnabled,
-                onMagicScreenshotToggle = viewModel::setMagicScreenshotEnabled
-            )
-
-            PrivateAiSection(
-                status = uiState.privateAiStatus,
-                onPrepare = viewModel::preparePrivateAi
-            )
-
-            GemmaModelSection(
-                status = gemmaStatus,
-                workRunning = uiState.localAiWorkRunning,
-                processed = uiState.localAiProcessed,
-                total = uiState.localAiTotal,
-                lastImproved = uiState.localAiLastImproved,
-                onDownload = viewModel::downloadGemmaModel,
-                onDelete = { showDeleteModelDialog = true },
-                onReprocessAll = viewModel::reprocessAllWithGemma
-            )
-
-            CloudApprovalsSection(
-                categories = uiState.cloudOptInCategories,
-                onRevoke = viewModel::revokeCloudCategory,
-                onClear = { showClearApprovalsDialog = true }
-            )
-
-            AppearanceSection(
-                themeMode = uiState.themeMode,
-                dynamicColor = uiState.dynamicColor,
-                onThemeModeChange = viewModel::setThemeMode,
-                onDynamicColorChange = viewModel::setDynamicColor
-            )
-
             SecuritySection(
                 state = uiState,
                 onToggleBiometric = { enabled ->
@@ -389,6 +354,44 @@ fun SettingsScreen(
             )
 
             ConnectionsSection(onManageClick = onConnectionsClick)
+
+            PrivateAiSection(
+                status = uiState.privateAiStatus,
+                onPrepare = viewModel::preparePrivateAi
+            )
+
+            // When neither engine fits this phone, one card saying so is enough.
+            if (gemmaStatus != GemmaModelStatus.NOT_SUPPORTED) GemmaModelSection(
+                status = gemmaStatus,
+                workRunning = uiState.localAiWorkRunning,
+                processed = uiState.localAiProcessed,
+                total = uiState.localAiTotal,
+                lastImproved = uiState.localAiLastImproved,
+                onDownload = viewModel::downloadGemmaModel,
+                onDelete = { showDeleteModelDialog = true },
+                onReprocessAll = viewModel::reprocessAllWithGemma
+            )
+
+            // Cloud AI is not wired into this build; only offer revocation if an approval exists.
+            if (uiState.cloudOptInCategories.isNotEmpty()) {
+                CloudApprovalsSection(
+                    categories = uiState.cloudOptInCategories,
+                    onRevoke = viewModel::revokeCloudCategory,
+                    onClear = { showClearApprovalsDialog = true }
+                )
+            }
+
+            AppearanceSection(
+                themeMode = uiState.themeMode,
+                dynamicColor = uiState.dynamicColor,
+                onThemeModeChange = viewModel::setThemeMode,
+                onDynamicColorChange = viewModel::setDynamicColor
+            )
+
+            GeneralSection(
+                magicScreenshotEnabled = uiState.magicScreenshotEnabled,
+                onMagicScreenshotToggle = viewModel::setMagicScreenshotEnabled
+            )
         }
         }
     }
@@ -633,7 +636,6 @@ private fun DashboardRow(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 
 @Composable
 private fun GeneralSection(
-    lensAccess: Map<String, Boolean>,
     magicScreenshotEnabled: Boolean,
     onMagicScreenshotToggle: (Boolean) -> Unit
 ) {
@@ -676,24 +678,6 @@ private fun GeneralSection(
     }
 
     SettingsCard(title = stringResource(R.string.settings_general), icon = Icons.Default.Settings) {
-        Text(stringResource(R.string.settings_lenses), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(vertical = 8.dp))
-        lensAccess.forEach { (name, _) ->
-            val localizedLens = when (name.lowercase()) {
-                "money" -> stringResource(R.string.settings_lens_money)
-                "health" -> stringResource(R.string.settings_lens_health)
-                "travel" -> stringResource(R.string.settings_lens_travel)
-                "bureaucracy" -> stringResource(R.string.settings_lens_bureaucracy)
-                "media" -> stringResource(R.string.settings_lens_media)
-                else -> name
-            }
-            ListItem(
-                headlineContent = { Text(localizedLens) },
-                supportingContent = { Text(stringResource(R.string.settings_enabled_for_everyone)) },
-                leadingContent = { Icon(Icons.Default.Storage, contentDescription = null) }
-            )
-        }
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
         SettingsSwitch(
             label = stringResource(R.string.settings_magic_screenshot),
             checked = magicScreenshotEnabled,

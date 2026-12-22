@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="travel_stat_title">عدسة السفر</string>
+    <string name="travel_stat_title">ملخص السفر</string>
     <string name="travel_stat_total">عناصر السفر: %1$d</string>
     <string name="travel_stat_places">الأماكن المسجلة: %1$d</string>
     <string name="travel_stat_upcoming">الرحلات القادمة: %1$d</string>
@@ -13,7 +13,7 @@
     <string name="travel_quick_add_hotel">فندق</string>
     <string name="travel_items_title">عناصر السفر</string>
     <string name="travel_item_location">الموقع: %1$s</string>
-    <string name="travel_lens_view_subtitle">عرض لخزنتك — يمكن أن تظهر العناصر في أكثر من عدسة.</string>
+    <string name="travel_lens_view_subtitle">كل ما حفظته عن هذا الموضوع. قد يظهر العنصر في أكثر من مساحة.</string>
     <string name="travel_empty_message">لا توجد عناصر سفر بعد</string>
     <string name="travel_section_recent">الأخيرة</string>
     <string name="travel_section_older">الأقدم</string>

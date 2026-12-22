@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="media_lens_title">قائمة المشاهدة والقراءة</string>
-    <string name="media_lens_subtitle">أفلام ومسلسلات وكتب حفظتها لوقت لاحق — عرض لخزنتك، ويمكن أن تظهر العناصر في أكثر من عدسة.</string>
+    <string name="media_lens_subtitle">أفلام ومسلسلات وكتب حفظتها لوقت لاحق.</string>
     <string name="media_stat_saved">المحفوظة</string>
     <string name="media_stat_waiting">لاحقاً</string>
     <string name="media_stat_books">الكتب</string>

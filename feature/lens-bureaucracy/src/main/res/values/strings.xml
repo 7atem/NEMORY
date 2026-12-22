@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="bureaucracy_stat_title">Documents &amp; Identity Lens</string>
+    <string name="bureaucracy_stat_title">Documents &amp; identity</string>
     <string name="bureaucracy_stat_total">Documents: %1$d</string>
     <string name="bureaucracy_stat_expiring">Expiring soon: %1$d</string>
     <string name="bureaucracy_stat_pinned">Pinned: %1$d</string>
@@ -11,7 +11,7 @@
     <string name="bureaucracy_quick_add_certificate">Certificate</string>
     <string name="bureaucracy_items_title">Documents</string>
     <string name="bureaucracy_item_expires">Expires: %1$s</string>
-    <string name="bureaucracy_lens_view_subtitle">View over your vault — items can appear in multiple lenses.</string>
+    <string name="bureaucracy_lens_view_subtitle">Everything you saved about this. An item can appear in more than one hub.</string>
     <string name="bureaucracy_empty_message">No official documents saved yet. Tap + to add an ID, contract, or permit.</string>
     <string name="bureaucracy_mrz_document">MRZ document: %1$s</string>
     <string name="bureaucracy_mrz_verified">MRZ checksums verified</string>

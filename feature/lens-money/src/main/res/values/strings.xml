@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="money_stat_title">Finance &amp; Shopping Lens</string>
+    <string name="money_stat_title">Money summary</string>
     <string name="money_stat_receipts">Receipts: %1$d</string>
     <string name="money_stat_valued">Items with value: %1$d</string>
     <string name="money_stat_total">Total items: %1$d</string>
@@ -15,7 +15,7 @@
     <string name="money_item_price">Value: %1$.2f</string>
     <string name="money_item_recurring">Recurring</string>
     <string name="money_export_csv">Export CSV</string>
-    <string name="money_lens_view_subtitle">View over your vault — items can appear in multiple lenses.</string>
+    <string name="money_lens_view_subtitle">Everything you saved about this. An item can appear in more than one hub.</string>
     <string name="money_empty_message">No finance or shopping items yet</string>
     <string name="money_section_recent">Recent</string>
     <string name="money_section_older">Older</string>
@@ -54,7 +54,7 @@
     <string name="money_iban_hint">Type or paste an IBAN to check it. Checked on your device only.</string>
     <string name="money_item_category">Category: %1$s</string>
     <string name="money_item_tax">Tax: %1$s</string>
-    <string name="money_burn_rate_title">Active subscriptions burn rate</string>
+    <string name="money_burn_rate_title">Subscriptions per month</string>
     <string name="money_burn_rate_value">%1$s / month</string>
     <string name="money_burn_rate_counts">Tracked subscriptions: %1$d · Total receipts: %2$d</string>
     <plurals name="money_trial_expiring_message">

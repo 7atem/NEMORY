@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="brain_chat_title">اسأل خزنتك</string>
-    <string name="brain_chat_private">محلي أولاً • الإجابات تستشهد بعناصرك</string>
+    <string name="brain_chat_private">خاص • الإجابات تعرض مصادرها</string>
     <string name="brain_chat_placeholder">اسأل Nemory عن أي شيء…</string>
     <string name="brain_chat_thinking">جارٍ التفكير…</string>
     <string name="brain_chat_sources">المصادر</string>
     <string name="brain_chat_welcome">ما الذي تريد العثور عليه؟</string>
-    <string name="brain_chat_welcome_body">اسأل بلغتك المعتادة. يبقى البحث والأدلة محليًا، ويُعرض عليك أي طلب اختياري للسحابة قبل إرسال شيء.</string>
+    <string name="brain_chat_welcome_body">اسأل بلغتك المعتادة. يبقى كل شيء على هذا الجهاز، وتعرض الإجابات العناصر التي استندت إليها.</string>
     <string name="brain_chat_try">جرّب أن تسأل</string>
     <string name="brain_chat_clear">مسح المحادثة</string>
     <string name="brain_chat_clear_title">هل تريد مسح هذه المحادثة؟</string>
