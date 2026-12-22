@@ -12,7 +12,6 @@ struct CaptureReviewView: View {
     let onCancel: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var layoutDirection
     @State private var isAnalyzing = true
     @State private var analysis: DocumentAnalysisResult?
     @State private var title: String = ""
@@ -126,7 +125,8 @@ struct CaptureReviewView: View {
     // MARK: - Subviews
 
     private var imagePreviewCard: some View {
-        ZStack(alignment: .bottomTrailing) {
+        // The badge sits below the photo: over it, large text hid the document.
+        VStack(spacing: 8) {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
@@ -157,8 +157,8 @@ struct CaptureReviewView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(.ultraThinMaterial, in: Capsule())
-            .padding(10)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private func evidenceHighlightsCard(analysis: DocumentAnalysisResult) -> some View {
@@ -172,7 +172,7 @@ struct CaptureReviewView: View {
                     .foregroundStyle(.secondary)
             }
 
-            FlowLayout(spacing: 8, isRTL: layoutDirection == .rightToLeft) {
+            FlowLayout(spacing: 8) {
                 ForEach(Array(analysis.metadata.sorted(by: { $0.key < $1.key })), id: \.key) { key, val in
                     HStack(spacing: 6) {
                         iconForMetadataKey(key)
@@ -439,10 +439,10 @@ struct CaptureReviewView: View {
     }
 }
 
-/// Simple flow layout helper for flexible evidence chips with RTL support.
+/// Simple flow layout helper for flexible evidence chips. SwiftUI mirrors a custom layout in
+/// right-to-left languages by itself; mirroring here as well would undo that.
 private struct FlowLayout: Layout {
     var spacing: CGFloat = 8
-    var isRTL: Bool = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
@@ -482,8 +482,7 @@ private struct FlowLayout: Layout {
                 currentY += lineHeight + spacing
                 lineHeight = 0
             }
-            let x = isRTL ? (bounds.maxX - currentX - size.width) : (bounds.minX + currentX)
-            view.place(at: CGPoint(x: x, y: currentY), proposal: ProposedViewSize(size))
+            view.place(at: CGPoint(x: bounds.minX + currentX, y: currentY), proposal: ProposedViewSize(size))
             currentX += size.width + spacing
             lineHeight = max(lineHeight, size.height)
         }

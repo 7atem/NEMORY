@@ -19,7 +19,6 @@ struct BrainView: View {
     @State private var showingClearConfirm = false
     @State private var askFailed = false
     @FocusState private var inputFocused: Bool
-    @Environment(\.layoutDirection) private var layoutDirection
 
     // Dynamically tailored to what's actually in the user's vault (lowest effort 1-tap questions)
     private var suggestions: [String] {
@@ -91,7 +90,7 @@ struct BrainView: View {
                                 .padding(.horizontal, 4)
                                 .accessibilityAddTraits(.isHeader)
 
-                            FlowLayout(spacing: 8, isRTL: layoutDirection == .rightToLeft) {
+                            FlowLayout(spacing: 8) {
                                 ForEach(suggestions, id: \.self) { suggestion in
                                     Button {
                                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -330,10 +329,10 @@ private struct MessageBubble: View {
     }
 }
 
-/// Simple wrapping layout for suggestion chips with RTL support.
+/// Simple wrapping layout for suggestion chips. SwiftUI mirrors a custom layout in
+/// right-to-left languages by itself; mirroring here as well would undo that.
 private struct FlowLayout: Layout {
     var spacing: CGFloat = 8
-    var isRTL: Bool = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let result = layout(proposal: proposal, subviews: subviews)
@@ -344,9 +343,7 @@ private struct FlowLayout: Layout {
         let result = layout(proposal: proposal, subviews: subviews)
         let subviewProposal = ProposedViewSize(width: bounds.width, height: nil)
         for (index, position) in result.positions.enumerated() {
-            let size = subviews[index].sizeThatFits(subviewProposal)
-            let x = isRTL ? (bounds.maxX - position.x - size.width) : (bounds.minX + position.x)
-            subviews[index].place(at: CGPoint(x: x, y: bounds.minY + position.y), proposal: subviewProposal)
+            subviews[index].place(at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y), proposal: subviewProposal)
         }
     }
 

@@ -161,7 +161,8 @@ final class LayoutScreenshotTests: XCTestCase {
     private func scrollIntoView(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
         let homeScroll = app.scrollViews["homeScroll"]
         let surface: XCUIElement = homeScroll.exists ? homeScroll : app
-        let limit = app.windows.firstMatch.frame.height * 0.78
+        let scanBar = self.element(in: app, identifier: "homeFloatingCapture")
+        let limit = scanBar.exists ? scanBar.frame.minY : app.windows.firstMatch.frame.height * 0.78
 
         func visible() -> Bool {
             guard element.exists, element.isHittable else { return false }
