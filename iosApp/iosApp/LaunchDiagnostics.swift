@@ -2,6 +2,16 @@ import Foundation
 import SwiftUI
 import UIKit
 
+/// Records an uncaught Objective-C exception before the process aborts. A plain function, not a
+/// closure in `LaunchDiagnostics`, because it can run on any thread and must not be main-actor isolated.
+private func recordUncaughtException(_ exception: NSException) {
+    let summary = "\(exception.name.rawValue): \(exception.reason ?? "no reason")"
+    let topFrames = exception.callStackSymbols.prefix(6).joined(separator: "\n")
+    let d = UserDefaults.standard
+    d.set("\(summary)\n\(topFrames)", forKey: "nemory_diag_last_exception")
+    d.synchronize()
+}
+
 /// Lightweight on-device startup breadcrumb recorder and Safe Mode guard.
 /// Records each startup milestone synchronously to UserDefaults and captures any uncaught
 /// Objective-C NSException so if a physical device crashes right after opening, the next launch
@@ -20,6 +30,7 @@ final class LaunchDiagnostics: ObservableObject {
     @Published var previousException: String? = nil
 
     private var healthyTimer: Task<Void, Never>?
+    private var startupWindowPassed = false
 
     private init() {
         let defaults = UserDefaults.standard
@@ -36,13 +47,7 @@ final class LaunchDiagnostics: ObservableObject {
         }
 
         // Install Obj-C uncaught exception handler to record NSException name & reason before abort.
-        NSSetUncaughtExceptionHandler { exception in
-            let summary = "\(exception.name.rawValue): \(exception.reason ?? "no reason")"
-            let topFrames = exception.callStackSymbols.prefix(6).joined(separator: "\n")
-            let d = UserDefaults.standard
-            d.set("\(summary)\n\(topFrames)", forKey: "nemory_diag_last_exception")
-            d.synchronize()
-        }
+        NSSetUncaughtExceptionHandler(recordUncaughtException)
 
         if !self.isSafeMode {
             defaults.set(true, forKey: Self.inFlightKey)
@@ -66,12 +71,32 @@ final class LaunchDiagnostics: ObservableObject {
         healthyTimer = Task {
             try? await Task.sleep(nanoseconds: 5_000_000_000)
             guard !Task.isCancelled else { return }
-            let d = UserDefaults.standard
-            d.set("13:healthy", forKey: Self.lastStepKey)
-            d.set(false, forKey: Self.inFlightKey)
-            d.set(0, forKey: Self.crashCountKey)
-            d.synchronize()
+            startupWindowPassed = true
+            markHealthyIfIdle()
         }
+    }
+
+    /// Turns breadcrumbs back on for a sync that starts after the startup window.
+    func beginTracking() {
+        guard !isSafeMode else { return }
+        UserDefaults.standard.set(true, forKey: Self.inFlightKey)
+    }
+
+    /// Marks the launch healthy once the startup window has passed and no sync is running, so a
+    /// crash after a slow photo scan is still reported.
+    func markHealthyIfIdle() {
+        guard startupWindowPassed, !AutoEcosystemSyncManager.shared.isSyncing else { return }
+        markHealthy()
+    }
+
+    /// Also called when the app goes to the background: being ended there is normal, not a crash.
+    func markHealthy() {
+        guard !isSafeMode else { return }
+        let d = UserDefaults.standard
+        d.set("13:healthy", forKey: Self.lastStepKey)
+        d.set(false, forKey: Self.inFlightKey)
+        d.set(0, forKey: Self.crashCountKey)
+        d.synchronize()
     }
 
     func exitSafeMode() {
@@ -81,6 +106,7 @@ final class LaunchDiagnostics: ObservableObject {
         d.removeObject(forKey: Self.lastExceptionKey)
         d.synchronize()
         isSafeMode = false
+        startupWindowPassed = true
         previousCrashStep = nil
         previousException = nil
     }

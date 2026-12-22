@@ -35,8 +35,8 @@ android {
         applicationId = "com.nemory.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 21
-        versionName = "1.3.5" + if (nativeRuntimeOmitted) "-nonative" else ""
+        versionCode = 22
+        versionName = "1.3.6" + if (nativeRuntimeOmitted) "-nonative" else ""
         buildConfigField("boolean", "NATIVE_RUNTIME_OMITTED", nativeRuntimeOmitted.toString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
