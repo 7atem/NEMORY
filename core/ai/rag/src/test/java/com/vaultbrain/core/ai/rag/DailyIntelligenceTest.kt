@@ -138,6 +138,15 @@ class DailyIntelligenceTest {
         assertThat(result.first().evidence).contains("Expires")
     }
 
+    @Test fun `event date is announced, not described as an expiry`() = runTest {
+        val model = mockk<LlmClient>()
+        every { model.isAvailable() } returns false
+        val result = DailyIntelligence(model, emptyTools(), clock = { fixedNow }).select(
+            listOf(VaultItem(id = "show", updatedAt = 100L, title = "Concert", secondaryAlertDate = fixedNow + 5 * dayMs)),
+            emptyList(), emptyList())
+        assertThat(result.first().evidence).startsWith("Coming up on")
+    }
+
     @Test fun `deterministic utility bill gap insight`() = runTest {
         val model = mockk<LlmClient>()
         every { model.isAvailable() } returns false

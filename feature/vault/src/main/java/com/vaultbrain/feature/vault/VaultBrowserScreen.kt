@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import com.vaultbrain.core.common.ui.getMaxContentWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -102,7 +104,7 @@ fun VaultBrowserScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val deletedMessage = stringResource(R.string.browser_item_deleted)
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val undoLabel = stringResource(R.string.home_undo)
 
     VaultBrowserContent(
@@ -117,15 +119,24 @@ fun VaultBrowserScreen(
         onSelectAll = { viewModel.selectAll(state.items.map { it.id }) },
         onDeleteSelected = viewModel::deleteSelected,
         onPinSelected = viewModel::pinSelected,
-        onDeleteItem = { item ->
-            viewModel.deleteItem(item)
-            scope.launch {
-                val result = snackbarHostState.showSnackbar(
-                    message = deletedMessage,
-                    actionLabel = undoLabel,
-                    duration = SnackbarDuration.Short
-                )
-                if (result == SnackbarResult.ActionPerformed) viewModel.restoreItem(item)
+        onSetArchived = { ids, archived ->
+            val changed = viewModel.setArchived(ids, archived)
+            viewModel.clearSelection()
+            if (changed.isNotEmpty()) {
+                scope.launch {
+                    // A newer action replaces the older message instead of queueing behind it.
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = resources.getQuantityString(
+                            if (archived) R.plurals.browser_items_archived else R.plurals.browser_items_restored,
+                            changed.size,
+                            changed.size
+                        ),
+                        actionLabel = undoLabel,
+                        duration = SnackbarDuration.Long
+                    )
+                    if (result == SnackbarResult.ActionPerformed) viewModel.setArchived(changed, !archived)
+                }
             }
         },
         onItemClick = onItemClick,
@@ -150,13 +161,14 @@ internal fun VaultBrowserContent(
     onSelectAll: () -> Unit,
     onDeleteSelected: () -> Unit,
     onPinSelected: () -> Unit,
-    onDeleteItem: (VaultItem) -> Unit,
+    onSetArchived: (ids: Collection<String>, archived: Boolean) -> Unit,
     onItemClick: (String) -> Unit,
     onBack: () -> Unit,
     onCaptureClick: (() -> Unit)? = null,
     onDismissDemoMode: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
+    val isArchiveView = state.activeFilter == BrowserFilter.ARCHIVED
     var showSortMenu by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
     var isTimelineView by rememberSaveable { mutableStateOf(false) }
@@ -192,6 +204,15 @@ internal fun VaultBrowserContent(
                         IconButton(onClick = onPinSelected) {
                             Icon(Icons.Default.PushPin, contentDescription = stringResource(R.string.browser_pin_selection))
                         }
+                        IconButton(onClick = { onSetArchived(state.selectedItemIds, !isArchiveView) }) {
+                            Icon(
+                                if (isArchiveView) Icons.Default.Unarchive else Icons.Default.Archive,
+                                contentDescription = stringResource(
+                                    if (isArchiveView) R.string.browser_restore_selection
+                                    else R.string.browser_archive_selection
+                                )
+                            )
+                        }
                         IconButton(onClick = { showDeleteConfirmation = true }) {
                             Icon(
                                 Icons.Default.Delete,
@@ -213,7 +234,13 @@ internal fun VaultBrowserContent(
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = {
+            // The add button floats over this corner and used to cover the Undo action.
+            SnackbarHost(
+                snackbarHostState,
+                modifier = Modifier.padding(bottom = com.vaultbrain.core.common.ui.VaultSpacing.fabClearance)
+            )
+        }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -268,7 +295,11 @@ internal fun VaultBrowserContent(
                         FilterChip(
                             selected = selected,
                             onClick = { onFilterSelected(filter) },
-                            label = { Text("${stringResource(filter.labelRes)} ($count)") },
+                            label = {
+                                // No "(0)" for a full vault that has not loaded yet.
+                                val name = stringResource(filter.labelRes)
+                                Text(if (state.isLoading) name else "$name ($count)")
+                            },
                             leadingIcon = if (selected) {
                                 { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                             } else null
@@ -298,7 +329,7 @@ internal fun VaultBrowserContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    androidx.compose.ui.res.pluralStringResource(
+                    if (state.isLoading) "" else androidx.compose.ui.res.pluralStringResource(
                         R.plurals.browser_item_count,
                         state.items.size,
                         state.items.size
@@ -344,7 +375,11 @@ internal fun VaultBrowserContent(
             }
 
             // Item List
-            if (state.items.isEmpty()) {
+            if (state.isLoading) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.CircularProgressIndicator()
+                }
+            } else if (state.items.isEmpty()) {
                 val hasActiveNarrowing = state.searchQuery.isNotBlank() ||
                     state.activeFilter != BrowserFilter.ALL || state.activeCollectionId != null
                 EmptyState(
@@ -415,10 +450,11 @@ internal fun VaultBrowserContent(
                                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                                         onToggleSelection(item.id)
                                     },
-                                    onDelete = {
+                                    onArchiveToggle = {
                                         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                                        onDeleteItem(item)
+                                        onSetArchived(listOf(item.id), !isArchiveView)
                                     },
+                                    isArchived = isArchiveView,
                                     modifier = if (reducedMotion) Modifier else Modifier.animateItem()
                                 )
                             }
@@ -442,10 +478,11 @@ internal fun VaultBrowserContent(
                                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
                                     onToggleSelection(item.id)
                                 },
-                                onDelete = {
+                                onArchiveToggle = {
                                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                                    onDeleteItem(item)
+                                    onSetArchived(listOf(item.id), !isArchiveView)
                                 },
+                                isArchived = isArchiveView,
                                 modifier = if (reducedMotion) Modifier else Modifier.animateItem()
                             )
                         }
@@ -499,27 +536,26 @@ private fun SwipeableSelectableVaultItem(
     isSelectionMode: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onDelete: () -> Unit,
+    onArchiveToggle: () -> Unit,
+    isArchived: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                onDelete()
-                true
-            } else {
-                false
-            }
-        }
-    )
+    val dismissState = rememberSwipeToDismissBoxState()
+    val swipeScope = rememberCoroutineScope()
 
     SwipeToDismissBox(
         state = dismissState,
+        onDismiss = { direction ->
+            if (direction == SwipeToDismissBoxValue.EndToStart) onArchiveToggle()
+            // Never stay in the dismissed position, or an item brought back by Undo would
+            // reappear swiped away.
+            swipeScope.launch { dismissState.reset() }
+        },
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = !isSelectionMode,
         backgroundContent = {
             val color = when (dismissState.targetValue) {
-                SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.errorContainer
+                SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.secondaryContainer
                 else -> Color.Transparent
             }
             Box(
@@ -532,23 +568,23 @@ private fun SwipeableSelectableVaultItem(
             ) {
                 if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) {
                     Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.browser_delete),
-                        tint = MaterialTheme.colorScheme.onErrorContainer
+                        imageVector = if (isArchived) Icons.Default.Unarchive else Icons.Default.Archive,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
             }
         }
     ) {
-        val deleteLabel = stringResource(R.string.browser_delete)
+        val archiveLabel = stringResource(if (isArchived) R.string.detail_unarchive else R.string.detail_archive)
         val selectLabel = stringResource(
             if (isSelected) R.string.card_action_deselect else R.string.card_action_select
         )
-        val actions = remember(isSelectionMode, isSelected, deleteLabel, selectLabel, onDelete, onLongClick) {
+        val actions = remember(isSelectionMode, isSelected, archiveLabel, selectLabel, onArchiveToggle, onLongClick) {
             buildList {
                 add(androidx.compose.ui.semantics.CustomAccessibilityAction(selectLabel) { onLongClick(); true })
                 if (!isSelectionMode) {
-                    add(androidx.compose.ui.semantics.CustomAccessibilityAction(deleteLabel) { onDelete(); true })
+                    add(androidx.compose.ui.semantics.CustomAccessibilityAction(archiveLabel) { onArchiveToggle(); true })
                 }
             }
         }

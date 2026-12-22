@@ -25,7 +25,9 @@ data class VaultCardPresentation(
 /** [VaultCardPresentation.keyFact] with a localized label when it comes from metadata. */
 @androidx.compose.runtime.Composable
 fun VaultCardPresentation.keyFactText(): String? =
-    if (keyFactKey != null && keyFactValue != null) "${MetadataFields.label(keyFactKey)}: $keyFactValue" else keyFact
+    if (keyFactKey != null && keyFactValue != null) {
+        "${MetadataFields.label(keyFactKey)}: ${com.vaultbrain.core.common.metadata.VaultDates.displayValue(keyFactValue)}"
+    } else keyFact
 
 /** Deterministic, category-aware content for compact vault cards. */
 object VaultItemPresenter {
@@ -44,13 +46,14 @@ object VaultItemPresenter {
         val summary = item.summary?.takeIf(String::isNotBlank)
 
         val dueDate = metadata["due_date"]?.trim()?.takeIf(String::isNotBlank)
+        val eventDate = com.vaultbrain.core.common.metadata.VaultDates.eventMillis(item)
         val dateKind = when {
             dueDate != null && item.expiryDate != null -> VaultCardDateKind.DUE
             item.expiryDate != null -> VaultCardDateKind.EXPIRES
-            item.secondaryAlertDate != null -> VaultCardDateKind.EVENT
+            eventDate != null -> VaultCardDateKind.EVENT
             else -> VaultCardDateKind.SAVED
         }
-        val dateMillis = item.expiryDate ?: item.secondaryAlertDate ?: item.createdAt
+        val dateMillis = item.expiryDate ?: eventDate ?: item.createdAt
         val category = buildCategoryLabel(item)
         val lensId = item.primaryLensId ?: item.lensTags.firstOrNull()
         val isUrgent = dateKind in URGENT_DATE_KINDS &&

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="brain_chat_title">Ask your vault</string>
-    <string name="brain_chat_private">Local first • answers cite your items</string>
+    <string name="brain_chat_private">Private • answers show their sources</string>
     <string name="brain_chat_placeholder">Ask Nemory anything…</string>
     <string name="brain_chat_thinking">Thinking…</string>
     <string name="brain_chat_sources">Sources</string>
     <string name="brain_chat_welcome">What can I help you find?</string>
-    <string name="brain_chat_welcome_body">Ask in everyday language. Search and evidence stay local; optional cloud help is shown before anything is sent.</string>
+    <string name="brain_chat_welcome_body">Ask in everyday language. Everything stays on this device, and answers show the items they came from.</string>
     <string name="brain_chat_try">Try asking</string>
     <string name="brain_chat_clear">Clear conversation</string>
     <string name="brain_chat_clear_title">Clear this conversation?</string>

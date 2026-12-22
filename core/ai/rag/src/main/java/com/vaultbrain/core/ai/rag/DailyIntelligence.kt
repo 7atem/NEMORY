@@ -21,7 +21,8 @@ class DailyIntelligence @Inject constructor(
     private val model: LlmClient,
     private val toolRegistry: DeterministicToolRegistry,
     private val store: DailyInsightStore? = null,
-    private val clock: () -> Long = { System.currentTimeMillis() }
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val copy: InsightCopy = InsightCopy()
 ) {
     suspend fun select(
         items: List<VaultItem>,
@@ -226,9 +227,9 @@ class DailyIntelligence @Inject constructor(
             }.sortedBy { it.expiryDate }.take(1).forEach { doc ->
                 val expiry = doc.expiryDate!!
                 val detail = if (expiry < nextTripTime) {
-                    "Expires ${formatDate(expiry)}, before \"$nextTripTitle\" on ${formatDate(nextTripTime)}."
+                    copy.expiresBeforeTrip(formatDate(expiry), nextTripTitle, formatDate(nextTripTime))
                 } else {
-                    "Expires ${formatDate(expiry)} (within 6 months of \"$nextTripTitle\" on ${formatDate(nextTripTime)}) — verify entry validity."
+                    copy.expiresNearTrip(formatDate(expiry), nextTripTitle, formatDate(nextTripTime))
                 }
                 results.add(
                     DailyInsight(
@@ -266,7 +267,7 @@ class DailyIntelligence @Inject constructor(
                     DailyInsight(
                         itemId = "reminder:${reminder.id}",
                         title = reminder.title,
-                        evidence = "Due ${formatDate(reminder.dueAt)} on the same day as \"${event.title}\" — prepare in advance.",
+                        evidence = copy.sameDay(formatDate(reminder.dueAt), event.title.orEmpty()),
                         sourceUpdatedAt = reminder.updatedAt
                     )
                 )
@@ -288,7 +289,9 @@ class DailyIntelligence @Inject constructor(
                     DailyInsight(
                         itemId = item.id,
                         title = item.title,
-                        evidence = "Expires ${formatDate(due)} — review or renew soon.",
+                        // A flight or appointment date is not an expiry, and cannot be "renewed".
+                        evidence = if (item.expiryDate != null) copy.expires(formatDate(due))
+                        else copy.happening(formatDate(com.vaultbrain.core.common.metadata.VaultDates.eventMillis(item) ?: due)),
                         sourceUpdatedAt = item.updatedAt
                     )
                 )
@@ -301,8 +304,11 @@ class DailyIntelligence @Inject constructor(
             results.add(
                 DailyInsight(
                     itemId = "bill_gap:$merchant",
-                    title = "Missing $merchant bill",
-                    evidence = "No $merchant utility bill found for ${missingMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${missingMonth.year}.",
+                    title = copy.missingBillTitle(merchant),
+                    evidence = copy.missingBill(
+                        merchant,
+                        "${missingMonth.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${missingMonth.year}"
+                    ),
                     sourceUpdatedAt = missingMonthAnchor
                 )
             )
@@ -325,7 +331,7 @@ class DailyIntelligence @Inject constructor(
                     DailyInsight(
                         itemId = trip.id,
                         title = trip.title,
-                        evidence = "Trip coming up — no hotel saved yet.",
+                        evidence = copy.noHotel(),
                         sourceUpdatedAt = trip.updatedAt
                     )
                 )
@@ -350,7 +356,7 @@ class DailyIntelligence @Inject constructor(
                     DailyInsight(
                         itemId = vehicle.id,
                         title = vehicle.title,
-                        evidence = "No saved insurance document for this vehicle.",
+                        evidence = copy.noVehicleInsurance(),
                         sourceUpdatedAt = vehicle.updatedAt
                     )
                 )
@@ -370,7 +376,7 @@ class DailyIntelligence @Inject constructor(
                     DailyInsight(
                         itemId = "reminder:${reminder.id}",
                         title = reminder.title,
-                        evidence = "Due ${formatDate(reminder.dueAt)}.",
+                        evidence = copy.due(formatDate(reminder.dueAt)),
                         sourceUpdatedAt = reminder.updatedAt
                     )
                 )
@@ -380,9 +386,7 @@ class DailyIntelligence @Inject constructor(
     }
 
     private fun formatDate(timestamp: Long): String {
-        val date = java.time.Instant.ofEpochMilli(timestamp)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDate()
+        val date = com.vaultbrain.core.common.metadata.VaultDates.toLocalDate(timestamp)
         return java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault()).format(date)
     }
 

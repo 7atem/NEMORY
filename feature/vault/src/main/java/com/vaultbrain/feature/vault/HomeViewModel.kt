@@ -57,6 +57,8 @@ data class HomeUiState(
     val todayReminders: List<VaultReminder> = emptyList(),
     val upcomingReminders: List<VaultReminder> = emptyList(),
     val attentionItems: List<AttentionItem> = emptyList(),
+    /** True until the first database result arrives, so empty states never flash. */
+    val isLoading: Boolean = false,
     val demoMode: Boolean = false,
     val demoItemIds: Set<String> = emptySet()
 )
@@ -230,7 +232,9 @@ class HomeViewModel @Inject constructor(
                 else -> sec
             }
             if (earliest != null) {
-                expiringDocuments += ExpiringDocument(item.id, item.title, earliest)
+                // The list shows the document's own date; the alert date only decides when it appears.
+                val shown = item.expiryDate ?: com.vaultbrain.core.common.metadata.VaultDates.eventMillis(item) ?: earliest
+                expiringDocuments += ExpiringDocument(item.id, item.title, shown)
             }
         }
         val recentTop10 = effectiveRecent.take(10)
@@ -261,7 +265,7 @@ class HomeViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = HomeUiState()
+        initialValue = HomeUiState(isLoading = true)
     )
 
     init {

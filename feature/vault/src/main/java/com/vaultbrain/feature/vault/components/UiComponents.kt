@@ -69,6 +69,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import com.vaultbrain.core.common.ui.softShadow
+import kotlinx.coroutines.launch
 import androidx.compose.material3.CardElevation
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -79,6 +80,7 @@ fun VaultItemCard(
     modifier: Modifier = Modifier,
     onArchive: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     accessibilityActions: List<androidx.compose.ui.semantics.CustomAccessibilityAction> = emptyList(),
     extraContent: @Composable (ColumnScope.() -> Unit)? = null
 ) {
@@ -92,6 +94,7 @@ fun VaultItemCard(
             ItemProcessingStatus.NEEDS_REVIEW -> R.string.card_status_needs_review
         }
     )
+    val keyFactText = presentation.keyFactText()
     val dateText = stringResource(
         when (presentation.dateKind) {
             VaultCardDateKind.SAVED -> R.string.card_date_saved
@@ -115,15 +118,8 @@ fun VaultItemCard(
             addAll(accessibilityActions)
         }
     }
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = {
-            if (it == SwipeToDismissBoxValue.EndToStart) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onArchive?.invoke()
-                true
-            } else false
-        }
-    )
+    val dismissState = rememberSwipeToDismissBoxState()
+    val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
 
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
@@ -143,8 +139,13 @@ fun VaultItemCard(
     )
 
     val lensId = presentation.lensId
-    val topFields = remember(item.id, item.effectiveClassification, item.parsedMetadata) {
-        MetadataFields.topFields(item.effectiveClassification, item.parsedMetadata, limit = 2)
+    // The headline fact is already shown under the title, so the chips add different ones.
+    val topFields = remember(item.id, item.effectiveClassification, item.parsedMetadata, presentation.keyFactKey) {
+        MetadataFields.topFields(
+            item.effectiveClassification,
+            presentation.keyFactKey?.let { item.parsedMetadata - it } ?: item.parsedMetadata,
+            limit = 2
+        )
     }
 
     SwipeToDismissBox(
@@ -169,8 +170,18 @@ fun VaultItemCard(
                 )
             }
         },
+        onDismiss = { direction ->
+            if (direction == SwipeToDismissBoxValue.EndToStart) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onArchive?.invoke()
+            }
+            // Never stay in the dismissed position: Undo would bring the card back swiped away.
+            swipeScope.launch { dismissState.reset() }
+        },
         enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = onArchive != null
+        enableDismissFromEndToStart = onArchive != null,
+        // An idle inner box still captures the drag, which blocked the Vault list's own swipe.
+        gesturesEnabled = onArchive != null
     ) {
         Card(
             modifier = modifier
@@ -180,9 +191,9 @@ fun VaultItemCard(
                 .semantics {
                     contentDescription = listOfNotNull(
                         item.title,
-                        presentation.keyFact,
+                        keyFactText,
                         dateText,
-                        statusText
+                        statusText.takeIf { item.processingStatus != ItemProcessingStatus.READY }
                     ).joinToString(". ")
                     if (semanticActions.isNotEmpty()) customActions = semanticActions
                 }
@@ -191,7 +202,7 @@ fun VaultItemCard(
                     indication = androidx.compose.material3.ripple(),
                     onClick = onClick,
                     onLongClick = onLongClick,
-                    onLongClickLabel = if (onLongClick != null) selectLabel else null
+                    onLongClickLabel = if (onLongClick != null) onLongClickLabel ?: selectLabel else null
                 ),
             shape = MaterialTheme.shapes.medium,
             colors = CardDefaults.cardColors(
@@ -306,15 +317,17 @@ fun VaultItemCard(
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                         }
-                        Text(
-                            text = statusText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = when (item.processingStatus) {
-                                ItemProcessingStatus.NEEDS_REVIEW -> MaterialTheme.colorScheme.error
-                                ItemProcessingStatus.READY -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.tertiary
-                            }
-                        )
+                        // "Ready" on every finished card is noise; only show a state worth noticing.
+                        if (item.processingStatus != ItemProcessingStatus.READY) {
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = when (item.processingStatus) {
+                                    ItemProcessingStatus.NEEDS_REVIEW -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.tertiary
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -488,7 +501,7 @@ private fun UrgencyChip(dateMillis: Long, dateKind: VaultCardDateKind) {
 @Composable
 private fun MetadataChip(label: String, value: String) {
     com.vaultbrain.core.common.ui.InfoPill(
-        text = "$label: ${value.take(20)}",
+        text = "$label: ${com.vaultbrain.core.common.metadata.VaultDates.displayValue(value).take(20)}",
         modifier = Modifier.widthIn(max = 220.dp)
     )
 }
@@ -540,15 +553,8 @@ fun lensContainerColor(lensId: String): Color {
     }
 }
 
-private fun formatDate(timestamp: Long): String {
-    val dateTime = LocalDateTime.ofInstant(
-        Instant.ofEpochMilli(timestamp),
-        ZoneId.systemDefault()
-    )
-    return DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-        .withLocale(Locale.getDefault())
-        .format(dateTime)
-}
+private fun formatDate(timestamp: Long): String =
+    com.vaultbrain.core.common.metadata.VaultDates.format(timestamp)
 
 @Preview(showBackground = true)
 @Composable

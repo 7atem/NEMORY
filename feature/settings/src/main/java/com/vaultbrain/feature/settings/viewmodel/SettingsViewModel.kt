@@ -50,7 +50,6 @@ data class SettingsUiState(
     val auditLogs: List<AuditLogEntity> = emptyList(),
     val isPinSetupVisible: Boolean = false,
     val isDecoyPinSetup: Boolean = false,
-    val lensAccess: Map<String, Boolean> = emptyMap(),
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
     val privateAiStatus: PrivateAiStatus = PrivateAiStatus.UNKNOWN,
@@ -96,10 +95,6 @@ class SettingsViewModel @Inject constructor(
             decoyPinSet = authManager.isDecoyPinSet,
             driveBackupEnabled = false,
             magicScreenshotEnabled = context.getSharedPreferences("nemory_settings", Context.MODE_PRIVATE).getBoolean("magic_screenshot_enabled", false),
-            lensAccess = buildMap {
-                com.vaultbrain.shared.domain.LensId.FREE_LENSES.forEach { put(it, featureGate.canAccessLens(it)) }
-                com.vaultbrain.shared.domain.LensId.PRO_LENSES.forEach { put(it, featureGate.canAccessLens(it)) }
-            },
             themeMode = com.vaultbrain.core.common.preferences.AppearancePreferences.themeMode.value,
             dynamicColor = com.vaultbrain.core.common.preferences.AppearancePreferences.dynamicColor.value
         )

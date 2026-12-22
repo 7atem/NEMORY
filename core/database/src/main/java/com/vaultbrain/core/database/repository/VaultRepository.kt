@@ -257,6 +257,11 @@ open class VaultRepository @Inject constructor(
         if (DecoySessionState.isDecoy.value) emptyList()
         else vaultItemDao.getActive().map(VaultItemMapper::toDomain)
 
+    fun observeArchived(): Flow<List<VaultItem>> =
+        kotlinx.coroutines.flow.combine(vaultItemDao.observeArchived(), DecoySessionState.isDecoy) { list, isDecoy ->
+            if (isDecoy) emptyList() else list.map(VaultItemMapper::toDomain)
+        }
+
     suspend fun getArchived(): List<VaultItem> =
         if (DecoySessionState.isDecoy.value) emptyList()
         else vaultItemDao.getArchived().map(VaultItemMapper::toDomain)

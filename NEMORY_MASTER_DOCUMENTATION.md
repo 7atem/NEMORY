@@ -180,10 +180,12 @@ Deep links are supported for item, lens, Brain, and collection destinations unde
 `nemory://` scheme. A Quick Settings tile, app widget, FileProvider, and Android Share
 entry point are also registered.
 
-Today section order (top to bottom): demo banner, personal collections, search + ask
-composer (with a visible send action and labeled Scan/Voice/Import shortcuts), Needs
-attention, today's agenda (reminders and Calendar), proactive insights, model/quick-capture
-banners, overview, recent items, then briefing, deliveries, and vault health. Vault and
+Today section order (top to bottom): demo banner, search + ask composer (with a visible
+send action and labeled Scan/Voice/Import shortcuts), Needs attention, today's agenda
+(reminders and Calendar), personal collections, Life hubs, proactive insights,
+model/quick-capture banners, overview, recent items, then briefing, deliveries, and vault
+health. The overview, backup nudge and vault health cards are hidden while the vault is
+empty, and a progress indicator shows until the first database result. Vault and
 Brain are top-level destinations and show no Up arrow; system back still works. A lens
 screen's add button opens capture with `lens=` so the lens is pre-tagged.
 
@@ -196,8 +198,10 @@ UI and accessibility conventions (`core/common/ui/DesignTokens.kt`):
 - `LocalReducedMotion` (provided by `VaultBrainTheme` from the system animator duration
   scale) disables decorative motion: card press-scale, list placement, empty-state reveal,
   shimmer, FAB menu, and the capture slide.
-- Every swipe gesture has an accessibility custom action on `VaultItemCard` (archive on
-  Today, select/delete in Vault). Selection mode exits on system back, and unselected
+- Every swipe gesture has an accessibility custom action on `VaultItemCard`. In Vault a
+  swipe archives the item (or restores it in the Archived filter) and offers Undo; permanent
+  deletion always goes through a confirmation. The sideways "recent" row on Today has no
+  swipe action, because swiping is how the row scrolls: archive there is on long-press. Selection mode exits on system back, and unselected
   cards show an empty selection ring.
 - Destructive confirmations (delete item, bulk delete, clear Brain chat) use error colors.
 - Two-line top bars (Today greeting/date, Brain title/subtitle) grow with the font scale via
@@ -327,6 +331,12 @@ continue to return useful results if embeddings are absent or model initializati
 fails. Item detail displays metadata in the priority order and labels defined by
 `core/common/ui/MetadataFields.kt` and offers relevant export, edit, collection, or
 reminder actions (such as a one-tap action to create a Vault Reminder for expiring items).
+The Archived filter lists and searches archived items, so archiving is always reversible.
+
+Dates shown to the user go through `VaultDates` (`core/common/.../metadata`). Date-only
+values are stored at UTC midnight and must be read in UTC, otherwise they show one day early
+west of UTC. `secondaryAlertDate` is when to remind, usually before the event, so screens show
+`VaultDates.eventMillis` instead.
 
 ### 2.8 Brain
 
@@ -356,7 +366,8 @@ money signals, travel timing, media backlog, and time-based external context.
 Ordering of Calendar events and reminders is deterministic. It does not require Gemma
 and must remain available offline after the permitted local Calendar cache is built.
 The top of Today is a "Needs attention" section produced by a pure prioritizer
-(reminders, today's Calendar events, expiring documents, review backlog) plus a
+(reminders, today's Calendar events and expiring documents, then the review backlog, then
+suggestions such as "Add to calendar", so a suggestion never hides something dated) plus a
 greeting header and an "Ask Nemory anything..." composer whose text prefills Brain
 (`brain?query=`) without auto-sending.
 The Home screen provides "Explainability Chips" that deterministically explain *why* an item is shown in Today (e.g., "Expires soon", "Possible Duplicate"), building user trust without relying on LLM inference. Additionally, proactive "Backup Nudges" appear here to remind users to perform an encrypted export.
@@ -405,7 +416,8 @@ contains a title, due time, status, timestamps, and optional links to:
 Statuses are scheduled, snoozed, completed, and dismissed. One-time WorkManager jobs
 deliver notifications on the high-priority Vault Reminders channel. Notification
 actions include opening linked context, snoozing for 15 minutes, completing, and
-dismissing. Today also supports creation, editing, snoozing, and completion.
+dismissing. Today also supports creation, editing, snoozing, and completion. A reminder can
+be set to a quick delay or an exact future date and time.
 
 On Android 13 and later, notification delivery requires `POST_NOTIFICATIONS`. Denial
 must not prevent the reminder from remaining visible inside the app.

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="health_stat_title">عدسة الصحة</string>
+    <string name="health_stat_title">ملخص الصحة</string>
     <string name="health_stat_total">إجمالي السجلات: %1$d</string>
     <string name="health_stat_alerts">سجلات مع تنبيهات: %1$d</string>
     <string name="health_stat_expiring_soon">تنتهي خلال 7 أيام: %1$d</string>
@@ -22,7 +22,7 @@
     <string name="health_quick_add_appointment">موعد</string>
     <string name="health_items_title">السجلات الصحية</string>
     <string name="health_item_expiry">تنتهي في: %1$s</string>
-    <string name="health_lens_view_subtitle">عرض لخزنتك — يمكن أن تظهر العناصر في أكثر من عدسة.</string>
+    <string name="health_lens_view_subtitle">كل ما حفظته عن هذا الموضوع. قد يظهر العنصر في أكثر من مساحة.</string>
     <string name="health_empty_message">لا توجد سجلات صحية بعد</string>
     <string name="health_section_recent">الأخيرة</string>
     <string name="health_section_older">الأقدم</string>

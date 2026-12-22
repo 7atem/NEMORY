@@ -6,7 +6,6 @@
     <string name="home_today">Today</string>
     <string name="home_upcoming">Upcoming</string>
     <string name="home_today_empty">Nothing scheduled for today.</string>
-    <string name="home_upcoming_empty">No upcoming events or reminders.</string>
     <string name="home_add_reminder">Add reminder</string>
     <string name="home_edit_reminder">Edit reminder time</string>
     <string name="home_snooze_reminder">Snooze reminder</string>
@@ -17,6 +16,9 @@
     <string name="home_reminder_title">Reminder title</string>
     <string name="home_in_one_hour">1 hour</string>
     <string name="home_tomorrow">Tomorrow</string>
+    <string name="home_reminder_overdue">Overdue • %1$s</string>
+    <string name="home_reminder_pick_time">Pick date and time</string>
+    <string name="home_reminder_time_passed">That time has already passed. Pick a later one.</string>
     <string name="home_next_week">Next week</string>
     <string name="home_save_reminder">Save</string>
     <string name="vault_home_title">Nemory</string>
@@ -28,7 +30,7 @@
     <string name="vault_unlock_biometric">Unlock with Biometrics</string>
 
     <string name="home_recently_dumped">Recently saved</string>
-    <string name="home_empty_recent">No items recently dumped.</string>
+    <string name="home_empty_recent">Nothing saved yet. Scan a document to start.</string>
     <string name="home_scan_first_document">Scan Document</string>
     <string name="home_active_lenses">Smart spaces</string>
     <string name="home_empty_lenses">No active lenses.</string>
@@ -79,7 +81,16 @@
     <string name="browser_no_results">Nothing matches yet.</string>
     <string name="browser_empty">Your vault is waiting for its first item.</string>
     <string name="browser_clear_filters">Clear search &amp; filters</string>
-    <string name="browser_item_deleted">Item deleted</string>
+    <plurals name="browser_items_archived">
+        <item quantity="one">Item archived</item>
+        <item quantity="other">%1$d items archived</item>
+    </plurals>
+    <plurals name="browser_items_restored">
+        <item quantity="one">Item back in your vault</item>
+        <item quantity="other">%1$d items back in your vault</item>
+    </plurals>
+    <string name="browser_archive_selection">Archive selected items</string>
+    <string name="browser_restore_selection">Unarchive selected items</string>
     <string name="browser_delete_title">Delete selected items?</string>
     <plurals name="browser_delete_body">
         <item quantity="one">This permanently removes %1$d item from your encrypted vault.</item>
@@ -90,6 +101,7 @@
     <string name="filter_pinned">Pinned</string>
     <string name="filter_expiring">Expiring soon</string>
     <string name="filter_needs_review">Needs review</string>
+    <string name="filter_archived">Archived</string>
     <string name="sort_newest">Newest</string>
     <string name="sort_oldest">Oldest</string>
     <string name="sort_alphabetical">Alphabetical</string>
@@ -222,7 +234,7 @@
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_model_title">Smarter organization, still private</string>
-    <string name="onboarding_model_body">Download the optional on-device AI model for smarter titles, categories, details, and highlights on phones without Gemini Nano. The download is about 1.6 GB.</string>
+    <string name="onboarding_model_body">Download the optional on-device AI model for smarter titles, categories, details, and highlights on phones without Gemini Nano. The download is about 1.1 GB.</string>
     <string name="onboarding_model_trust">Processing stays on this device and works offline after the one-time download.</string>
     <string name="onboarding_model_download">Download on-device AI</string>
     <string name="onboarding_model_later">Maybe later</string>
@@ -238,7 +250,7 @@
     <string name="gemma_banner_dismiss">Dismiss</string>
 
     <string name="model_prompt_dialog_title">Enhance Nemory with On-Device AI</string>
-    <string name="model_prompt_dialog_subtitle">Download the on-device multimodal model (~1.6 GB) for maximum accuracy and features while keeping 100% privacy.</string>
+    <string name="model_prompt_dialog_subtitle">Download the on-device model (~1.1 GB) for maximum accuracy and features while keeping 100% privacy.</string>
     <string name="model_prompt_feature_1_title">Multimodal Vision &amp; Extraction</string>
     <string name="model_prompt_feature_1_desc">Smarter document analysis, instant OCR, chart parsing, and layout understanding.</string>
     <string name="model_prompt_feature_2_title">Automatic Organization &amp; Titles</string>
@@ -247,7 +259,7 @@
     <string name="model_prompt_feature_3_desc">Ask complex questions about your saved receipts, images, and notes in Brain chat.</string>
     <string name="model_prompt_feature_4_title">100% Offline &amp; Private</string>
     <string name="model_prompt_feature_4_desc">Runs locally on your device hardware with zero data uploaded to the cloud.</string>
-    <string name="model_prompt_download_action">Download AI Model (~1.6 GB)</string>
+    <string name="model_prompt_download_action">Download AI Model (~1.1 GB)</string>
     <string name="model_prompt_later_action">Maybe Later</string>
     <string name="collections_title">Your collections</string>
     <string name="collections_intro">Keep related memories together using your own names.</string>

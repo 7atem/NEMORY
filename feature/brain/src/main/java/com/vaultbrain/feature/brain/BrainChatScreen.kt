@@ -174,11 +174,7 @@ fun BrainChatScreen(onSourceClick: (String) -> Unit = {},
     val pendingCollectionTarget by viewModel.pendingCollectionTarget.collectAsStateWithLifecycle()
     val activeCollections by viewModel.activeCollections.collectAsStateWithLifecycle()
     
-    // Convert suggestion to just keyword if not conversational
-    val suggestionQueries = suggestions.map { 
-        if (isAiCoreEnabled) stringResource(it.queryRes)
-        else stringResource(it.queryRes).replace("What ", "").replace("are ", "").replace("?", "").trim()
-    }
+    val suggestionQueries = suggestions.map { stringResource(it.queryRes) }
     
     val listState = rememberLazyListState()
     val context = LocalContext.current

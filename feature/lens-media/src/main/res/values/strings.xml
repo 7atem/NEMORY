@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="media_lens_title">Watchlist &amp; Reading List</string>
-    <string name="media_lens_subtitle">Movies, TV series and books you saved for later — a view over your vault; items can appear in multiple lenses.</string>
+    <string name="media_lens_subtitle">Movies, TV series and books you saved for later.</string>
     <string name="media_stat_saved">Saved</string>
     <string name="media_stat_waiting">For later</string>
     <string name="media_stat_books">Books</string>

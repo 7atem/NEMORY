@@ -20,7 +20,7 @@ Assessment & validation status (14 September 2026):
 - Vector Store Decoy Isolation: `VectorStore` checks `DecoySessionState.isDecoy`, returning empty results and suppressing mutations during decoy sessions.
 - Vector Store Threat Model: `VaultEmbedding` rows live in the app-private ObjectBox vector store. They are protected by the Android sandbox and decoy-mode isolation but are not encrypted at rest with a separate key. Embeddings are derived from on-device OCR text and record summaries and are never sent to cloud AI. The privacy summary discloses this; do not treat the vector store as an encrypted vault.
 - Interactive Mutex Preemption: `QwenLlmClient` implements `preemptBackground()` so foreground Brain chat queries immediately abort or preempt background analysis workers holding `nativeMutex`.
-- Arabic Document Transparency: `ReviewScreen` renders honest bilingual guidance when Latin-optimized OCR detects sparse or missing text, prompting for Arabic titles and keywords.
+- Arabic Document Transparency: `ReviewScreen` shows a bilingual hint when little or no text was found in the document, asking for a title and keywords.
 - Decoy mode Detail: `ItemDetailViewModel` observes `DecoySessionState.isDecoy` and immediately cancels load jobs and wipes `_uiState` upon decoy entry.
 - Agent write confirmation: `PendingWriteCard` renders structured inline confirm/cancel cards for agent write proposals in Brain chat.
 - Proactive intelligence: Today selects up to three insights with `DailyIntelligence` using proactive multi-factor scoring: `(0.30 * relevance) + (0.30 * confidence) + (0.25 * urgency) + (0.15 * novelty)`, requiring score > 70 and confidence > 0.6. The urgency dimension is blended with a code-computed prior over an injectable clock (`clock: () -> Long` constructor param, provided in `di/RagModule`): days-to-expiry decay (1.0 ≤7d, 0.7 ≤30d, 0.4 ≤90d, 0.2 later, 0.0 expired), missing-document signals (trips without hotels, vehicles without insurance via the tool registry, plus utility-bill recent-month gaps computed locally), and near-due SCHEDULED/SNOOZED reminders. Final urgency = `max(llmUrgency, codeUrgency * 0.7)` so a low LLM self-reported urgency cannot hide genuine time pressure.
@@ -136,7 +136,11 @@ Shared tokens and primitives live in `core/common/ui/DesignTokens.kt`: `VaultSpa
 (heading semantics), and `LocalReducedMotion` (provided by `VaultBrainTheme`, which
 also syncs system status/navigation bar icon contrast; gate decorative animation on it). Every swipe gesture needs an
 accessibility custom action (see `VaultItemCard.accessibilityActions`). Destructive
-confirmations use error colors. Lens names come from `lensTitleRes`/`lensDisplayName`
+confirmations use error colors. Swiping an item archives it with Undo, never deletes; do not
+put swipe actions inside sideways-scrolling rows. Format dates with `VaultDates`
+(`core/common/.../metadata`), which reads date-only values in UTC. Text produced by
+`DailyIntelligence` comes from `InsightCopy` (`core/ai/rag`, English and Arabic resources),
+never from literals. Lens names come from `lensTitleRes`/`lensDisplayName`
 (bilingual), not the English `lensTitle` fallback.
 Two-line top bars (title + subtitle) pass `rememberTwoLineTopBarHeight()` as
 `expandedHeight` and keep each line to `maxLines = 1` so nothing clips at large font
