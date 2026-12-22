@@ -76,7 +76,7 @@ final class LayoutScreenshotTests: XCTestCase {
         usleep(500_000)
         snapshot("\(prefix)-Home")
         // The lower half of Home (setup card, recent captures, Life Hubs list). Captured
-        // even when the row can't be brought fully clear of the floating button.
+        // even when the row can't be brought fully clear of the Scan bar.
         _ = scrollIntoView(element(in: app, identifier: "hubDeliveries"), in: app)
         snapshot("\(prefix)-Home-2")
 
@@ -115,6 +115,15 @@ final class LayoutScreenshotTests: XCTestCase {
             }
         }
 
+        // The capture sheet, opened from Home's Scan bar.
+        app = relaunch(app, variant)
+        let scan = element(in: app, identifier: "homeFloatingCapture")
+        if scan.waitForExistence(timeout: 10), scan.isHittable {
+            scan.tap()
+            usleep(800_000)
+            snapshot("\(prefix)-CaptureSheet")
+        }
+
         // Capture review, opened directly with a rendered sample receipt.
         app.terminate()
         app = launch(variant, extra: ["-NemoryUITestCaptureReview", "YES"])
@@ -147,7 +156,7 @@ final class LayoutScreenshotTests: XCTestCase {
     }
 
     /// Short, momentum-free drags so a tall card can't be skipped, first down the page and
-    /// then back up. "Visible" means hittable and clear of the floating Scan button, which
+    /// then back up. "Visible" means hittable and clear of the docked Scan bar, which
     /// covers the bottom of the screen and would take the tap instead.
     private func scrollIntoView(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
         let homeScroll = app.scrollViews["homeScroll"]
