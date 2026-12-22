@@ -20,6 +20,7 @@ struct HomeView: View {
     @StateObject private var lockManager = VaultSecurityLockManager.shared
     @StateObject private var autoSync = AutoEcosystemSyncManager.shared
     @StateObject private var photoScanner = PhotoLibraryScanner.shared
+    @StateObject private var diagnostics = LaunchDiagnostics.shared
     @AppStorage("nemory_hide_smart_setup") private var hideSmartSetup = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -114,6 +115,54 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
+
+                    // Startup Safe Mode Diagnostic Banner (shown only after an unexpected startup crash)
+                    if diagnostics.isSafeMode {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(.orange)
+                                Text("Safe Mode — Previous Startup Interrupted")
+                                    .font(.footnote.weight(.bold))
+                            }
+                            Text(diagnostics.diagnosticSummary)
+                                .font(.caption2.monospaced())
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                            HStack(spacing: 10) {
+                                Button("Copy Log") {
+                                    UIPasteboard.general.string = diagnostics.diagnosticSummary
+                                    showIncomingBanner("Diagnostic copied")
+                                }
+                                .font(.caption.weight(.bold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(Color.orange.opacity(0.18), in: Capsule())
+                                .foregroundStyle(.orange)
+                                .buttonStyle(.plain)
+
+                                Button("Resume Normal") {
+                                    diagnostics.exitSafeMode()
+                                    didStartObserving = false
+                                    startObserversIfNeeded()
+                                }
+                                .font(.caption.weight(.bold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(Color.accentColor, in: Capsule())
+                                .foregroundStyle(.white)
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16)
+                                .stroke(Color.orange.opacity(0.35), lineWidth: 1)
+                        )
+                        .padding(.horizontal, 20)
+                    }
 
                     // Dynamic Island & Live Activities Display
                     if liveActivities.isFlightActivityActive, let state = liveActivities.activeFlightState {
@@ -546,7 +595,10 @@ struct HomeView: View {
                 }
             }
             .onAppear {
-                startObserversIfNeeded()
+                LaunchDiagnostics.mark("3:home_onAppear")
+                if !diagnostics.isSafeMode {
+                    startObserversIfNeeded()
+                }
                 applyUITestHooks(loadedItems: nil)
             }
         }
@@ -561,15 +613,21 @@ struct HomeView: View {
         }
         if !didStartObserving {
             didStartObserving = true
+            LaunchDiagnostics.mark("4:db_observe_items")
             bridge.startObservingItems { loaded in
+                LaunchDiagnostics.mark("5:db_items_loaded")
                 items = loaded
                 applyUITestHooks(loadedItems: loaded)
             }
+            LaunchDiagnostics.mark("5b:db_observe_collections")
             bridge.startObservingCollections { loaded in
+                LaunchDiagnostics.mark("6:db_collections_loaded")
                 collections = loaded
             }
         }
+        LaunchDiagnostics.mark("6b:db_load_briefing")
         bridge.loadBriefing { snapshot in
+            LaunchDiagnostics.mark("7:db_briefing_loaded")
             briefing = snapshot
             pulse.refresh(
                 calendarEvents: calendar.upcomingEvents,

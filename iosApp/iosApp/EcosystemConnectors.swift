@@ -829,12 +829,14 @@ final class AutoEcosystemSyncManager: ObservableObject {
         defer { isSyncing = false }
 
         // 0. Silently scan newest unscanned Camera photos & Screenshots (already authorized only — never prompts)
+        LaunchDiagnostics.mark("10:photo_scan")
         let newlyImportedPhotos = await PhotoLibraryScanner.shared.scanLatestPhotosSilently(maxAssets: 15)
         if newlyImportedPhotos > 0 {
             lastAutoImportBanner = String(localized: "Auto-imported \(newlyImportedPhotos) new items from Photos")
         }
 
         // 1. Calendar (only if already authorized)
+        LaunchDiagnostics.mark("11:calendar_sync")
         let calendar = CalendarConnector.shared
         calendar.checkAuthorization()
         let events: [CalendarConnector.UpcomingLifeEvent] = calendar.isAuthorized
@@ -842,6 +844,7 @@ final class AutoEcosystemSyncManager: ObservableObject {
             : []
 
         // 2. Reminders (only if already authorized)
+        LaunchDiagnostics.mark("12:reminders_sync")
         let remindersConnector = RemindersConnector.shared
         remindersConnector.checkAuthorization()
         let reminders: [RemindersConnector.ImportedReminder] = remindersConnector.isAuthorized

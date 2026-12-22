@@ -6,7 +6,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSFileProtectionComplete
+import platform.Foundation.NSFileProtectionCompleteUntilFirstUserAuthentication
 import platform.Foundation.NSFileProtectionKey
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
@@ -16,8 +16,9 @@ import platform.Foundation.NSUserDomainMask
  * directory with the bundled SQLite driver.
  *
  * Applies `NSURLIsExcludedFromBackupKey` (no iCloud backup) and
- * `NSFileProtectionComplete` (hardware-backed Secure Enclave encryption while
- * the device is locked) to the database files.
+ * `NSFileProtectionCompleteUntilFirstUserAuthentication` (hardware-backed
+ * encryption while keeping SQLite WAL/SHM files safe across foreground/background
+ * transitions) to the database files.
  */
 @OptIn(ExperimentalForeignApi::class)
 fun getSharedVaultDatabase(): SharedVaultDatabase {
@@ -34,7 +35,7 @@ fun getSharedVaultDatabase(): SharedVaultDatabase {
     documentDirectory.setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
 
     val protectionAttrs = mapOf<Any?, Any?>(
-        NSFileProtectionKey to NSFileProtectionComplete
+        NSFileProtectionKey to NSFileProtectionCompleteUntilFirstUserAuthentication
     )
 
     val dbPath = "${documentDirectory.path}/shared_vault.db"
