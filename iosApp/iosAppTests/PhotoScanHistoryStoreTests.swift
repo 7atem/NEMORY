@@ -139,7 +139,7 @@ final class PhotoScanHistoryStoreTests: XCTestCase {
 
     // MARK: - Duplicate prevention
 
-    func testImportedPhotoIsNotImportedAgainAfterRelaunch() async {
+    func testImportedPhotoIsNotImportedAgainAfterRelaunch() async throws {
         let location = makeLocation()
         let store = location.store()
         let first = await store.claimImport("A", itemExists: { _ in true })
@@ -149,6 +149,8 @@ final class PhotoScanHistoryStoreTests: XCTestCase {
         // No explicit flush: a finished import is saved at once.
         let second = await location.store().claimImport("A", itemExists: { $0 == "item-1" })
         XCTAssertEqual(second, .alreadyImported)
+        let ids = try await location.store().scannedIds()
+        XCTAssertEqual(ids, ["A"], "An imported photo also counts as scanned")
     }
 
     func testSamePhotoCannotBeImportedTwiceAtTheSameTime() async {

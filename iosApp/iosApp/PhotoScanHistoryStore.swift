@@ -95,6 +95,7 @@ actor PhotoScanHistoryStore {
     func finishImport(_ assetId: String, itemId: String?) {
         importsInFlight.remove(assetId)
         guard let itemId else { return }
+        markScanned(assetId)
         imported[assetId] = itemId
         pendingLines.append("I\t\(assetId)\t\(itemId)")
         flush()

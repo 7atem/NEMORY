@@ -9290,6 +9290,26 @@
           }
         }
       }
+    },
+    "All photos scanned — import or dismiss the documents below.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم فحص جميع الصور — استورد المستندات أدناه أو تجاهلها."
+          }
+        }
+      }
+    },
+    "Dismiss %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجاهل %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

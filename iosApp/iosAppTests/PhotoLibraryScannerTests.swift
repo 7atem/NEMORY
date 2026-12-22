@@ -78,4 +78,21 @@ final class PhotoLibraryScannerTests: XCTestCase {
         await scanner.recordScannedPhoto("C", document: document("C"), scan: oldScan)
         XCTAssertTrue(scanner.candidates.isEmpty)
     }
+
+    func testUndecidedDocumentIsFoundAgainAfterRestart() async throws {
+        let history = makeHistory()
+        let scanner = PhotoLibraryScanner(history: history)
+        turnOffAutoImport(scanner)
+
+        await scanner.recordScannedPhoto("PLAIN", document: nil, scan: scanner.scanGeneration)
+        await scanner.recordScannedPhoto("DOC", document: document("DOC"), scan: scanner.scanGeneration)
+        XCTAssertEqual(scanner.candidates.map(\.id), ["DOC"])
+        let beforeDecision = try await history.scannedIds()
+        XCTAssertEqual(beforeDecision, ["PLAIN"])
+
+        await scanner.dismissCandidate(document("DOC"))
+        XCTAssertTrue(scanner.candidates.isEmpty)
+        let afterDecision = try await history.scannedIds()
+        XCTAssertEqual(afterDecision, ["PLAIN", "DOC"])
+    }
 }

@@ -324,18 +324,16 @@ final class PhotoLibraryScanner: ObservableObject {
             }.value
 
             if let text = ocrText {
-                var outcome: PhotoImportOutcome?
                 if let doc = analyzeOcrForDocument(
                     id: assetId,
                     text: text,
                     isScreenshot: entry.isScreenshot,
                     creationDate: creationDate
                 ) {
-                    outcome = await ingestCandidate(doc)
+                    if await ingestCandidate(doc) == .imported { imported += 1 }
+                } else {
+                    await history.markScanned(assetId)
                 }
-                if outcome == .imported { imported += 1 }
-                // A failed import stays unscanned so a later scan retries it.
-                if outcome != .failed { await history.markScanned(assetId) }
             }
             await Task.yield()
         }
@@ -426,7 +424,10 @@ final class PhotoLibraryScanner: ObservableObject {
         }
 
         // Only identifiers are kept for the whole library; the assets are fetched a page at a time.
-        let scanQueue = await Self.collectUnscannedPhotos(excluding: alreadyScanned)
+        // Documents already waiting for a decision need no second look, unless auto-import was turned
+        // on since and can now save them.
+        let undecidedIds = autoImportEnabled ? [] : candidates.compactMap(\.assetLocalIdentifier)
+        let scanQueue = await Self.collectUnscannedPhotos(excluding: alreadyScanned.union(undecidedIds))
         guard isCurrentScan(scan) else { return }
 
         if scanCancelled || Task.isCancelled {
@@ -438,7 +439,9 @@ final class PhotoLibraryScanner: ObservableObject {
         hasMoreToScan = false
 
         if scanQueue.isEmpty {
-            if !alreadyScanned.isEmpty {
+            if !undecidedIds.isEmpty {
+                self.statusMessage = String(localized: "All photos scanned — import or dismiss the documents below.")
+            } else if !alreadyScanned.isEmpty {
                 self.statusMessage = String(localized: "All photos in your library have been scanned.")
             } else if isDemoMode {
                 self.candidates = demoDiscoveredCandidates()
@@ -559,11 +562,19 @@ final class PhotoLibraryScanner: ObservableObject {
             let outcome = await ingestCandidate(document)
             guard isCurrentScan(scan) else { return }
             if outcome == .imported { autoImportedCount += 1 }
-            // A failed import stays unscanned so a later scan retries it.
-            if outcome != .failed { await history.markScanned(assetId) }
         } else if !candidates.contains(where: { $0.id == document.id }) {
+            // Not marked as scanned until it is imported or dismissed: candidates live only in
+            // memory, so after a restart the next scan has to find this photo again.
             candidates.append(document)
         }
+    }
+
+    /// The user does not want this document; its photo is not offered again unless history is reset.
+    func dismissCandidate(_ candidate: DiscoveredDocument) async {
+        candidates.removeAll { $0.id == candidate.id }
+        guard let assetId = candidate.assetLocalIdentifier else { return }
+        await history.markScanned(assetId)
+        await saveScanProgress()
     }
 
     private struct QueuedPhoto: Sendable {
@@ -895,7 +906,8 @@ final class PhotoLibraryScanner: ObservableObject {
         return header
     }
 
-    /// Imports a document unless its photo already has an item in the vault.
+    /// Imports a document unless its photo already has an item in the vault. The photo counts as
+    /// scanned once it is in the vault; a failed import stays unscanned so a later scan retries it.
     func ingestCandidate(_ candidate: DiscoveredDocument) async -> PhotoImportOutcome {
         guard !DecoySessionState.shared.isDecoy else { return .failed }
         guard let assetId = candidate.assetLocalIdentifier else {
@@ -905,11 +917,14 @@ final class PhotoLibraryScanner: ObservableObject {
         case .unavailable:
             return .failed
         case .alreadyImported:
+            await history.markScanned(assetId)
+            await saveScanProgress()
             candidates.removeAll { $0.id == candidate.id }
             return .alreadyImported
         case .granted:
             let itemId = await importCandidate(candidate)
             await history.finishImport(assetId, itemId: itemId)
+            await saveScanProgress()
             return itemId == nil ? .failed : .imported
         }
     }
@@ -2171,6 +2186,17 @@ struct DayOneHubView: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(photosScanner.isIngestingAll)
+                        Button {
+                            Task { await photosScanner.dismissCandidate(doc) }
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.secondary)
+                                .minTouchTarget()
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(photosScanner.isIngestingAll)
+                        .accessibilityLabel(Text("Dismiss \(doc.title)"))
                     }
                     .padding(12)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
