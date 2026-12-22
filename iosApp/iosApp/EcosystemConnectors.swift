@@ -134,13 +134,19 @@ final class RemindersConnector: NSObject, ObservableObject {
                     "دكتور", "ضريبة", "سيارة", "تأمين", "رحلة", "ضمان"
                 ]
                 let filtered = reminders.filter { r in
-                    let lower = r.title.lowercased()
+                    let lower = (r.title ?? "").lowercased()
                     return adminKeywords.contains { lower.contains($0) }
                 }
 
                 let result = (filtered.isEmpty ? reminders.prefix(6) : filtered.prefix(6)).map { r in
                     let due: Date? = r.dueDateComponents?.date
-                    return ImportedReminder(id: r.calendarItemIdentifier, title: r.title, dueDate: due, isCompleted: r.isCompleted)
+                    let safeTitle = (r.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    return ImportedReminder(
+                        id: r.calendarItemIdentifier,
+                        title: safeTitle.isEmpty ? String(localized: "Reminder") : safeTitle,
+                        dueDate: due,
+                        isCompleted: r.isCompleted
+                    )
                 }
 
                 continuation.resume(returning: Array(result))
@@ -368,7 +374,9 @@ final class CalendarConnector: NSObject, ObservableObject {
     override init() {
         super.init()
         checkAuthorization()
-        loadInitialEvents()
+        if !isAuthorized && isDemoModeEnabled && !DecoySessionState.shared.isDecoy {
+            self.upcomingEvents = demoEvents()
+        }
     }
 
     func checkAuthorization() {
@@ -449,14 +457,18 @@ final class CalendarConnector: NSObject, ObservableObject {
             return fallback
         }
 
-        let mapped = rawEvents.map { e -> UpcomingLifeEvent in
-            let title = e.title ?? "Event"
-            let (category, lens) = categorizeEventTitle(title)
+        let mapped = rawEvents.compactMap { e -> UpcomingLifeEvent? in
+            guard let startDate = e.startDate else { return nil }
+            let endDate = e.endDate ?? startDate
+            let title = (e.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let safeTitle = title.isEmpty ? String(localized: "Event") : title
+            let (category, lens) = categorizeEventTitle(safeTitle)
+            let safeId = e.eventIdentifier ?? "\(safeTitle)-\(Int(startDate.timeIntervalSince1970))"
             return UpcomingLifeEvent(
-                id: e.eventIdentifier,
-                title: title,
-                startDate: e.startDate,
-                endDate: e.endDate,
+                id: safeId,
+                title: safeTitle,
+                startDate: startDate,
+                endDate: endDate,
                 location: e.location,
                 matchedCategory: category,
                 suggestedLens: lens
