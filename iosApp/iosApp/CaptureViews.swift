@@ -42,13 +42,33 @@ struct CaptureSheet: View {
 
     @State private var activeModal: ActiveCaptureModal? = nil
     @State private var importFailed = false
-    @State private var includeLocation = true
+    /// Off until the user asks for it, then remembered.
+    @AppStorage("nemory_capture_attach_location") private var includeLocation = false
+    @State private var importProgress: ImportProgress?
+
+    private struct ImportProgress {
+        let current: Int
+        let total: Int
+    }
 
     var body: some View {
         let cameraAvailable = UIImagePickerController.isSourceTypeAvailable(.camera)
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    if let importProgress {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ProgressView(value: Double(importProgress.current - 1), total: Double(importProgress.total))
+                            Text("Reading and saving \(importProgress.current) of \(importProgress.total)…")
+                                .font(.subheadline.weight(.medium))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 16))
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("captureImportProgress")
+                    }
+
                     #if canImport(VisionKit)
                     if VNDocumentCameraViewController.isSupported {
                         Button {
@@ -61,7 +81,7 @@ struct CaptureSheet: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Scan Document")
                                         .font(.headline)
-                                    Text("Auto edge-detection & perspective correction")
+                                    Text("Finds the edges and straightens the page")
                                         .font(.caption)
                                         .foregroundStyle(.white.opacity(0.85))
                                 }
@@ -104,7 +124,7 @@ struct CaptureSheet: View {
                                 Text("Take Photo")
                                     .font(.headline)
                                 if cameraAvailable {
-                                    Text("Standard full-resolution photo capture")
+                                    Text("Use the camera without edge detection")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 } else {
@@ -139,7 +159,7 @@ struct CaptureSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Choose from Library")
                                     .font(.headline)
-                                Text("Import existing images or receipts")
+                                Text("Pick one or more photos you already have")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -165,9 +185,9 @@ struct CaptureSheet: View {
                                 .font(.title3)
                                 .foregroundStyle(Color.purple)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Enrichment Hub & Starter Packs")
+                                Text("Import Many at Once")
                                     .font(.headline)
-                                Text("Batch Files, Camera Roll scan & pre-configured packs")
+                                Text("Files, a photo library scan, or starter packs")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -191,7 +211,7 @@ struct CaptureSheet: View {
                     if importFailed {
                         HStack(spacing: 8) {
                             Image(systemName: "exclamationmark.triangle.fill")
-                            Text("Import failed — please try again.")
+                            Text("Some photos could not be saved. Please try them again.")
                         }
                         .font(.footnote)
                         .foregroundStyle(.red)
@@ -209,12 +229,15 @@ struct CaptureSheet: View {
                 }
                 .padding()
                 .readableWidth(NemoryLayout.maxFormWidth)
+                // A second import, or leaving mid-way, would hide what is still being saved.
+                .disabled(importProgress != nil)
             }
             .navigationTitle("Add Capture")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .disabled(importProgress != nil)
                 }
             }
             .sheet(item: $activeModal) { modal in
@@ -261,6 +284,7 @@ struct CaptureSheet: View {
                     CaptureReviewView(
                         image: image,
                         sourceName: source,
+                        attachLocation: includeLocation,
                         onSaveCompleted: {
                             activeModal = nil
                             dismiss()
@@ -272,17 +296,21 @@ struct CaptureSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .interactiveDismissDisabled(importProgress != nil)
+        .presentationDetents([.medium, .large])
     }
 
     private func importImages(_ images: [UIImage], source: String) {
         guard !images.isEmpty else { return }
         importFailed = false
+        importProgress = ImportProgress(current: 1, total: images.count)
         Task {
+            defer { importProgress = nil }
             var failures = 0
             var importedIds: [String] = []
 
-            for rawImage in images {
+            for (index, rawImage) in images.enumerated() {
+                importProgress = ImportProgress(current: index + 1, total: images.count)
                 let image = rawImage.nemoryDownsampled(maxDimension: 2048)
                 let tempPath: String? = await Task.detached(priority: .userInitiated) {
                     autoreleasepool {
@@ -593,7 +621,7 @@ struct GalleryPicker: UIViewControllerRepresentable {
                 let provider = result.itemProvider
                 if provider.canLoadObject(ofClass: UIImage.self) {
                     group.enter()
-                    provider.loadObject(ofClass: UIImage.self) { object, _ in
+                    provider.loadObject(ofClass: UIImage.self) { @Sendable object, _ in
                         if let image = object as? UIImage {
                             accumulator.append(image.nemoryDownsampled(maxDimension: 2048))
                         }
@@ -601,7 +629,7 @@ struct GalleryPicker: UIViewControllerRepresentable {
                     }
                 } else if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
                     group.enter()
-                    provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                    provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { @Sendable data, _ in
                         if let data, let image = UIImage(data: data) {
                             accumulator.append(image.nemoryDownsampled(maxDimension: 2048))
                         }

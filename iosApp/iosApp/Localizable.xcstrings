@@ -969,16 +969,6 @@
         }
       }
     },
-    "Auto edge-detection & perspective correction": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "اكتشاف الحواف وتصحيح المنظور تلقائيًا"
-          }
-        }
-      }
-    },
     "Auto-clustered trips, boarding passes, departure checklists": {
       "localizations": {
         "ar": {
@@ -1078,16 +1068,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "استيراد دفعات الملفات وملفات PDF"
-          }
-        }
-      }
-    },
-    "Batch Files, Camera Roll scan & pre-configured packs": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "دفعات الملفات، ومسح ألبوم الكاميرا، والحزم الجاهزة"
           }
         }
       }
@@ -1924,16 +1904,6 @@
     "ETKT: 1762849102847 • SEC: 041": {
       "shouldTranslate": false
     },
-    "EXTRACTED EVIDENCE": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الأدلة المستخرجة"
-          }
-        }
-      }
-    },
     "Ecosystem": {
       "localizations": {
         "ar": {
@@ -2044,16 +2014,6 @@
         }
       }
     },
-    "Enrichment Hub & Starter Packs": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مركز الإثراء والحزم الأولية"
-          }
-        }
-      }
-    },
     "Error": {
       "localizations": {
         "ar": {
@@ -2154,52 +2114,12 @@
         }
       }
     },
-    "Extract totals, dates, merchants & text with Vision AI": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "استخرج الإجماليات والتواريخ والتجّار والنصوص باستخدام Vision AI"
-          }
-        }
-      }
-    },
     "Extracted Email Document": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "مستند مستخرج من البريد"
-          }
-        }
-      }
-    },
-    "Extracted Intelligence": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "المعلومات المستخرجة"
-          }
-        }
-      }
-    },
-    "Extracted text (On-Device OCR)": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "النص المستخرج (التعرّف الضوئي على الجهاز)"
-          }
-        }
-      }
-    },
-    "Extracting document intelligence…": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جارٍ استخراج معلومات المستند…"
           }
         }
       }
@@ -2538,16 +2458,6 @@
         }
       }
     },
-    "Hardware-Backed On-Device Vault": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "خزنة على الجهاز محمية بالعتاد"
-          }
-        }
-      }
-    },
     "Has Expiry Date": {
       "localizations": {
         "ar": {
@@ -2644,26 +2554,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "استيراد الطلب"
-          }
-        }
-      }
-    },
-    "Import existing images or receipts": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "استيراد الصور أو الإيصالات الموجودة"
-          }
-        }
-      }
-    },
-    "Import failed — please try again.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "فشل الاستيراد — يُرجى المحاولة مرة أخرى."
           }
         }
       }
@@ -3461,16 +3351,6 @@
         }
       }
     },
-    "On-Device OCR Verified": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تم التحقق من النص على الجهاز"
-          }
-        }
-      }
-    },
     "Open Sample": {
       "localizations": {
         "ar": {
@@ -3667,16 +3547,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "يملأ خزنتك بحزم حياتية جاهزة أو يمسح لقطات الشاشة في ألبوم الكاميرا بحثًا عن الإيصالات والبطاقات."
-          }
-        }
-      }
-    },
-    "Powered by on-device Apple Foundation Models & grounded vault records. Completely private with zero cloud egress.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "مدعوم بنماذج Apple Foundation على الجهاز وسجلات خزنة موثّقة. خاص تمامًا دون أي خروج للبيانات إلى السحابة."
           }
         }
       }
@@ -3987,16 +3857,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "اختصارات Siri وزر الإجراء"
-          }
-        }
-      }
-    },
-    "SQLCipher AES-256 + Apple Keychain. Zero cloud sync.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SQLCipher AES-256 مع سلسلة مفاتيح Apple. دون أي مزامنة سحابية."
           }
         }
       }
@@ -4321,16 +4181,6 @@
         }
       }
     },
-    "Standard full-resolution photo capture": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "التقاط صورة قياسية بدقة كاملة"
-          }
-        }
-      }
-    },
     "Starter Packs, Camera Roll scan, Batch Files": {
       "localizations": {
         "ar": {
@@ -4467,16 +4317,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "يزامن تواريخ انتهاء المستندات وتنبيهات الضمان مباشرةً مع تذكيرات Apple مع منبّهات."
-          }
-        }
-      }
-    },
-    "Synthesizing answer with Apple Foundation Models…": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "جارٍ صياغة الإجابة باستخدام نماذج Apple Foundation…"
           }
         }
       }
@@ -4771,16 +4611,6 @@
         }
       }
     },
-    "USER NOTES (OPTIONAL)": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ملاحظات المستخدم (اختياري)"
-          }
-        }
-      }
-    },
     "UV INDEX": {
       "localizations": {
         "ar": {
@@ -4827,16 +4657,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "صحة الخزنة والتدقيق"
-          }
-        }
-      }
-    },
-    "VERIFIED EVIDENCE GROUNDING": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الاستناد إلى أدلة موثّقة"
           }
         }
       }
@@ -4907,26 +4727,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "عرض الصورة بملء الشاشة"
-          }
-        }
-      }
-    },
-    "Vision AI": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الذكاء البصري"
-          }
-        }
-      }
-    },
-    "Vision Protected": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "محمي بالرؤية المحلية"
           }
         }
       }
@@ -6785,32 +6585,12 @@
         }
       }
     },
-    "Re-classify & Enrich Existing Items": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إعادة تصنيف وإثراء العناصر الحالية"
-          }
-        }
-      }
-    },
     "On-Device Intelligence": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
             "value": "الذكاء على الجهاز"
-          }
-        }
-      }
-    },
-    "Re-runs Vision OCR, Apple NaturalLanguage entity extraction, barcode detection, and bilingual lens classification on your saved items.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يعيد تشغيل Vision OCR واستخراج الكيانات عبر Apple NaturalLanguage واكتشاف الباركود والتصنيف ثنائي اللغة على عناصرك المحفوظة."
           }
         }
       }
@@ -9307,6 +9087,580 @@
           "stringUnit": {
             "state": "translated",
             "value": "تجاهل %@"
+          }
+        }
+      }
+    },
+    "Loading…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ التحميل…"
+          }
+        }
+      }
+    },
+    "Ask about your documents": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسأل عن مستنداتك"
+          }
+        }
+      }
+    },
+    "Search your vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ابحث في خزنتك"
+          }
+        }
+      }
+    },
+    "Item archived": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت أرشفة العنصر"
+          }
+        }
+      }
+    },
+    "Item archived. Undo is available.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت أرشفة العنصر. يمكنك التراجع."
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تراجع"
+          }
+        }
+      }
+    },
+    "Camera": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكاميرا"
+          }
+        }
+      }
+    },
+    "Photo library": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكتبة الصور"
+          }
+        }
+      }
+    },
+    "Screenshot": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لقطة شاشة"
+          }
+        }
+      }
+    },
+    "Shared from another app": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مشاركة من تطبيق آخر"
+          }
+        }
+      }
+    },
+    "Pasted text": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نص ملصق"
+          }
+        }
+      }
+    },
+    "Voice note": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملاحظة صوتية"
+          }
+        }
+      }
+    },
+    "Added by you": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضفته بنفسك"
+          }
+        }
+      }
+    },
+    "Read Again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قراءة مجددًا"
+          }
+        }
+      }
+    },
+    "SHOW ON THE DOCUMENT": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عرض الموضع على المستند"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التفاصيل"
+          }
+        }
+      }
+    },
+    "Text in this document": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النص الموجود في المستند"
+          }
+        }
+      }
+    },
+    "Find totals, dates, names and text in this photo": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخراج المبالغ والتواريخ والأسماء والنص من هذه الصورة"
+          }
+        }
+      }
+    },
+    "Reminder added": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت إضافة التذكير"
+          }
+        }
+      }
+    },
+    "Reminder not added": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تتم إضافة التذكير"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فتح الإعدادات"
+          }
+        }
+      }
+    },
+    "Apple Reminders will remind you on %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيذكّرك تطبيق التذكيرات في %@."
+          }
+        }
+      }
+    },
+    "Allow Nemory to use Reminders in Settings, then try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسمح لنيموري باستخدام التذكيرات من الإعدادات، ثم حاول مرة أخرى."
+          }
+        }
+      }
+    },
+    "Answers come only from documents you saved, and your questions stay on this iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأتي الإجابات من مستنداتك المحفوظة فقط، وتبقى أسئلتك على هذا الـ iPhone."
+          }
+        }
+      }
+    },
+    "Looking through your vault…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ البحث في خزنتك…"
+          }
+        }
+      }
+    },
+    "Couldn't answer that. Your question is still here, so you can try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت الإجابة. سؤالك ما زال هنا ويمكنك المحاولة مرة أخرى."
+          }
+        }
+      }
+    },
+    "Finds the edges and straightens the page": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يكتشف حواف الصفحة ويعدّل ميلها"
+          }
+        }
+      }
+    },
+    "Use the camera without edge detection": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استخدام الكاميرا دون اكتشاف الحواف"
+          }
+        }
+      }
+    },
+    "Pick one or more photos you already have": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر صورة أو أكثر من صورك"
+          }
+        }
+      }
+    },
+    "Import Many at Once": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد عدة مستندات دفعة واحدة"
+          }
+        }
+      }
+    },
+    "Files, a photo library scan, or starter packs": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملفات أو فحص لمكتبة الصور أو حزم بداية"
+          }
+        }
+      }
+    },
+    "Some photos could not be saved. Please try them again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر حفظ بعض الصور. يُرجى إعادة المحاولة."
+          }
+        }
+      }
+    },
+    "Reading your document…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ قراءة المستند…"
+          }
+        }
+      }
+    },
+    "Text read on this iPhone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قُرئ النص على هذا الـ iPhone"
+          }
+        }
+      }
+    },
+    "No text found": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُعثر على نص"
+          }
+        }
+      }
+    },
+    "DETAILS FOUND": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التفاصيل المستخرجة"
+          }
+        }
+      }
+    },
+    "NOTES (OPTIONAL)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ملاحظات (اختياري)"
+          }
+        }
+      }
+    },
+    "Read All Documents Again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة قراءة كل المستندات"
+          }
+        }
+      }
+    },
+    "Reads every saved photo again to update its title, details and category. Everything stays on this iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعيد قراءة كل الصور المحفوظة لتحديث العنوان والتفاصيل والتصنيف. يبقى كل شيء على هذا الـ iPhone."
+          }
+        }
+      }
+    },
+    "Your vault stays on this iPhone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "خزنتك تبقى على هذا الـ iPhone"
+          }
+        }
+      }
+    },
+    "Encrypted with a key kept in the Apple Keychain. Nothing is synced to a cloud.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بياناتك مشفّرة بمفتاح محفوظ في سلسلة مفاتيح Apple، ولا تتم مزامنة أي شيء مع السحابة."
+          }
+        }
+      }
+    },
+    "Read all documents again?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة قراءة كل المستندات؟"
+          }
+        }
+      }
+    },
+    "Titles, summaries and details you edited may be replaced. Notes and reminders are kept.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قد تُستبدل العناوين والملخصات والتفاصيل التي عدّلتها. تبقى الملاحظات والتذكيرات كما هي."
+          }
+        }
+      }
+    },
+    "Safe Mode — Previous Startup Interrupted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوضع الآمن — توقّف التشغيل السابق فجأة"
+          }
+        }
+      }
+    },
+    "Copy Log": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخ السجل"
+          }
+        }
+      }
+    },
+    "Resume Normal": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "العودة إلى الوضع العادي"
+          }
+        }
+      }
+    },
+    "Diagnostic copied": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم نسخ معلومات التشخيص"
+          }
+        }
+      }
+    },
+    "Reading and saving %lld of %lld…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ قراءة وحفظ %1$lld من %2$lld…"
+          }
+        }
+      }
+    },
+    "%lld items restored to your vault.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item restored to your vault."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items restored to your vault."
+                }
+              }
+            }
+          }
+        },
+        "ar": {
+          "variations": {
+            "plural": {
+              "zero": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "لم تتم استعادة أي عنصر."
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تمت استعادة عنصر واحد إلى خزنتك."
+                }
+              },
+              "two": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تمت استعادة عنصرين إلى خزنتك."
+                }
+              },
+              "few": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تمت استعادة %lld عناصر إلى خزنتك."
+                }
+              },
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تمت استعادة %lld عنصرًا إلى خزنتك."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "تمت استعادة %lld عنصر إلى خزنتك."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Not available in this version of the app": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير متاح في هذا الإصدار من التطبيق"
+          }
+        }
+      }
+    },
+    "Refill %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة صرف %@"
+          }
+        }
+      }
+    },
+    "Event": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حدث"
           }
         }
       }

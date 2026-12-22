@@ -12,7 +12,10 @@ struct VaultListView: View {
     @State private var items: [VaultItemSummary] = []
     @State private var allItems: [VaultItemSummary] = []
     @State private var didStartObserving = false
+    @State private var didLoad = false
     @State private var showingCaptureSheet = false
+    /// The item just archived by a swipe, while Undo is offered.
+    @State private var undoItemId: String?
     @State private var searchText = ""
     @State private var appliedQuery = ""
     @State private var selectedLens: String? = nil
@@ -155,7 +158,11 @@ struct VaultListView: View {
                 .padding(.vertical, 10)
             }
 
-            if filteredItems.isEmpty {
+            if !didLoad {
+                // Without this the "Vault is empty" message flashed before the first result.
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if filteredItems.isEmpty {
                 ContentUnavailableView {
                     // Separate literals: a ternary of literals resolves to the String
                     // initializers, which skip localization.
@@ -179,7 +186,7 @@ struct VaultListView: View {
                         Text("Scan a document or import a receipt to secure it in your encrypted vault.")
                     }
                 } actions: {
-                    if searchText.isEmpty && (selectedLens != nil || pinnedOnly) {
+                    if selectedLens != nil || pinnedOnly {
                         Button("Clear filter") {
                             selectedLens = nil
                             pinnedOnly = false
@@ -212,8 +219,7 @@ struct VaultListView: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button {
                                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                                VaultNotificationScheduler.cancelAlerts(itemId: item.id)
-                                bridge.archiveItem(id: item.id) { }
+                                archive(item.id)
                             } label: {
                                 Label("Archive", systemImage: "archivebox")
                             }
@@ -239,7 +245,19 @@ struct VaultListView: View {
             }
         }
         .navigationTitle("Vault")
-        .searchable(text: $searchText, prompt: "Search title, OCR text, tags")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let undoItemId {
+                UndoBanner(
+                    message: "Item archived",
+                    announcement: String(localized: "Item archived. Undo is available."),
+                    onUndo: { undoArchive(undoItemId) },
+                    onExpire: { self.undoItemId = nil }
+                )
+                // A new identity restarts the timer when another item is archived.
+                .id(undoItemId)
+            }
+        }
+        .searchable(text: $searchText, prompt: "Search your vault")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 NavigationLink {
@@ -269,12 +287,15 @@ struct VaultListView: View {
             guard !DecoySessionState.shared.isDecoy else {
                 items = []
                 allItems = []
+                undoItemId = nil
+                didLoad = true
                 return
             }
             guard !didStartObserving else { return }
             didStartObserving = true
             bridge.startObservingItems { summaries in
                 allItems = summaries
+                didLoad = true
                 applyResults(summaries, for: "")
             }
         }
@@ -287,6 +308,29 @@ struct VaultListView: View {
                 bridge.startObservingSearch(query: query) { summaries in
                     applyResults(summaries, for: query)
                 }
+            }
+        }
+    }
+
+    private func archive(_ id: String) {
+        VaultNotificationScheduler.cancelAlerts(itemId: id)
+        bridge.archiveItem(id: id) { undoItemId = id }
+    }
+
+    /// Restores the item and the expiry and reminder alerts that archiving cancelled.
+    private func undoArchive(_ id: String) {
+        undoItemId = nil
+        bridge.unarchiveItem(id: id) {
+            bridge.loadItemDetail(id: id) { detail in
+                guard let detail else { return }
+                func date(_ millis: Int64) -> Date? {
+                    millis > 0 ? Date(timeIntervalSince1970: TimeInterval(millis) / 1000.0) : nil
+                }
+                VaultNotificationScheduler.syncAlerts(
+                    itemId: id,
+                    expiryDate: date(detail.expiryDateMillis),
+                    alertDate: date(detail.secondaryAlertDateMillis)
+                )
             }
         }
     }

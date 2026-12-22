@@ -169,6 +169,7 @@ struct AboutView: View {
     @State private var backupAlertMessage: String?
     @State private var isReenrichingVault = false
     @State private var reenrichStatus: String? = nil
+    @State private var showingReenrichConfirm = false
 
     var body: some View {
         List {
@@ -223,12 +224,10 @@ struct AboutView: View {
 
             Section {
                 Button {
-                    Task {
-                        await reenrichExistingVaultItems()
-                    }
+                    showingReenrichConfirm = true
                 } label: {
                     HStack {
-                        Label("Re-classify & Enrich Existing Items", systemImage: "sparkles")
+                        Label("Read All Documents Again", systemImage: "sparkles")
                         Spacer()
                         if isReenrichingVault {
                             ProgressView().scaleEffect(0.85)
@@ -253,7 +252,7 @@ struct AboutView: View {
             } header: {
                 Text("On-Device Intelligence")
             } footer: {
-                Text("Re-runs Vision OCR, Apple NaturalLanguage entity extraction, barcode detection, and bilingual lens classification on your saved items.")
+                Text("Reads every saved photo again to update its title, details and category. Everything stays on this iPhone.")
             }
 
             Section {
@@ -264,9 +263,9 @@ struct AboutView: View {
                 Text("Preview the full target Life Hubs experience with sample trips, spending, health records, and deliveries.")
             }
             Section("Privacy & Security") {
-                Label("Hardware-Backed On-Device Vault", systemImage: "lock.shield.fill")
+                Label("Your vault stays on this iPhone", systemImage: "lock.shield.fill")
                     .foregroundStyle(.primary, .green)
-                Text("SQLCipher AES-256 + Apple Keychain. Zero cloud sync.")
+                Text("Encrypted with a key kept in the Apple Keychain. Nothing is synced to a cloud.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -300,6 +299,14 @@ struct AboutView: View {
             #endif
         }
         .navigationTitle("Settings")
+        .confirmationDialog("Read all documents again?", isPresented: $showingReenrichConfirm, titleVisibility: .visible) {
+            Button("Read Again") {
+                Task { await reenrichExistingVaultItems() }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Titles, summaries and details you edited may be replaced. Notes and reminders are kept.")
+        }
         .alert("Export Encrypted Backup", isPresented: $showingExportPassphrase) {
             SecureField("Passphrase (min 8 chars)", text: $passphrase)
             Button("Export") {
@@ -329,8 +336,9 @@ struct AboutView: View {
                 guard let url else { return }
                 Task {
                     do {
-                        _ = try await backupManager.importEncryptedBackup(from: url, passphrase: phrase)
+                        let restored = try await backupManager.importEncryptedBackup(from: url, passphrase: phrase)
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
+                        backupAlertMessage = String(localized: "\(restored) items restored to your vault.")
                     } catch {
                         backupAlertMessage = error.localizedDescription
                     }
@@ -420,9 +428,9 @@ struct AboutView: View {
             guard !DecoySessionState.shared.isDecoy else { break }
             reenrichStatus = String(localized: "Enriching \(index + 1) of \(itemIds.count)…")
 
-            let imagePath: String? = await withCheckedContinuation { continuation in
+            let (imagePath, savedAlertMillis): (String?, Int64) = await withCheckedContinuation { continuation in
                 bridge.loadItemDetail(id: itemId) { detail in
-                    continuation.resume(returning: detail?.capturedImageUri)
+                    continuation.resume(returning: (detail?.capturedImageUri, detail?.secondaryAlertDateMillis ?? 0))
                 }
             }
             guard let imagePath, !imagePath.isEmpty else { continue }
@@ -453,11 +461,17 @@ struct AboutView: View {
             if let expiry = result.detectedExpiryDate {
                 let expiryMs = Int64(expiry.timeIntervalSince1970 * 1000)
                 await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                    bridge.setItemDates(id: itemId, expiryMillis: expiryMs, alertMillis: 0) {
+                    bridge.setItemDates(id: itemId, expiryMillis: expiryMs, alertMillis: savedAlertMillis) {
                         continuation.resume()
                     }
                 }
-                VaultNotificationScheduler.syncAlerts(itemId: itemId, expiryDate: expiry, alertDate: nil)
+                VaultNotificationScheduler.syncAlerts(
+                    itemId: itemId,
+                    expiryDate: expiry,
+                    alertDate: savedAlertMillis > 0
+                        ? Date(timeIntervalSince1970: TimeInterval(savedAlertMillis) / 1000.0)
+                        : nil
+                )
             }
             updatedCount += 1
             await Task.yield()

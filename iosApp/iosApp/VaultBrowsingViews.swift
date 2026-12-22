@@ -36,6 +36,8 @@ struct VaultItemDetailView: View {
     @State private var copiedSummary = false
     @State private var ocrSearchQuery = ""
     @State private var showingGatePassSheet = false
+    @State private var reminderMessage: String?
+    @State private var reminderFailed = false
 
     var body: some View {
         Group {
@@ -109,7 +111,7 @@ struct VaultItemDetailView: View {
                                                 if isAnalyzingItem {
                                                     Text("Analyzing...")
                                                 } else {
-                                                    Text("Vision AI")
+                                                    Text("Read Again")
                                                 }
                                             }
                                             .font(.caption2.weight(.medium))
@@ -180,13 +182,7 @@ struct VaultItemDetailView: View {
                                     .buttonStyle(.plain)
 
                                     Button {
-                                        Task {
-                                            let title = detail.title
-                                            let date = detail.expiryDateMillis > 0
-                                                ? Date(timeIntervalSince1970: TimeInterval(detail.expiryDateMillis) / 1000.0)
-                                                : Date().addingTimeInterval(7 * 24 * 3600)
-                                            _ = await RemindersConnector.shared.createReminder(title: title, dueDate: date, notes: shareSummaryText)
-                                        }
+                                        addAppleReminder(for: detail)
                                     } label: {
                                         VStack(spacing: 4) {
                                             Image(systemName: "checklist")
@@ -258,7 +254,7 @@ struct VaultItemDetailView: View {
                                             Image(systemName: "sparkle.magnifyingglass")
                                                 .scaledFont(size: 11)
                                                 .foregroundStyle(.secondary)
-                                            Text("VERIFIED EVIDENCE GROUNDING")
+                                            Text("SHOW ON THE DOCUMENT")
                                                 .scaledFont(size: 10, weight: .bold)
                                                 .foregroundStyle(.secondary)
                                         }
@@ -333,7 +329,7 @@ struct VaultItemDetailView: View {
                                             }
                                         }
                                         .font(.headline)
-                                        Text("Extract totals, dates, merchants & text with Vision AI")
+                                        Text("Find totals, dates, names and text in this photo")
                                             .font(.caption)
                                             .opacity(0.85)
                                     }
@@ -353,7 +349,7 @@ struct VaultItemDetailView: View {
                     }
 
                     // Extracted Intelligence Section
-                    Section("Extracted Intelligence") {
+                    Section("Details") {
                         // Total Amount Hero Display
                         if let total = metadataValue(for: "Total Amount") {
                             VStack(alignment: .leading, spacing: 4) {
@@ -459,7 +455,7 @@ struct VaultItemDetailView: View {
                         // Metadata Key-Value Rows (excluding the hero-displayed items)
                         ForEach(parsedMetadata.filter { !["Total Amount", "Phone", "Email", "Website"].contains($0.key) }, id: \.key) { item in
                             LabeledContent {
-                                Text(item.value)
+                                Text(VaultDisplayText.metadataValue(item.value))
                                     .font(.subheadline)
                                     .multilineTextAlignment(.trailing)
                             } label: {
@@ -491,7 +487,7 @@ struct VaultItemDetailView: View {
                         if let summary = detail.summary {
                             LabeledContent("Summary", value: summary)
                         }
-                        LabeledContent("Source", value: detail.sourceTypeName)
+                        LabeledContent("Source", value: VaultDisplayText.source(detail.sourceTypeName))
                         if detail.isPinned {
                             LabeledContent("Pinned", value: String(localized: "Yes"))
                         }
@@ -631,7 +627,7 @@ struct VaultItemDetailView: View {
                             }
                             .padding(.vertical, 4)
                         } header: {
-                            Text("Extracted text (On-Device OCR)")
+                            Text("Text in this document")
                         }
                     }
                 }
@@ -683,7 +679,25 @@ struct VaultItemDetailView: View {
                 GatePassModalView(flightItem: makeFlightItem(for: detail))
             }
         }
-        .navigationTitle(detail?.title ?? "Item")
+        .alert(
+            reminderFailed ? LocalizedStringKey("Reminder not added") : LocalizedStringKey("Reminder added"),
+            isPresented: Binding(
+                get: { reminderMessage != nil },
+                set: { if !$0 { reminderMessage = nil } }
+            )
+        ) {
+            if reminderFailed {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            }
+            Button("OK", role: .cancel) { }
+        } message: {
+            if let reminderMessage { Text(reminderMessage) }
+        }
+        .navigationTitle(detail?.title ?? String(localized: "Item"))
         .scrollDismissesKeyboard(.interactively)
         .refreshable {
             reload()
@@ -769,6 +783,22 @@ struct VaultItemDetailView: View {
             guard !didLoad else { return }
             didLoad = true
             reload()
+        }
+    }
+
+    /// Adds a due date to Apple Reminders and says what happened. Only the title is sent:
+    /// Reminders can sync through iCloud, so amounts, ID numbers and notes stay in the vault.
+    private func addAppleReminder(for detail: VaultItemDetail) {
+        let title = detail.title
+        let due = detail.expiryDateMillis > 0
+            ? Date(timeIntervalSince1970: TimeInterval(detail.expiryDateMillis) / 1000.0)
+            : Date().addingTimeInterval(7 * 24 * 3600)
+        Task {
+            let added = await RemindersConnector.shared.createReminder(title: title, dueDate: due)
+            reminderFailed = !added
+            reminderMessage = added
+                ? String(localized: "Apple Reminders will remind you on \(due.formatted(date: .long, time: .omitted)).")
+                : String(localized: "Allow Nemory to use Reminders in Settings, then try again.")
         }
     }
 
