@@ -96,6 +96,7 @@ final class VaultSecurityLockManager: ObservableObject {
         if enabled {
             DecoySessionState.shared.enterDecoyMode()
             IosVaultBridge.shared.clearForDecoyMode()
+            PhotoLibraryScanner.shared.clearForDecoyMode()
             ClipboardWatcher.shared.dismiss()
             CalendarConnector.shared.upcomingEvents = []
             HealthKitConnector.shared.resetVitals()
@@ -106,6 +107,7 @@ final class VaultSecurityLockManager: ObservableObject {
             WatchBridge.shared.syncVaultToWatch(urgentCount: 0, expiringSoonTitles: [])
         } else {
             DecoySessionState.shared.exitDecoyMode()
+            PhotoLibraryScanner.shared.refreshScanHistoryCount()
         }
         isDecoyMode = DecoySessionState.shared.isDecoy
     }
