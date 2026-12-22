@@ -30,6 +30,9 @@ struct HomeView: View {
     @State private var collections: [CollectionSummary] = []
     @State private var briefing: BriefingSnapshot?
     @State private var didStartObserving = false
+    /// False until the first database result, so counts and the setup card don't flash
+    /// "0 items" at someone who already has a full vault.
+    @State private var didLoadItems = false
     @State private var showingCaptureSheet = false
     @State private var quickQuery = ""
     @State private var navigateToBrain = false
@@ -132,7 +135,7 @@ struct HomeView: View {
                             HStack(spacing: 10) {
                                 Button("Copy Log") {
                                     UIPasteboard.general.string = diagnostics.diagnosticSummary
-                                    showIncomingBanner("Diagnostic copied")
+                                    showIncomingBanner(String(localized: "Diagnostic copied"))
                                 }
                                 .font(.caption.weight(.bold))
                                 .padding(.horizontal, 12)
@@ -300,7 +303,7 @@ struct HomeView: View {
                     .padding(.horizontal, 20)
 
                     // 1-Tap Smart Vault Setup (helps new users reach the full Life Hubs experience with lowest effort)
-                    if !hideSmartSetup && !lockManager.isDecoyMode && (items.count < 5 || !health.isAuthorized || !calendar.isAuthorized) {
+                    if didLoadItems && !hideSmartSetup && !lockManager.isDecoyMode && (items.count < 5 || !health.isAuthorized || !calendar.isAuthorized) {
                         smartVaultSetupCard
                             .padding(.horizontal, 20)
                     }
@@ -492,9 +495,8 @@ struct HomeView: View {
                         .padding(.horizontal, 20)
                     }
 
-                    Spacer(minLength: 40)
                 }
-                .padding(.bottom, 80)
+                .padding(.bottom, 24)
                 .readableWidth()
             }
             .refreshable {
@@ -509,39 +511,9 @@ struct HomeView: View {
             }
             .accessibilityIdentifier("homeScroll")
             .navigationBarHidden(true)
-            .overlay(alignment: .bottomTrailing) {
-                // Floating Scan / Capture Action Button
-                Button {
-                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                    showingCaptureSheet = true
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "doc.viewfinder")
-                            .font(.headline)
-                        Text("Scan Document")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    // A floating overlay must not grow without bound: at accessibility
-                    // text sizes it covered most of the screen. Content stays fully scalable.
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 14)
-                    .background(
-                        LinearGradient(
-                            colors: [Color.accentColor, Color.accentColor.opacity(0.85)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: Capsule()
-                    )
-                    .foregroundColor(.white)
-                    .shadow(color: Color.accentColor.opacity(0.35), radius: 10, y: 5)
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, 20)
-                .padding(.bottom, 24)
-                .accessibilityIdentifier("homeFloatingCapture")
-            }
+            // Docked rather than floating: the old floating button covered the setup card's
+            // own buttons and list rows underneath it.
+            .safeAreaInset(edge: .bottom, spacing: 0) { scanBar }
             .sheet(isPresented: $showingCaptureSheet) {
                 CaptureSheet()
             }
@@ -617,6 +589,7 @@ struct HomeView: View {
             bridge.startObservingItems { loaded in
                 LaunchDiagnostics.mark("5:db_items_loaded")
                 items = loaded
+                didLoadItems = true
                 applyUITestHooks(loadedItems: loaded)
             }
             LaunchDiagnostics.mark("5b:db_observe_collections")
@@ -729,6 +702,7 @@ struct HomeView: View {
 
     private func showIncomingBanner(_ message: String) {
         incomingBanner = message
+        AccessibilityNotification.Announcement(message).post()
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             incomingBanner = nil
         }
@@ -776,13 +750,41 @@ struct HomeView: View {
             }
         }
     }
+
+    /// The one main action on Home, always reachable with a thumb and never over content.
+    private var scanBar: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            showingCaptureSheet = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "doc.viewfinder")
+                    .font(.headline)
+                Text("Scan Document")
+                    .font(.headline)
+            }
+            // The bar is always on screen, so it must not grow without bound.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 16))
+            .foregroundStyle(.white)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("homeFloatingCapture")
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .readableWidth(NemoryLayout.maxFormWidth)
+        .background(.bar)
+    }
+
     private var vaultHubLink: some View {
         NavigationLink {
             VaultListView()
         } label: {
             DashboardHubCard(
                 title: "Vault",
-                subtitle: "\(items.count) items",
+                subtitle: didLoadItems ? LocalizedStringKey("\(items.count) items") : LocalizedStringKey("Loading…"),
                 systemImage: "archivebox.fill",
                 gradient: [Color.blue, Color.cyan]
             )
@@ -812,7 +814,7 @@ struct HomeView: View {
         } label: {
             DashboardHubCard(
                 title: "Brain",
-                subtitle: "Apple Intelligence",
+                subtitle: "Ask about your documents",
                 systemImage: "brain.head.profile",
                 gradient: [Color.purple, Color.pink]
             )
@@ -1013,10 +1015,11 @@ struct HomeView: View {
                         Text("Auto-Fill My Vault (1 Tap)")
                             .font(.caption.weight(.bold))
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(.white)
+                    // Tinted, not filled: Scan Document is the screen's main action.
+                    .frame(maxWidth: .infinity, minHeight: NemoryLayout.minTouchTarget)
+                    .background(Color.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
+                    .foregroundStyle(Color.accentColor)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 4)
@@ -1145,6 +1148,7 @@ private struct HomeHubRow: View {
     let icon: String
     let tint: Color
     var badge: String? = nil
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack(spacing: 12) {
@@ -1161,7 +1165,7 @@ private struct HomeHubRow: View {
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
 
             Spacer()

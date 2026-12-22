@@ -7,11 +7,11 @@ import shared
 struct CaptureReviewView: View {
     let image: UIImage
     let sourceName: String
+    var attachLocation = false
     let onSaveCompleted: () -> Void
     let onCancel: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.layoutDirection) private var layoutDirection
     @State private var isAnalyzing = true
     @State private var analysis: DocumentAnalysisResult?
     @State private var title: String = ""
@@ -44,7 +44,7 @@ struct CaptureReviewView: View {
                     VStack(spacing: 16) {
                         ProgressView()
                             .scaleEffect(1.3)
-                        Text("Extracting document intelligence…")
+                        Text("Reading your document…")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -125,7 +125,8 @@ struct CaptureReviewView: View {
     // MARK: - Subviews
 
     private var imagePreviewCard: some View {
-        ZStack(alignment: .bottomTrailing) {
+        // The badge sits below the photo: over it, large text hid the document.
+        VStack(spacing: 8) {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
@@ -139,14 +140,15 @@ struct CaptureReviewView: View {
 
             // OCR badge
             HStack(spacing: 5) {
-                Image(systemName: "checkmark.seal.fill")
+                let hasText = analysis?.rawText.isEmpty == false
+                Image(systemName: hasText ? "text.viewfinder" : "info.circle")
                     .font(.caption2)
-                    .foregroundStyle(.green)
+                    .foregroundStyle(hasText ? Color.green : Color.secondary)
                 Group {
                     if analysis?.rawText.isEmpty == false {
-                        Text("On-Device OCR Verified")
+                        Text("Text read on this iPhone")
                     } else {
-                        Text("Vision Protected")
+                        Text("No text found")
                     }
                 }
                 .scaledFont(size: 11, weight: .semibold)
@@ -155,8 +157,8 @@ struct CaptureReviewView: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(.ultraThinMaterial, in: Capsule())
-            .padding(10)
         }
+        .frame(maxWidth: .infinity)
     }
 
     private func evidenceHighlightsCard(analysis: DocumentAnalysisResult) -> some View {
@@ -165,12 +167,12 @@ struct CaptureReviewView: View {
                 Image(systemName: "sparkles")
                     .foregroundStyle(Color.accentColor)
                     .font(.caption)
-                Text("EXTRACTED EVIDENCE")
+                Text("DETAILS FOUND")
                     .scaledFont(size: 11, weight: .bold)
                     .foregroundStyle(.secondary)
             }
 
-            FlowLayout(spacing: 8, isRTL: layoutDirection == .rightToLeft) {
+            FlowLayout(spacing: 8) {
                 ForEach(Array(analysis.metadata.sorted(by: { $0.key < $1.key })), id: \.key) { key, val in
                     HStack(spacing: 6) {
                         iconForMetadataKey(key)
@@ -180,7 +182,7 @@ struct CaptureReviewView: View {
                             Text(LocalizedStringKey(key))
                                 .scaledFont(size: 9, weight: .medium)
                                 .foregroundStyle(.secondary)
-                            Text(val)
+                            Text(VaultDisplayText.metadataValue(val))
                                 .scaledFont(size: 12, weight: .semibold)
                                 .foregroundStyle(.primary)
                         }
@@ -282,7 +284,7 @@ struct CaptureReviewView: View {
 
     private var notesCard: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("USER NOTES (OPTIONAL)")
+            Text("NOTES (OPTIONAL)")
                 .scaledFont(size: 11, weight: .bold)
                 .foregroundStyle(.secondary)
             TextField("Add any personal notes, tags, or context…", text: $notes, axis: .vertical)
@@ -400,6 +402,18 @@ struct CaptureReviewView: View {
                                 alertDate: nil
                             )
                         }
+                        if attachLocation {
+                            // Runs after the sheet closes, so saving never waits for GPS.
+                            LocationFetcher().requestOnce { location in
+                                guard let coordinate = location?.coordinate else { return }
+                                bridge.setItemLocation(
+                                    id: itemId,
+                                    latitude: coordinate.latitude,
+                                    longitude: coordinate.longitude,
+                                    locationName: String(format: "%.4f, %.4f", coordinate.latitude, coordinate.longitude)
+                                ) { }
+                            }
+                        }
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
                         onSaveCompleted()
                     } else {
@@ -425,10 +439,10 @@ struct CaptureReviewView: View {
     }
 }
 
-/// Simple flow layout helper for flexible evidence chips with RTL support.
+/// Simple flow layout helper for flexible evidence chips. SwiftUI mirrors a custom layout in
+/// right-to-left languages by itself; mirroring here as well would undo that.
 private struct FlowLayout: Layout {
     var spacing: CGFloat = 8
-    var isRTL: Bool = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
@@ -437,7 +451,7 @@ private struct FlowLayout: Layout {
         var lineHeight: CGFloat = 0
 
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = fittedSize(view, maxWidth: maxWidth)
             if currentX + size.width > maxWidth && currentX > 0 {
                 currentX = 0
                 currentY += lineHeight + spacing
@@ -449,20 +463,26 @@ private struct FlowLayout: Layout {
         return CGSize(width: maxWidth, height: currentY + lineHeight)
     }
 
+    /// A chip's natural size, wrapped to the row when it would be wider than the row.
+    private func fittedSize(_ view: LayoutSubview, maxWidth: CGFloat) -> CGSize {
+        let natural = view.sizeThatFits(.unspecified)
+        guard natural.width > maxWidth else { return natural }
+        return view.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+    }
+
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var currentX: CGFloat = 0
         var currentY: CGFloat = bounds.minY
         var lineHeight: CGFloat = 0
 
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = fittedSize(view, maxWidth: bounds.width)
             if currentX + size.width > bounds.width && currentX > 0 {
                 currentX = 0
                 currentY += lineHeight + spacing
                 lineHeight = 0
             }
-            let x = isRTL ? (bounds.maxX - currentX - size.width) : (bounds.minX + currentX)
-            view.place(at: CGPoint(x: x, y: currentY), proposal: ProposedViewSize(size))
+            view.place(at: CGPoint(x: bounds.minX + currentX, y: currentY), proposal: ProposedViewSize(size))
             currentX += size.width + spacing
             lineHeight = max(lineHeight, size.height)
         }

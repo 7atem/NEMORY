@@ -50,7 +50,7 @@ final class HealthKitConnector: ObservableObject {
         if self.isHealthKitAvailable {
             self.authorizationStatusText = String(localized: "Available")
         } else if !entitled {
-            self.authorizationStatusText = String(localized: "Requires signed Apple Health profile")
+            self.authorizationStatusText = String(localized: "Not available in this version of the app")
         } else {
             self.authorizationStatusText = String(localized: "Unsupported")
         }
@@ -65,7 +65,7 @@ final class HealthKitConnector: ObservableObject {
         guard Self.hasHealthKitEntitlement() else {
             self.isHealthKitAvailable = false
             self.isAuthorized = false
-            self.authorizationStatusText = String(localized: "Requires signed Apple Health profile")
+            self.authorizationStatusText = String(localized: "Not available in this version of the app")
             return
         }
         guard HKHealthStore.isHealthDataAvailable() else {
@@ -1091,7 +1091,7 @@ struct HealthHubView: View {
                         .buttonStyle(.plain)
 
                         Button {
-                            openInCalendar(date: item.nextRefillDate, title: "Refill \(item.name)")
+                            openInCalendar(date: item.nextRefillDate, title: String(localized: "Refill \(item.name)"))
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "calendar.badge.plus")

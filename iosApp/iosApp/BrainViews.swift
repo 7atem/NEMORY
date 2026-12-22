@@ -17,8 +17,8 @@ struct BrainView: View {
     @State private var didStartObserving = false
     @State private var isThinking = false
     @State private var showingClearConfirm = false
+    @State private var askFailed = false
     @FocusState private var inputFocused: Bool
-    @Environment(\.layoutDirection) private var layoutDirection
 
     // Dynamically tailored to what's actually in the user's vault (lowest effort 1-tap questions)
     private var suggestions: [String] {
@@ -74,8 +74,10 @@ struct BrainView: View {
 
                         Text("Ask your vault anything")
                             .font(.title2.weight(.bold))
+                            .multilineTextAlignment(.center)
+                            .accessibilityAddTraits(.isHeader)
 
-                        Text("Powered by on-device Apple Foundation Models & grounded vault records. Completely private with zero cloud egress.")
+                        Text("Answers come only from documents you saved, and your questions stay on this iPhone.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
@@ -88,7 +90,7 @@ struct BrainView: View {
                                 .padding(.horizontal, 4)
                                 .accessibilityAddTraits(.isHeader)
 
-                            FlowLayout(spacing: 8, isRTL: layoutDirection == .rightToLeft) {
+                            FlowLayout(spacing: 8) {
                                 ForEach(suggestions, id: \.self) { suggestion in
                                     Button {
                                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -124,7 +126,7 @@ struct BrainView: View {
                                 HStack(spacing: 10) {
                                     ProgressView()
                                         .tint(Color.accentColor)
-                                    Text("Synthesizing answer with Apple Foundation Models…")
+                                    Text("Looking through your vault…")
                                         .font(.footnote)
                                         .foregroundStyle(.secondary)
                                 }
@@ -171,6 +173,16 @@ struct BrainView: View {
             // Glassmorphic Input Bar
             VStack(spacing: 0) {
                 Divider()
+                if askFailed {
+                    Label("Couldn't answer that. Your question is still here, so you can try again.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .readableWidth()
+                }
                 HStack(spacing: 10) {
                     TextField("Ask about your vault…", text: $draft, axis: .vertical)
                         .lineLimit(1...4)
@@ -246,10 +258,12 @@ struct BrainView: View {
         inputFocused = false
         draft = ""
         isThinking = true
+        askFailed = false
         bridge.askBrain(query: trimmed) { reply in
             isThinking = false
             if reply == nil {
                 draft = trimmed
+                askFailed = true
             }
         }
     }
@@ -315,10 +329,10 @@ private struct MessageBubble: View {
     }
 }
 
-/// Simple wrapping layout for suggestion chips with RTL support.
+/// Simple wrapping layout for suggestion chips. SwiftUI mirrors a custom layout in
+/// right-to-left languages by itself; mirroring here as well would undo that.
 private struct FlowLayout: Layout {
     var spacing: CGFloat = 8
-    var isRTL: Bool = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let result = layout(proposal: proposal, subviews: subviews)
@@ -329,9 +343,7 @@ private struct FlowLayout: Layout {
         let result = layout(proposal: proposal, subviews: subviews)
         let subviewProposal = ProposedViewSize(width: bounds.width, height: nil)
         for (index, position) in result.positions.enumerated() {
-            let size = subviews[index].sizeThatFits(subviewProposal)
-            let x = isRTL ? (bounds.maxX - position.x - size.width) : (bounds.minX + position.x)
-            subviews[index].place(at: CGPoint(x: x, y: bounds.minY + position.y), proposal: subviewProposal)
+            subviews[index].place(at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y), proposal: subviewProposal)
         }
     }
 
