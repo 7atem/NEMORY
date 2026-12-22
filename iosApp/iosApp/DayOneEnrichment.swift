@@ -121,25 +121,51 @@ final class PhotoLibraryScanner: ObservableObject {
     /// Photos resolved from their identifiers at a time during a full scan.
     private static let assetPageSize = 100
     private let bridge = IosVaultBridge.shared
-    private let history = PhotoScanHistoryStore.shared
+    private let history: PhotoScanHistoryStore
     private var scanCancelled = false
+    /// Identifies the running full scan. Decoy Mode moves it on, so an older scan that is still
+    /// winding down can no longer publish anything, even after Decoy Mode ends.
+    private(set) var scanGeneration = 0
     private var scanTask: Task<Void, Never>?
     private var resetTask: Task<Void, Never>?
     private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
 
-    init() {
+    init(history: PhotoScanHistoryStore = .shared) {
+        self.history = history
         checkAuthorization()
-        Task { [weak self] in
-            _ = await self?.loadScannedIds()
-        }
-        let history = self.history
+        refreshScanHistoryCount()
         NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification,
             object: nil,
             queue: nil
-        ) { _ in
+        ) { @Sendable _ in
             Task { await history.flush() }
         }
+    }
+
+    func refreshScanHistoryCount() {
+        Task { [weak self] in
+            _ = await self?.loadScannedIds()
+        }
+    }
+
+    /// Stops any scan and removes everything learned from the user's photos from the screen.
+    func clearForDecoyMode() {
+        scanGeneration += 1
+        scanTask?.cancel()
+        scanTask = nil
+        endBackgroundGraceWindow()
+        isScanning = false
+        candidates = []
+        scanProgress = 0
+        scannedHistoryCount = 0
+        autoImportedCount = 0
+        hasMoreToScan = false
+        statusMessage = String(localized: "Ready to discover documents")
+    }
+
+    private func isCurrentScan(_ scan: Int) -> Bool {
+        scan == scanGeneration && !DecoySessionState.shared.isDecoy
     }
 
     /// Nil when the history cannot be read; scanning then has to wait, because treating it as
@@ -148,14 +174,18 @@ final class PhotoLibraryScanner: ObservableObject {
         guard !DecoySessionState.shared.isDecoy else { return nil }
         await resetTask?.value
         let ids = try? await history.scannedIds()
-        if let ids { scannedHistoryCount = ids.count }
+        // Decoy Mode may have started while the file was being read.
+        guard let ids, !DecoySessionState.shared.isDecoy else { return nil }
+        scannedHistoryCount = ids.count
         return ids
     }
 
     private func saveScanProgress() async {
         guard !DecoySessionState.shared.isDecoy else { return }
         await history.flush()
-        scannedHistoryCount = await history.scannedCount
+        let count = await history.scannedCount
+        guard !DecoySessionState.shared.isDecoy else { return }
+        scannedHistoryCount = count
     }
 
     func resetScanHistory() {
@@ -163,7 +193,9 @@ final class PhotoLibraryScanner: ObservableObject {
         let previousReset = resetTask
         resetTask = Task {
             await previousReset?.value
-            guard await history.resetScanned() else {
+            let didReset = await history.resetScanned()
+            guard !DecoySessionState.shared.isDecoy else { return }
+            guard didReset else {
                 statusMessage = String(localized: "Couldn't clear the scan history. Try again.")
                 return
             }
@@ -224,6 +256,7 @@ final class PhotoLibraryScanner: ObservableObject {
     }
 
     func cancelScan() {
+        guard isScanning else { return }
         scanCancelled = true
         scanTask?.cancel()
         statusMessage = String(localized: "Stopping scan…")
@@ -308,7 +341,8 @@ final class PhotoLibraryScanner: ObservableObject {
         }
 
         await saveScanProgress()
-        return imported
+        // The caller shows this count in a banner, which must not appear in Decoy Mode.
+        return DecoySessionState.shared.isDecoy ? 0 : imported
     }
 
     private func beginBackgroundGraceWindow() {
@@ -340,6 +374,7 @@ final class PhotoLibraryScanner: ObservableObject {
         checkAuthorization()
         if !isAuthorized {
             let granted = await requestAccess()
+            guard !DecoySessionState.shared.isDecoy else { return }
             guard granted else {
                 if isDemoMode {
                     self.candidates = demoDiscoveredCandidates()
@@ -359,18 +394,22 @@ final class PhotoLibraryScanner: ObservableObject {
         statusMessage = String(localized: "Collecting unscanned screenshots and photos…")
         beginBackgroundGraceWindow()
 
-        await runFullScan(isDemoMode: isDemoMode)
+        scanGeneration += 1
+        let scan = scanGeneration
+        await runFullScan(scan, isDemoMode: isDemoMode)
 
         await saveScanProgress()
+        guard scan == scanGeneration else { return }
         endBackgroundGraceWindow()
         isScanning = false
         scanCancelled = false
         scanTask = nil
     }
 
-    private func runFullScan(isDemoMode: Bool) async {
+    private func runFullScan(_ scan: Int, isDemoMode: Bool) async {
         // Let SwiftUI render the scanning state and Stop button before PhotoKit work starts.
         await Task.yield()
+        guard isCurrentScan(scan) else { return }
 
         if let reason = PhotoScanPauseReason.current {
             hasMoreToScan = true
@@ -378,16 +417,17 @@ final class PhotoLibraryScanner: ObservableObject {
             return
         }
 
-        guard let alreadyScanned = await loadScannedIds() else {
+        let loadedIds = await loadScannedIds()
+        guard isCurrentScan(scan) else { return }
+        guard let alreadyScanned = loadedIds else {
             hasMoreToScan = true
-            statusMessage = DecoySessionState.shared.isDecoy
-                ? ""
-                : String(localized: "Couldn't read the scan history. Try again.")
+            statusMessage = String(localized: "Couldn't read the scan history. Try again.")
             return
         }
 
         // Only identifiers are kept for the whole library; the assets are fetched a page at a time.
         let scanQueue = await Self.collectUnscannedPhotos(excluding: alreadyScanned)
+        guard isCurrentScan(scan) else { return }
 
         if scanCancelled || Task.isCancelled {
             hasMoreToScan = true
@@ -418,16 +458,12 @@ final class PhotoLibraryScanner: ObservableObject {
 
         for (index, entry) in scanQueue.enumerated() {
             if scanCancelled || Task.isCancelled { break }
-            if DecoySessionState.shared.isDecoy {
-                candidates = []
-                statusMessage = ""
-                return
-            }
             pauseReason = PhotoScanPauseReason.current
             if pauseReason != nil { break }
             if index % Self.assetPageSize == 0 {
                 let pageIds = scanQueue[index..<min(index + Self.assetPageSize, total)].map(\.id)
                 page = await Self.fetchAssets(withIds: pageIds)
+                guard isCurrentScan(scan) else { return }
             }
             scanProgress = Double(index) / Double(total)
             if autoImportEnabled && autoImportedCount > 0 {
@@ -436,6 +472,7 @@ final class PhotoLibraryScanner: ObservableObject {
                 statusMessage = String(localized: "Scanning photo \(index + 1) of \(total)…")
             }
             await Task.yield()
+            guard isCurrentScan(scan) else { return }
 
             // Missing when the photo was deleted after the scan started.
             guard let asset = page[entry.id] else { continue }
@@ -456,31 +493,22 @@ final class PhotoLibraryScanner: ObservableObject {
                 return Self.performFastOcr(on: image)
             }.value
 
+            guard isCurrentScan(scan) else { return }
             if scanCancelled || Task.isCancelled { break }
 
             if let text = ocrText {
                 loadedImagesCount += 1
-                var importFailed = false
-                if let doc = analyzeOcrForDocument(
+                let document = analyzeOcrForDocument(
                     id: assetId,
                     text: text,
                     isScreenshot: isScreenshot,
                     creationDate: creationDate
-                ) {
-                    if autoImportEnabled {
-                        switch await ingestCandidate(doc) {
-                        case .imported: autoImportedCount += 1
-                        case .alreadyImported: break
-                        case .failed: importFailed = true
-                        }
-                    } else if !candidates.contains(where: { $0.id == doc.id }) {
-                        candidates.append(doc)
-                    }
-                }
-                // A failed import stays unscanned so a later scan retries it.
-                if !importFailed { await history.markScanned(assetId) }
+                )
+                await recordScannedPhoto(assetId, document: document, scan: scan)
+                guard isCurrentScan(scan) else { return }
                 if loadedImagesCount % Self.checkpointInterval == 0 {
                     await saveScanProgress()
+                    guard isCurrentScan(scan) else { return }
                 }
             }
         }
@@ -517,6 +545,24 @@ final class PhotoLibraryScanner: ObservableObject {
             }
         } else {
             self.statusMessage = String(localized: "Discovered \(candidates.count) document candidates from \(loadedImagesCount) photos")
+        }
+    }
+
+    /// Applies the result of reading one photo during a full scan.
+    func recordScannedPhoto(_ assetId: String, document: DiscoveredDocument?, scan: Int) async {
+        guard isCurrentScan(scan) else { return }
+        guard let document else {
+            await history.markScanned(assetId)
+            return
+        }
+        if autoImportEnabled {
+            let outcome = await ingestCandidate(document)
+            guard isCurrentScan(scan) else { return }
+            if outcome == .imported { autoImportedCount += 1 }
+            // A failed import stays unscanned so a later scan retries it.
+            if outcome != .failed { await history.markScanned(assetId) }
+        } else if !candidates.contains(where: { $0.id == document.id }) {
+            candidates.append(document)
         }
     }
 
@@ -989,11 +1035,13 @@ final class PhotoLibraryScanner: ObservableObject {
         let total = snapshot.count
         var count = 0
         for (index, c) in snapshot.enumerated() {
+            guard !DecoySessionState.shared.isDecoy else { return count }
             self.statusMessage = String(localized: "Importing \(index + 1) of \(total)…")
             if await ingestCandidate(c) == .imported {
                 count += 1
             }
         }
+        guard !DecoySessionState.shared.isDecoy else { return count }
         self.statusMessage = String(localized: "Ingested \(count) documents into your encrypted vault!")
         return count
     }
@@ -2051,6 +2099,7 @@ struct DayOneHubView: View {
                 Button {
                     Task {
                         let count = await photosScanner.ingestAllCandidates()
+                        guard !DecoySessionState.shared.isDecoy else { return }
                         showFeedback(String(localized: "Imported \(count) documents into your vault!"))
                     }
                 } label: {
@@ -2100,7 +2149,9 @@ struct DayOneHubView: View {
                         Spacer()
                         Button {
                             Task {
-                                switch await photosScanner.ingestCandidate(doc) {
+                                let outcome = await photosScanner.ingestCandidate(doc)
+                                guard !DecoySessionState.shared.isDecoy else { return }
+                                switch outcome {
                                 case .imported:
                                     showFeedback(String(localized: "Imported \(doc.title)!"))
                                 case .alreadyImported:
