@@ -9230,6 +9230,66 @@
           }
         }
       }
+    },
+    "Scan paused because Low Power Mode is on. Progress is saved — turn it off, then tap Scan to continue.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف الفحص مؤقتًا لأن نمط الطاقة المنخفضة مفعّل. تم حفظ التقدم — أوقف النمط ثم اضغط فحص للمتابعة."
+          }
+        }
+      }
+    },
+    "Scan paused to let your device cool down. Progress is saved — tap Scan to continue later.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توقف الفحص مؤقتًا حتى يبرد جهازك. تم حفظ التقدم — اضغط فحص للمتابعة لاحقًا."
+          }
+        }
+      }
+    },
+    "Couldn't clear the scan history. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر مسح سجل الفحص. حاول مجددًا."
+          }
+        }
+      }
+    },
+    "Couldn't read the scan history. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّرت قراءة سجل الفحص. حاول مجددًا."
+          }
+        }
+      }
+    },
+    "This photo is already in your vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه الصورة موجودة بالفعل في خزنتك."
+          }
+        }
+      }
+    },
+    "Couldn't import this document. Try again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر استيراد هذا المستند. حاول مجددًا."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
