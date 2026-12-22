@@ -55,6 +55,43 @@ struct LifeAdminContact: Identifiable, Sendable {
 
 // MARK: - 1. Photo Library Document Scanner
 
+/// Result of importing one discovered document.
+enum PhotoImportOutcome: Sendable {
+    case imported
+    case alreadyImported
+    case failed
+}
+
+/// Why photo scanning should wait. OCR over a large library is sustained heavy work.
+enum PhotoScanPauseReason: Equatable, Sendable {
+    case lowPowerMode
+    case overheating
+
+    static func evaluate(
+        thermalState: ProcessInfo.ThermalState,
+        isLowPowerModeEnabled: Bool
+    ) -> PhotoScanPauseReason? {
+        if thermalState == .serious || thermalState == .critical { return .overheating }
+        return isLowPowerModeEnabled ? .lowPowerMode : nil
+    }
+
+    static var current: PhotoScanPauseReason? {
+        evaluate(
+            thermalState: ProcessInfo.processInfo.thermalState,
+            isLowPowerModeEnabled: ProcessInfo.processInfo.isLowPowerModeEnabled
+        )
+    }
+
+    var message: String {
+        switch self {
+        case .lowPowerMode:
+            return String(localized: "Scan paused because Low Power Mode is on. Progress is saved — turn it off, then tap Scan to continue.")
+        case .overheating:
+            return String(localized: "Scan paused to let your device cool down. Progress is saved — tap Scan to continue later.")
+        }
+    }
+}
+
 @MainActor
 final class PhotoLibraryScanner: ObservableObject {
     static let shared = PhotoLibraryScanner()
@@ -78,38 +115,95 @@ final class PhotoLibraryScanner: ObservableObject {
     }
     @Published var autoImportedCount: Int = 0
 
-    private static let scannedIdsKey = "nemory_scanned_photo_ids"
     nonisolated static let autoImportKey = "nemory_auto_import_photos"
+    /// Scanned photos between history checkpoints; a crash repeats at most this many.
+    private static let checkpointInterval = 25
+    /// Photos resolved from their identifiers at a time during a full scan.
+    private static let assetPageSize = 100
     private let bridge = IosVaultBridge.shared
+    private let history: PhotoScanHistoryStore
     private var scanCancelled = false
+    /// Identifies the running full scan. Decoy Mode moves it on, so an older scan that is still
+    /// winding down can no longer publish anything, even after Decoy Mode ends.
+    private(set) var scanGeneration = 0
     private var scanTask: Task<Void, Never>?
+    private var resetTask: Task<Void, Never>?
     private var backgroundTaskID: UIBackgroundTaskIdentifier = .invalid
 
-    init() {
+    init(history: PhotoScanHistoryStore = .shared) {
+        self.history = history
         checkAuthorization()
-        scannedHistoryCount = loadScannedIds().count
+        refreshScanHistoryCount()
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: nil
+        ) { @Sendable _ in
+            Task { await history.flush() }
+        }
     }
 
-    private func loadScannedIds() -> Set<String> {
-        guard !DecoySessionState.shared.isDecoy else { return [] }
-        let saved = UserDefaults.standard.stringArray(forKey: Self.scannedIdsKey) ?? []
-        return Set(saved)
+    func refreshScanHistoryCount() {
+        Task { [weak self] in
+            _ = await self?.loadScannedIds()
+        }
     }
 
-    private func persistScannedIds(_ ids: Set<String>) {
+    /// Stops any scan and removes everything learned from the user's photos from the screen.
+    func clearForDecoyMode() {
+        scanGeneration += 1
+        scanTask?.cancel()
+        scanTask = nil
+        endBackgroundGraceWindow()
+        isScanning = false
+        candidates = []
+        scanProgress = 0
+        scannedHistoryCount = 0
+        autoImportedCount = 0
+        hasMoreToScan = false
+        statusMessage = String(localized: "Ready to discover documents")
+    }
+
+    private func isCurrentScan(_ scan: Int) -> Bool {
+        scan == scanGeneration && !DecoySessionState.shared.isDecoy
+    }
+
+    /// Nil when the history cannot be read; scanning then has to wait, because treating it as
+    /// empty would scan the whole library again.
+    private func loadScannedIds() async -> Set<String>? {
+        guard !DecoySessionState.shared.isDecoy else { return nil }
+        await resetTask?.value
+        let ids = try? await history.scannedIds()
+        // Decoy Mode may have started while the file was being read.
+        guard let ids, !DecoySessionState.shared.isDecoy else { return nil }
+        scannedHistoryCount = ids.count
+        return ids
+    }
+
+    private func saveScanProgress() async {
         guard !DecoySessionState.shared.isDecoy else { return }
-        let capped = Array(ids.prefix(5000))
-        UserDefaults.standard.set(capped, forKey: Self.scannedIdsKey)
-        scannedHistoryCount = capped.count
+        await history.flush()
+        let count = await history.scannedCount
+        guard !DecoySessionState.shared.isDecoy else { return }
+        scannedHistoryCount = count
     }
 
     func resetScanHistory() {
-        guard !isScanning else { return }
-        UserDefaults.standard.removeObject(forKey: Self.scannedIdsKey)
-        scannedHistoryCount = 0
-        hasMoreToScan = false
-        candidates = []
-        statusMessage = String(localized: "Scan history cleared. Ready for a fresh scan.")
+        guard !isScanning, !DecoySessionState.shared.isDecoy else { return }
+        let previousReset = resetTask
+        resetTask = Task {
+            await previousReset?.value
+            let didReset = await history.resetScanned()
+            guard !DecoySessionState.shared.isDecoy else { return }
+            guard didReset else {
+                statusMessage = String(localized: "Couldn't clear the scan history. Try again.")
+                return
+            }
+            scannedHistoryCount = 0
+            hasMoreToScan = false
+            candidates = []
+            statusMessage = String(localized: "Scan history cleared. Ready for a fresh scan.")
+        }
     }
 
     func checkAuthorization() {
@@ -162,6 +256,7 @@ final class PhotoLibraryScanner: ObservableObject {
     }
 
     func cancelScan() {
+        guard isScanning else { return }
         scanCancelled = true
         scanTask?.cancel()
         statusMessage = String(localized: "Stopping scan…")
@@ -175,12 +270,12 @@ final class PhotoLibraryScanner: ObservableObject {
         // The user's "Auto-import discovered documents" switch must stop silent imports too.
         guard autoImportEnabled else { return 0 }
         guard !isScanning else { return 0 }
+        guard PhotoScanPauseReason.current == nil else { return 0 }
 
         checkAuthorization()
         guard isAuthorized else { return 0 }
 
-        var scannedIds = loadScannedIds()
-        let alreadyScannedSnapshot = scannedIds
+        guard let alreadyScannedSnapshot = await loadScannedIds() else { return 0 }
         let cutoffDate = Date().addingTimeInterval(-14 * 86400)
 
         let recentBatch: [(asset: PHAsset, isScreenshot: Bool)] = await Task.detached(priority: .utility) {
@@ -210,6 +305,7 @@ final class PhotoLibraryScanner: ObservableObject {
         var imported = 0
         for entry in recentBatch {
             if DecoySessionState.shared.isDecoy || isScanning || Task.isCancelled { break }
+            if PhotoScanPauseReason.current != nil { break }
             let asset = entry.asset
             let assetId = asset.localIdentifier
             let creationDate = asset.creationDate
@@ -228,23 +324,23 @@ final class PhotoLibraryScanner: ObservableObject {
             }.value
 
             if let text = ocrText {
-                scannedIds.insert(assetId)
                 if let doc = analyzeOcrForDocument(
                     id: assetId,
                     text: text,
                     isScreenshot: entry.isScreenshot,
                     creationDate: creationDate
                 ) {
-                    if await ingestCandidate(doc) {
-                        imported += 1
-                    }
+                    if await ingestCandidate(doc) == .imported { imported += 1 }
+                } else {
+                    await history.markScanned(assetId)
                 }
             }
             await Task.yield()
         }
 
-        persistScannedIds(scannedIds)
-        return imported
+        await saveScanProgress()
+        // The caller shows this count in a banner, which must not appear in Decoy Mode.
+        return DecoySessionState.shared.isDecoy ? 0 : imported
     }
 
     private func beginBackgroundGraceWindow() {
@@ -252,6 +348,7 @@ final class PhotoLibraryScanner: ObservableObject {
         backgroundTaskID = UIApplication.shared.beginBackgroundTask(withName: "NemoryPhotoScan") { [weak self] in
             Task { @MainActor in
                 self?.cancelScan()
+                await self?.saveScanProgress()
                 self?.endBackgroundGraceWindow()
             }
         }
@@ -275,6 +372,7 @@ final class PhotoLibraryScanner: ObservableObject {
         checkAuthorization()
         if !isAuthorized {
             let granted = await requestAccess()
+            guard !DecoySessionState.shared.isDecoy else { return }
             guard granted else {
                 if isDemoMode {
                     self.candidates = demoDiscoveredCandidates()
@@ -294,53 +392,43 @@ final class PhotoLibraryScanner: ObservableObject {
         statusMessage = String(localized: "Collecting unscanned screenshots and photos…")
         beginBackgroundGraceWindow()
 
-        var scannedIds = loadScannedIds()
-        defer {
-            persistScannedIds(scannedIds)
-            endBackgroundGraceWindow()
-            isScanning = false
-            scanCancelled = false
-            scanTask = nil
-        }
+        scanGeneration += 1
+        let scan = scanGeneration
+        await runFullScan(scan, isDemoMode: isDemoMode)
 
+        await saveScanProgress()
+        guard scan == scanGeneration else { return }
+        endBackgroundGraceWindow()
+        isScanning = false
+        scanCancelled = false
+        scanTask = nil
+    }
+
+    private func runFullScan(_ scan: Int, isDemoMode: Bool) async {
         // Let SwiftUI render the scanning state and Stop button before PhotoKit work starts.
         await Task.yield()
+        guard isCurrentScan(scan) else { return }
 
-        let alreadyScannedSnapshot = scannedIds
+        if let reason = PhotoScanPauseReason.current {
+            hasMoreToScan = true
+            statusMessage = reason.message
+            return
+        }
 
-        // Collect ALL unscanned assets off the main thread: Screenshots smart album first, then Camera Roll newest-to-oldest.
-        let scanBatch: [(asset: PHAsset, isScreenshot: Bool)] = await Task.detached(priority: .utility) {
-            var collected: [(PHAsset, Bool)] = []
-            var seenIds = Set<String>()
+        let loadedIds = await loadScannedIds()
+        guard isCurrentScan(scan) else { return }
+        guard let alreadyScanned = loadedIds else {
+            hasMoreToScan = true
+            statusMessage = String(localized: "Couldn't read the scan history. Try again.")
+            return
+        }
 
-            let screenshotAlbums = PHAssetCollection.fetchAssetCollections(
-                with: .smartAlbum,
-                subtype: .smartAlbumScreenshots,
-                options: nil
-            )
-            if let screenshotsAlbum = screenshotAlbums.firstObject {
-                let ssOptions = PHFetchOptions()
-                ssOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-                ssOptions.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
-                let ssAssets = PHAsset.fetchAssets(in: screenshotsAlbum, options: ssOptions)
-                ssAssets.enumerateObjects { asset, _, _ in
-                    let id = asset.localIdentifier
-                    if alreadyScannedSnapshot.contains(id) || !seenIds.insert(id).inserted { return }
-                    collected.append((asset, true))
-                }
-            }
-
-            let recentOptions = PHFetchOptions()
-            recentOptions.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-            let recentAssets = PHAsset.fetchAssets(with: .image, options: recentOptions)
-            recentAssets.enumerateObjects { asset, _, _ in
-                let id = asset.localIdentifier
-                if alreadyScannedSnapshot.contains(id) || !seenIds.insert(id).inserted { return }
-                let isSS = asset.mediaSubtypes.contains(.photoScreenshot)
-                collected.append((asset, isSS))
-            }
-            return collected
-        }.value
+        // Only identifiers are kept for the whole library; the assets are fetched a page at a time.
+        // Documents already waiting for a decision need no second look, unless auto-import was turned
+        // on since and can now save them.
+        let undecidedIds = autoImportEnabled ? [] : candidates.compactMap(\.assetLocalIdentifier)
+        let scanQueue = await Self.collectUnscannedPhotos(excluding: alreadyScanned.union(undecidedIds))
+        guard isCurrentScan(scan) else { return }
 
         if scanCancelled || Task.isCancelled {
             hasMoreToScan = true
@@ -350,8 +438,10 @@ final class PhotoLibraryScanner: ObservableObject {
 
         hasMoreToScan = false
 
-        if scanBatch.isEmpty {
-            if !scannedIds.isEmpty {
+        if scanQueue.isEmpty {
+            if !undecidedIds.isEmpty {
+                self.statusMessage = String(localized: "All photos scanned — import or dismiss the documents below.")
+            } else if !alreadyScanned.isEmpty {
                 self.statusMessage = String(localized: "All photos in your library have been scanned.")
             } else if isDemoMode {
                 self.candidates = demoDiscoveredCandidates()
@@ -364,11 +454,20 @@ final class PhotoLibraryScanner: ObservableObject {
             return
         }
 
-        let total = scanBatch.count
+        let total = scanQueue.count
         var loadedImagesCount = 0
+        var page: [String: PHAsset] = [:]
+        var pauseReason: PhotoScanPauseReason?
 
-        for (index, entry) in scanBatch.enumerated() {
+        for (index, entry) in scanQueue.enumerated() {
             if scanCancelled || Task.isCancelled { break }
+            pauseReason = PhotoScanPauseReason.current
+            if pauseReason != nil { break }
+            if index % Self.assetPageSize == 0 {
+                let pageIds = scanQueue[index..<min(index + Self.assetPageSize, total)].map(\.id)
+                page = await Self.fetchAssets(withIds: pageIds)
+                guard isCurrentScan(scan) else { return }
+            }
             scanProgress = Double(index) / Double(total)
             if autoImportEnabled && autoImportedCount > 0 {
                 statusMessage = String(localized: "Scanning \(index + 1) of \(total) • \(autoImportedCount) saved to vault")
@@ -376,10 +475,12 @@ final class PhotoLibraryScanner: ObservableObject {
                 statusMessage = String(localized: "Scanning photo \(index + 1) of \(total)…")
             }
             await Task.yield()
+            guard isCurrentScan(scan) else { return }
 
-            let asset = entry.asset
+            // Missing when the photo was deleted after the scan started.
+            guard let asset = page[entry.id] else { continue }
             let isScreenshot = entry.isScreenshot
-            let assetId = asset.localIdentifier
+            let assetId = entry.id
             let creationDate = asset.creationDate
 
             let ocrText: String? = await Task.detached(priority: .utility) {
@@ -395,29 +496,30 @@ final class PhotoLibraryScanner: ObservableObject {
                 return Self.performFastOcr(on: image)
             }.value
 
+            guard isCurrentScan(scan) else { return }
             if scanCancelled || Task.isCancelled { break }
 
             if let text = ocrText {
                 loadedImagesCount += 1
-                scannedIds.insert(assetId)
-                if loadedImagesCount % 5 == 0 {
-                    persistScannedIds(scannedIds)
-                }
-                if let doc = analyzeOcrForDocument(
+                let document = analyzeOcrForDocument(
                     id: assetId,
                     text: text,
                     isScreenshot: isScreenshot,
                     creationDate: creationDate
-                ) {
-                    if autoImportEnabled {
-                        if await ingestCandidate(doc) {
-                            autoImportedCount += 1
-                        }
-                    } else if !candidates.contains(where: { $0.id == doc.id }) {
-                        candidates.append(doc)
-                    }
+                )
+                await recordScannedPhoto(assetId, document: document, scan: scan)
+                guard isCurrentScan(scan) else { return }
+                if loadedImagesCount % Self.checkpointInterval == 0 {
+                    await saveScanProgress()
+                    guard isCurrentScan(scan) else { return }
                 }
             }
+        }
+
+        if let pauseReason {
+            hasMoreToScan = true
+            statusMessage = pauseReason.message
+            return
         }
 
         scanProgress = 1.0
@@ -447,6 +549,92 @@ final class PhotoLibraryScanner: ObservableObject {
         } else {
             self.statusMessage = String(localized: "Discovered \(candidates.count) document candidates from \(loadedImagesCount) photos")
         }
+    }
+
+    /// Applies the result of reading one photo during a full scan.
+    func recordScannedPhoto(_ assetId: String, document: DiscoveredDocument?, scan: Int) async {
+        guard isCurrentScan(scan) else { return }
+        guard let document else {
+            await history.markScanned(assetId)
+            return
+        }
+        if autoImportEnabled {
+            let outcome = await ingestCandidate(document)
+            guard isCurrentScan(scan) else { return }
+            if outcome == .imported { autoImportedCount += 1 }
+        } else if !candidates.contains(where: { $0.id == document.id }) {
+            // Not marked as scanned until it is imported or dismissed: candidates live only in
+            // memory, so after a restart the next scan has to find this photo again.
+            candidates.append(document)
+        }
+    }
+
+    /// The user does not want this document; its photo is not offered again unless history is reset.
+    func dismissCandidate(_ candidate: DiscoveredDocument) async {
+        candidates.removeAll { $0.id == candidate.id }
+        guard let assetId = candidate.assetLocalIdentifier else { return }
+        await history.markScanned(assetId)
+        await saveScanProgress()
+    }
+
+    private struct QueuedPhoto: Sendable {
+        let id: String
+        let isScreenshot: Bool
+    }
+
+    /// Unscanned photos off the main thread: the Screenshots album first, then the camera roll,
+    /// both newest to oldest.
+    private nonisolated static func collectUnscannedPhotos(excluding scanned: Set<String>) async -> [QueuedPhoto] {
+        let task: Task<[QueuedPhoto], Never> = Task.detached(priority: .utility) {
+            var queue: [QueuedPhoto] = []
+            var seenIds = Set<String>()
+
+            func collect(_ assets: PHFetchResult<PHAsset>, allScreenshots: Bool) {
+                for index in 0..<assets.count {
+                    if Task.isCancelled { return }
+                    autoreleasepool {
+                        let asset = assets.object(at: index)
+                        let id = asset.localIdentifier
+                        guard !scanned.contains(id), seenIds.insert(id).inserted else { return }
+                        let isScreenshot = allScreenshots || asset.mediaSubtypes.contains(.photoScreenshot)
+                        queue.append(QueuedPhoto(id: id, isScreenshot: isScreenshot))
+                    }
+                }
+            }
+
+            let newestFirst = [NSSortDescriptor(key: "creationDate", ascending: false)]
+            let screenshotAlbums = PHAssetCollection.fetchAssetCollections(
+                with: .smartAlbum,
+                subtype: .smartAlbumScreenshots,
+                options: nil
+            )
+            if let screenshotsAlbum = screenshotAlbums.firstObject {
+                let options = PHFetchOptions()
+                options.sortDescriptors = newestFirst
+                options.predicate = NSPredicate(format: "mediaType == %d", PHAssetMediaType.image.rawValue)
+                collect(PHAsset.fetchAssets(in: screenshotsAlbum, options: options), allScreenshots: true)
+            }
+
+            let options = PHFetchOptions()
+            options.sortDescriptors = newestFirst
+            collect(PHAsset.fetchAssets(with: .image, options: options), allScreenshots: false)
+            return queue
+        }
+        return await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+    }
+
+    private nonisolated static func fetchAssets(withIds ids: [String]) async -> [String: PHAsset] {
+        await Task.detached(priority: .utility) {
+            var assets: [String: PHAsset] = [:]
+            PHAsset.fetchAssets(withLocalIdentifiers: ids, options: nil).enumerateObjects { asset, _, _ in
+                assets[asset.localIdentifier] = asset
+            }
+            return assets
+        }.value
     }
 
     private nonisolated static func loadImage(
@@ -718,7 +906,39 @@ final class PhotoLibraryScanner: ObservableObject {
         return header
     }
 
-    func ingestCandidate(_ candidate: DiscoveredDocument) async -> Bool {
+    /// Imports a document unless its photo already has an item in the vault. The photo counts as
+    /// scanned once it is in the vault; a failed import stays unscanned so a later scan retries it.
+    func ingestCandidate(_ candidate: DiscoveredDocument) async -> PhotoImportOutcome {
+        guard !DecoySessionState.shared.isDecoy else { return .failed }
+        guard let assetId = candidate.assetLocalIdentifier else {
+            return await importCandidate(candidate) == nil ? .failed : .imported
+        }
+        switch await history.claimImport(assetId, itemExists: { await Self.vaultItemExists($0) }) {
+        case .unavailable:
+            return .failed
+        case .alreadyImported:
+            await history.markScanned(assetId)
+            await saveScanProgress()
+            candidates.removeAll { $0.id == candidate.id }
+            return .alreadyImported
+        case .granted:
+            let itemId = await importCandidate(candidate)
+            await history.finishImport(assetId, itemId: itemId)
+            await saveScanProgress()
+            return itemId == nil ? .failed : .imported
+        }
+    }
+
+    private static func vaultItemExists(_ itemId: String) async -> Bool {
+        await withCheckedContinuation { continuation in
+            IosVaultBridge.shared.loadItemDetail(id: itemId) { detail in
+                continuation.resume(returning: detail != nil)
+            }
+        }
+    }
+
+    /// Returns the vault item id, or nil when the import failed.
+    private func importCandidate(_ candidate: DiscoveredDocument) async -> String? {
         let metadataPairs = candidate.metadata
         var metaDict: [String: String] = [:]
         for (k, v) in metadataPairs { metaDict[k] = v }
@@ -753,7 +973,7 @@ final class PhotoLibraryScanner: ObservableObject {
             return path
         }.value
 
-        guard let tempPath else { return false }
+        guard let tempPath else { return nil }
 
         // Run full Vision AI intelligence (same engine as the Vision AI button) on the discovered
         // document so imported photos get rich titles, summaries, metadata, expiry dates, and
@@ -817,9 +1037,8 @@ final class PhotoLibraryScanner: ObservableObject {
                 VaultNotificationScheduler.syncAlerts(itemId: importedItemId, expiryDate: expiry, alertDate: nil)
             }
             candidates.removeAll { $0.id == candidate.id }
-            return true
         }
-        return false
+        return importedItemId
     }
 
     func ingestAllCandidates() async -> Int {
@@ -831,11 +1050,13 @@ final class PhotoLibraryScanner: ObservableObject {
         let total = snapshot.count
         var count = 0
         for (index, c) in snapshot.enumerated() {
+            guard !DecoySessionState.shared.isDecoy else { return count }
             self.statusMessage = String(localized: "Importing \(index + 1) of \(total)…")
-            if await ingestCandidate(c) {
+            if await ingestCandidate(c) == .imported {
                 count += 1
             }
         }
+        guard !DecoySessionState.shared.isDecoy else { return count }
         self.statusMessage = String(localized: "Ingested \(count) documents into your encrypted vault!")
         return count
     }
@@ -1893,6 +2114,7 @@ struct DayOneHubView: View {
                 Button {
                     Task {
                         let count = await photosScanner.ingestAllCandidates()
+                        guard !DecoySessionState.shared.isDecoy else { return }
                         showFeedback(String(localized: "Imported \(count) documents into your vault!"))
                     }
                 } label: {
@@ -1942,8 +2164,16 @@ struct DayOneHubView: View {
                         Spacer()
                         Button {
                             Task {
-                                _ = await photosScanner.ingestCandidate(doc)
-                                showFeedback(String(localized: "Imported \(doc.title)!"))
+                                let outcome = await photosScanner.ingestCandidate(doc)
+                                guard !DecoySessionState.shared.isDecoy else { return }
+                                switch outcome {
+                                case .imported:
+                                    showFeedback(String(localized: "Imported \(doc.title)!"))
+                                case .alreadyImported:
+                                    showFeedback(String(localized: "This photo is already in your vault."))
+                                case .failed:
+                                    photosScanner.statusMessage = String(localized: "Couldn't import this document. Try again.")
+                                }
                             }
                         } label: {
                             Text("Import")
@@ -1956,6 +2186,17 @@ struct DayOneHubView: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(photosScanner.isIngestingAll)
+                        Button {
+                            Task { await photosScanner.dismissCandidate(doc) }
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(.secondary)
+                                .minTouchTarget()
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(photosScanner.isIngestingAll)
+                        .accessibilityLabel(Text("Dismiss \(doc.title)"))
                     }
                     .padding(12)
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))

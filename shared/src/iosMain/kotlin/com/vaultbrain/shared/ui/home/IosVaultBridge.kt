@@ -560,7 +560,7 @@ object IosVaultBridge {
                 val source = com.vaultbrain.shared.model.SourceType.entries
                     .firstOrNull { it.name == sourceName }
                     ?: com.vaultbrain.shared.model.SourceType.CAMERA
-                val itemId = repository.addCapturedItem(
+                val result = repository.addCapturedItem(
                     title = title,
                     source = source,
                     capturedImageUri = storedPath,
@@ -573,9 +573,11 @@ object IosVaultBridge {
                     evidenceCoordinatesJson = evidenceCoordinatesJson,
                 )
                 withContext(Dispatchers.Default) {
+                    // Already in the vault: drop the copy stored above, which no item refers to.
+                    result.unusedImageUri?.let { mediaStorage.deleteMedia(it.substringAfterLast('/')) }
                     NSFileManager.defaultManager.removeItemAtPath(tempPath, error = null)
                 }
-                onResult(itemId)
+                onResult(result.itemId)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -617,15 +619,17 @@ object IosVaultBridge {
                 val source = com.vaultbrain.shared.model.SourceType.entries
                     .firstOrNull { it.name == sourceName }
                     ?: com.vaultbrain.shared.model.SourceType.MANUAL
-                val itemId = repository.addCapturedItem(
+                val result = repository.addCapturedItem(
                     title = "Capture ${now % 100_000}",
                     source = source,
                     capturedImageUri = storedPath,
                 )
                 withContext(Dispatchers.Default) {
+                    // Already in the vault: drop the copy stored above, which no item refers to.
+                    result.unusedImageUri?.let { mediaStorage.deleteMedia(it.substringAfterLast('/')) }
                     NSFileManager.defaultManager.removeItemAtPath(tempPath, error = null)
                 }
-                onResult(itemId)
+                onResult(result.itemId)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {

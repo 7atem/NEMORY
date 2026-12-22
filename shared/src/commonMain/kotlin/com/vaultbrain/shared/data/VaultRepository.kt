@@ -7,6 +7,7 @@ import com.vaultbrain.shared.embeddings.SemanticSearch
 import com.vaultbrain.shared.model.SourceType
 import com.vaultbrain.shared.util.currentTimeMillis
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -513,7 +514,7 @@ class VaultRepository(
         expiryDateMillis: Long? = null,
         alertDateMillis: Long? = null,
         evidenceCoordinatesJson: String? = null,
-    ): String {
+    ): CapturedItemResult {
         val cleanTitle = title.trim().ifEmpty { "Scanned Document" }
         val cleanSummary = summary?.trim()?.takeIf { it.isNotEmpty() } ?: "Document stored in Nemory Vault"
         val cleanOcr = rawOcrText?.trim()?.takeIf { it.isNotEmpty() }
@@ -532,7 +533,8 @@ class VaultRepository(
             }
         }
         if (duplicate != null) {
-            return duplicate.id
+            val usedImageUris = items.observeAll().first().map { it.capturedImageUri }
+            return CapturedItemResult(duplicate.id, unusedCaptureImage(capturedImageUri, usedImageUris))
         }
 
         val now = currentTimeMillis()
@@ -555,7 +557,7 @@ class VaultRepository(
                 customFields = evidenceCoordinatesJson,
             )
         )
-        return id
+        return CapturedItemResult(id)
     }
 
     private fun normalizeForDedup(text: String): String =
