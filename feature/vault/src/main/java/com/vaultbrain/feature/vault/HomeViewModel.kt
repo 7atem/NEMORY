@@ -57,6 +57,8 @@ data class HomeUiState(
     val todayReminders: List<VaultReminder> = emptyList(),
     val upcomingReminders: List<VaultReminder> = emptyList(),
     val attentionItems: List<AttentionItem> = emptyList(),
+    /** True until the first database result arrives, so empty states never flash. */
+    val isLoading: Boolean = false,
     val demoMode: Boolean = false,
     val demoItemIds: Set<String> = emptySet()
 )
@@ -261,7 +263,7 @@ class HomeViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = HomeUiState()
+        initialValue = HomeUiState(isLoading = true)
     )
 
     init {

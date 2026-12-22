@@ -453,23 +453,25 @@ internal fun ItemDetailContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         // Status is informational, not an action: render a pill, not a dead chip.
-                        com.vaultbrain.core.common.ui.InfoPill(
-                            text = stringResource(
-                                when (item.processingStatus) {
-                                    ItemProcessingStatus.SAVED -> R.string.card_status_saved
-                                    ItemProcessingStatus.ORGANIZING -> R.string.card_status_organizing
-                                    ItemProcessingStatus.READY -> R.string.card_status_ready
-                                    ItemProcessingStatus.NEEDS_REVIEW -> R.string.card_status_needs_review
-                                }
-                            ),
-                            modifier = Modifier.align(Alignment.CenterVertically),
-                            containerColor = if (item.processingStatus == ItemProcessingStatus.NEEDS_REVIEW) {
-                                MaterialTheme.colorScheme.errorContainer
-                            } else MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = if (item.processingStatus == ItemProcessingStatus.NEEDS_REVIEW) {
-                                MaterialTheme.colorScheme.onErrorContainer
-                            } else MaterialTheme.colorScheme.onSecondaryContainer
-                        )
+                        if (item.processingStatus != ItemProcessingStatus.READY) {
+                            com.vaultbrain.core.common.ui.InfoPill(
+                                text = stringResource(
+                                    when (item.processingStatus) {
+                                        ItemProcessingStatus.SAVED -> R.string.card_status_saved
+                                        ItemProcessingStatus.ORGANIZING -> R.string.card_status_organizing
+                                        ItemProcessingStatus.READY -> R.string.card_status_ready
+                                        ItemProcessingStatus.NEEDS_REVIEW -> R.string.card_status_needs_review
+                                    }
+                                ),
+                                modifier = Modifier.align(Alignment.CenterVertically),
+                                containerColor = if (item.processingStatus == ItemProcessingStatus.NEEDS_REVIEW) {
+                                    MaterialTheme.colorScheme.errorContainer
+                                } else MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = if (item.processingStatus == ItemProcessingStatus.NEEDS_REVIEW) {
+                                    MaterialTheme.colorScheme.onErrorContainer
+                                } else MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
                         AssistChip(
                             onClick = { showPrivacyInfo = true },
                             leadingIcon = { Icon(Icons.Default.Shield, contentDescription = null) },
@@ -503,6 +505,24 @@ internal fun ItemDetailContent(
                         }
                     }
 
+                    val duplicateItemId = item.possibleDuplicateOfItemId
+                    if (duplicateItemId != null) {
+                        PossibleDuplicateCard(
+                            duplicateTitle = state.possibleDuplicateTitle,
+                            onOpen = { onOpenItem(duplicateItemId) }
+                        )
+                    } else if (item.needsReview) {
+                        ReviewWarningCard(onEdit = { showEditDialog = true })
+                    }
+                    // The document itself comes first: it is what people open this screen to see.
+                    item.capturedImageUri?.let { uri ->
+                        CapturedMediaCard(
+                            uri = uri,
+                            mimeType = item.parsedMetadata["media_mime_type"],
+                            itemId = item.id
+                        )
+                    }
+
                     DynamicActionRow(
                         item = item,
                         onExecuteAction = onExecuteAction
@@ -514,6 +534,12 @@ internal fun ItemDetailContent(
                             style = MaterialTheme.typography.bodyLarge.withContentDirection(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+
+                    MetadataCard(item = item, onAddReminder = onAddReminder)
+
+                    item.userNotes?.takeIf { it.isNotBlank() }?.let { notes ->
+                        DetailTextCard(title = stringResource(R.string.detail_notes), text = notes)
                     }
 
                     PersonalCollectionsCard(
@@ -539,15 +565,6 @@ internal fun ItemDetailContent(
                             )
                         }
 
-                    val duplicateItemId = item.possibleDuplicateOfItemId
-                    if (duplicateItemId != null) {
-                        PossibleDuplicateCard(
-                            duplicateTitle = state.possibleDuplicateTitle,
-                            onOpen = { onOpenItem(duplicateItemId) }
-                        )
-                    } else if (item.needsReview) {
-                        ReviewWarningCard(onEdit = { showEditDialog = true })
-                    }
                     val currentFacts = state.sourceFacts.filter { it.sourceUpdatedAt == item.updatedAt }
                     if (currentFacts.isNotEmpty()) {
                         DetailTextCard(
@@ -571,20 +588,6 @@ internal fun ItemDetailContent(
                         state = state,
                         onTranslate = { state.item?.id?.let(onTranslate) }
                     )
-
-                    MetadataCard(item = item, onAddReminder = onAddReminder)
-
-                    item.capturedImageUri?.let { uri ->
-                        CapturedMediaCard(
-                            uri = uri,
-                            mimeType = item.parsedMetadata["media_mime_type"],
-                            itemId = item.id
-                        )
-                    }
-
-                    item.userNotes?.takeIf { it.isNotBlank() }?.let { notes ->
-                        DetailTextCard(title = stringResource(R.string.detail_notes), text = notes)
-                    }
 
                     ActionButtons(
                         isArchived = item.isArchived,
@@ -940,7 +943,7 @@ internal fun ItemDetailContent(
 }
 
 private fun formatEditableDate(timestamp: Long?): String = timestamp?.let {
-    Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+    com.vaultbrain.core.common.metadata.VaultDates.toLocalDate(it).toString()
 }.orEmpty()
 
 private fun parseEditableDate(value: String): Long? {
@@ -1258,7 +1261,7 @@ private fun MetadataCard(item: VaultItem, onAddReminder: (String, String, Long) 
         ) {
             MetadataRow(label = stringResource(R.string.detail_created), value = formatDateTime(item.createdAt))
             item.expiryDate?.let { expiry ->
-                MetadataRow(label = stringResource(R.string.detail_expires), value = formatDateTime(expiry))
+                MetadataRow(label = stringResource(R.string.detail_expires), value = com.vaultbrain.core.common.metadata.VaultDates.format(expiry))
                 androidx.compose.material3.OutlinedButton(
                     onClick = {
                         onAddReminder(item.id, context.getString(R.string.detail_expiry_reminder_title, item.title.orEmpty()), expiry)
@@ -1285,7 +1288,10 @@ private fun MetadataCard(item: VaultItem, onAddReminder: (String, String, Long) 
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     orderedFields.forEach { (key, value) ->
-                        MetadataField(label = MetadataFields.label(key), value = value)
+                        MetadataField(
+                            label = MetadataFields.label(key),
+                            value = com.vaultbrain.core.common.metadata.VaultDates.displayValue(value)
+                        )
                     }
                 }
             }

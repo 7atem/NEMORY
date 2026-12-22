@@ -69,4 +69,27 @@ class AttentionItemsTest {
         )
         assertThat(items).hasSize(5)
     }
+
+    @Test
+    fun `suggestions never push deadlines or the review backlog down the list`() {
+        val saved = com.vaultbrain.shared.model.VaultItem(
+            id = "pass",
+            title = "Boarding pass",
+            createdAt = 1L,
+            aiClassification = com.vaultbrain.shared.model.Classification.TICKET
+        )
+        val items = buildAttentionItems(
+            todayReminders = listOf(reminder("r1", 500)),
+            todayEvents = emptyList(),
+            expiringDocuments = listOf(expiring("x1", 900)),
+            recentDocuments = listOf(saved),
+            needsReviewCount = 1
+        )
+        assertThat(items.map { it.kind }.distinct()).containsExactly(
+            AttentionItem.Kind.REMINDER,
+            AttentionItem.Kind.EXPIRING,
+            AttentionItem.Kind.REVIEW,
+            AttentionItem.Kind.PROACTIVE_ACTION
+        ).inOrder()
+    }
 }

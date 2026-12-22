@@ -79,6 +79,7 @@ fun VaultItemCard(
     modifier: Modifier = Modifier,
     onArchive: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     accessibilityActions: List<androidx.compose.ui.semantics.CustomAccessibilityAction> = emptyList(),
     extraContent: @Composable (ColumnScope.() -> Unit)? = null
 ) {
@@ -120,8 +121,9 @@ fun VaultItemCard(
             if (it == SwipeToDismissBoxValue.EndToStart) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 onArchive?.invoke()
-                true
-            } else false
+            }
+            // Never latch the dismissed position: Undo would bring the card back swiped away.
+            false
         }
     )
 
@@ -143,8 +145,13 @@ fun VaultItemCard(
     )
 
     val lensId = presentation.lensId
-    val topFields = remember(item.id, item.effectiveClassification, item.parsedMetadata) {
-        MetadataFields.topFields(item.effectiveClassification, item.parsedMetadata, limit = 2)
+    // The headline fact is already shown under the title, so the chips add different ones.
+    val topFields = remember(item.id, item.effectiveClassification, item.parsedMetadata, presentation.keyFactKey) {
+        MetadataFields.topFields(
+            item.effectiveClassification,
+            presentation.keyFactKey?.let { item.parsedMetadata - it } ?: item.parsedMetadata,
+            limit = 2
+        )
     }
 
     SwipeToDismissBox(
@@ -191,7 +198,7 @@ fun VaultItemCard(
                     indication = androidx.compose.material3.ripple(),
                     onClick = onClick,
                     onLongClick = onLongClick,
-                    onLongClickLabel = if (onLongClick != null) selectLabel else null
+                    onLongClickLabel = if (onLongClick != null) onLongClickLabel ?: selectLabel else null
                 ),
             shape = MaterialTheme.shapes.medium,
             colors = CardDefaults.cardColors(
@@ -306,15 +313,17 @@ fun VaultItemCard(
                                 modifier = Modifier.weight(1f, fill = false)
                             )
                         }
-                        Text(
-                            text = statusText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = when (item.processingStatus) {
-                                ItemProcessingStatus.NEEDS_REVIEW -> MaterialTheme.colorScheme.error
-                                ItemProcessingStatus.READY -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.tertiary
-                            }
-                        )
+                        // "Ready" on every finished card is noise; only show a state worth noticing.
+                        if (item.processingStatus != ItemProcessingStatus.READY) {
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = when (item.processingStatus) {
+                                    ItemProcessingStatus.NEEDS_REVIEW -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.tertiary
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -488,7 +497,7 @@ private fun UrgencyChip(dateMillis: Long, dateKind: VaultCardDateKind) {
 @Composable
 private fun MetadataChip(label: String, value: String) {
     com.vaultbrain.core.common.ui.InfoPill(
-        text = "$label: ${value.take(20)}",
+        text = "$label: ${com.vaultbrain.core.common.metadata.VaultDates.displayValue(value).take(20)}",
         modifier = Modifier.widthIn(max = 220.dp)
     )
 }
@@ -540,15 +549,8 @@ fun lensContainerColor(lensId: String): Color {
     }
 }
 
-private fun formatDate(timestamp: Long): String {
-    val dateTime = LocalDateTime.ofInstant(
-        Instant.ofEpochMilli(timestamp),
-        ZoneId.systemDefault()
-    )
-    return DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
-        .withLocale(Locale.getDefault())
-        .format(dateTime)
-}
+private fun formatDate(timestamp: Long): String =
+    com.vaultbrain.core.common.metadata.VaultDates.format(timestamp)
 
 @Preview(showBackground = true)
 @Composable

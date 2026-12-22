@@ -29,7 +29,8 @@ data class AttentionItem(
 /**
  * Deterministically merges today's reminders/events, soon-expiring documents and the
  * review backlog into one capped, ordered list. Dated entries come first ordered by
- * due time; the review backlog row comes last. Pure: all inputs are pre-filtered.
+ * due time, then the review backlog row, then optional suggestions, so a suggestion can
+ * never push a real deadline off the short list. Pure: all inputs are pre-filtered.
  */
 fun buildAttentionItems(
     todayReminders: List<VaultReminder>,
@@ -95,31 +96,25 @@ fun buildAttentionItems(
                 )
             )
         }
-        recentDocuments.forEach { doc ->
-            val actions = ProactiveActionResolver.resolve(doc)
-            actions.forEach { action ->
-                add(
-                    AttentionItem(
-                        id = "action:${doc.id}:${action.code}",
-                        kind = AttentionItem.Kind.PROACTIVE_ACTION,
-                        title = doc.title,
-                        subtitle = "AI Suggestion",
-                        dueAt = doc.createdAt,
-                        targetId = doc.id,
-                        proactiveAction = action
-                    )
-                )
-            }
+    }.sortedBy { it.dueAt ?: 0L }
+    val suggestions = recentDocuments.flatMap { doc ->
+        ProactiveActionResolver.resolve(doc).map { action ->
+            AttentionItem(
+                id = "action:${doc.id}:${action.code}",
+                kind = AttentionItem.Kind.PROACTIVE_ACTION,
+                title = doc.title,
+                subtitle = "AI Suggestion",
+                dueAt = doc.createdAt,
+                targetId = doc.id,
+                proactiveAction = action
+            )
         }
-    }.sortedWith(
-        compareByDescending<AttentionItem> { it.kind == AttentionItem.Kind.PROACTIVE_ACTION }
-            .thenBy { it.dueAt ?: 0L }
-    )
+    }
     val review = if (needsReviewCount > 0) {
         listOf(AttentionItem(id = "review", kind = AttentionItem.Kind.REVIEW, title = "", dueAt = null, targetId = null))
     } else {
         emptyList()
     }
 
-    return (dated + review).take(maxItems)
+    return (dated + review + suggestions).take(maxItems)
 }

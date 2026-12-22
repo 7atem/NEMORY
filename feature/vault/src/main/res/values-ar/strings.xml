@@ -6,7 +6,6 @@
     <string name="home_today">اليوم</string>
     <string name="home_upcoming">القادم</string>
     <string name="home_today_empty">لا توجد مواعيد اليوم.</string>
-    <string name="home_upcoming_empty">لا توجد أحداث أو تذكيرات قادمة.</string>
     <string name="home_add_reminder">إضافة تذكير</string>
     <string name="home_edit_reminder">تعديل وقت التذكير</string>
     <string name="home_snooze_reminder">تأجيل التذكير</string>
@@ -17,6 +16,9 @@
     <string name="home_reminder_title">عنوان التذكير</string>
     <string name="home_in_one_hour">ساعة</string>
     <string name="home_tomorrow">غدًا</string>
+    <string name="home_reminder_overdue">متأخر • %1$s</string>
+    <string name="home_reminder_pick_time">اختيار التاريخ والوقت</string>
+    <string name="home_reminder_time_passed">هذا الوقت مضى بالفعل. اختر وقتًا لاحقًا.</string>
     <string name="home_next_week">الأسبوع القادم</string>
     <string name="home_save_reminder">حفظ</string>
     <string name="vault_home_title">Nemory</string>
@@ -27,7 +29,7 @@
     <string name="vault_enter_pin">أدخل رمز PIN الرئيسي</string>
     <string name="vault_unlock_biometric">إلغاء القفل بالبصمة</string>
     <string name="home_recently_dumped">أُضيفت حديثاً</string>
-    <string name="home_empty_recent">لا توجد عناصر أضيفت حديثاً.</string>
+    <string name="home_empty_recent">لم تحفظ شيئًا بعد. امسح مستندًا للبدء.</string>
     <string name="home_scan_first_document">مسح مستند</string>
     <string name="home_active_lenses">المساحات الذكية</string>
     <string name="home_empty_lenses">لا توجد مساحات نشطة.</string>
@@ -82,7 +84,24 @@
     <string name="browser_no_results">لا يوجد ما يطابق.</string>
     <string name="browser_empty">خزنتك بانتظار عنصرها الأول.</string>
     <string name="browser_clear_filters">مسح البحث والفلاتر</string>
-    <string name="browser_item_deleted">تم حذف العنصر</string>
+    <plurals name="browser_items_archived">
+        <item quantity="zero">لم تتم أرشفة أي عنصر</item>
+        <item quantity="one">تمت أرشفة العنصر</item>
+        <item quantity="two">تمت أرشفة عنصرين</item>
+        <item quantity="few">تمت أرشفة %1$d عناصر</item>
+        <item quantity="many">تمت أرشفة %1$d عنصرًا</item>
+        <item quantity="other">تمت أرشفة %1$d عنصر</item>
+    </plurals>
+    <plurals name="browser_items_restored">
+        <item quantity="zero">لم تتم إعادة أي عنصر</item>
+        <item quantity="one">عاد العنصر إلى خزنتك</item>
+        <item quantity="two">عاد عنصران إلى خزنتك</item>
+        <item quantity="few">عادت %1$d عناصر إلى خزنتك</item>
+        <item quantity="many">عاد %1$d عنصرًا إلى خزنتك</item>
+        <item quantity="other">عاد %1$d عنصر إلى خزنتك</item>
+    </plurals>
+    <string name="browser_archive_selection">أرشفة العناصر المحددة</string>
+    <string name="browser_restore_selection">إلغاء أرشفة العناصر المحددة</string>
     <string name="browser_delete_title">حذف العناصر المحددة؟</string>
     <plurals name="browser_delete_body">
         <item quantity="zero">لن يؤدي هذا إلى إزالة أي عناصر من خزنتك المشفرة.</item>
@@ -97,6 +116,7 @@
     <string name="filter_pinned">المثبتة</string>
     <string name="filter_expiring">تنتهي قريبًا</string>
     <string name="filter_needs_review">تحتاج مراجعة</string>
+    <string name="filter_archived">المؤرشفة</string>
     <string name="sort_newest">الأحدث</string>
     <string name="sort_oldest">الأقدم</string>
     <string name="sort_alphabetical">أبجدي</string>
@@ -208,7 +228,7 @@
     <string name="onboarding_skip">تخطي</string>
     <string name="onboarding_next">التالي</string>
     <string name="onboarding_model_title">تنظيم أذكى مع الحفاظ على الخصوصية</string>
-    <string name="onboarding_model_body">نزّل نموذج الذكاء الاصطناعي الاختياري على الجهاز للحصول على عناوين وفئات وتفاصيل ونقاط بارزة أذكى على الهواتف التي لا تدعم Gemini Nano. حجم التنزيل حوالي 1.6 غيغابايت.</string>
+    <string name="onboarding_model_body">نزّل نموذج الذكاء الاصطناعي الاختياري على الجهاز للحصول على عناوين وفئات وتفاصيل ونقاط بارزة أذكى على الهواتف التي لا تدعم Gemini Nano. حجم التنزيل حوالي 1.1 غيغابايت.</string>
     <string name="onboarding_model_trust">تظل المعالجة على هذا الجهاز ويعمل دون اتصال بعد التنزيل لمرة واحدة.</string>
     <string name="onboarding_model_download">تنزيل الذكاء على الجهاز</string>
     <string name="onboarding_model_later">ربما لاحقًا</string>
@@ -224,7 +244,7 @@
     <string name="gemma_banner_dismiss">إخفاء</string>
 
     <string name="model_prompt_dialog_title">ترقية ذكاء نيموري بالذكاء الاصطناعي المحلي</string>
-    <string name="model_prompt_dialog_subtitle">قم بتنزيل النموذج المحلي (~1.6 جيجابايت) للحصول على أفضل دقة وميزات مع الحفاظ على الخصوصية التامة 100%.</string>
+    <string name="model_prompt_dialog_subtitle">قم بتنزيل النموذج المحلي (~1.1 جيجابايت) للحصول على أفضل دقة وميزات مع الحفاظ على الخصوصية التامة 100%.</string>
     <string name="model_prompt_feature_1_title">استخراج بصري متعدد الوسائط</string>
     <string name="model_prompt_feature_1_desc">تحليل ذكي للمستندات والتحقق البصري المباشر وقراءة البيانات بدقة عالية.</string>
     <string name="model_prompt_feature_2_title">تنظيم وتصنيف تلقائي</string>
@@ -233,7 +253,7 @@
     <string name="model_prompt_feature_3_desc">طرح أسئلة حول المستندات والإيصالات والصور المحفوظة مباشرة في المحادثة.</string>
     <string name="model_prompt_feature_4_title">خصوصية تامة 100% بدون إنترنت</string>
     <string name="model_prompt_feature_4_desc">يعمل بالكامل على عتاد جهازك دون إرسال أي بيانات إلى السحابة.</string>
-    <string name="model_prompt_download_action">تنزيل نموذج الذكاء الاصطناعي (~1.6 جيجابايت)</string>
+    <string name="model_prompt_download_action">تنزيل نموذج الذكاء الاصطناعي (~1.1 جيجابايت)</string>
     <string name="model_prompt_later_action">ربما لاحقاً</string>
     <string name="detail_cloud_assisted">بمساعدة الذكاء السحابي</string>
     <string name="detail_cloud_assisted_title">استُخدمت السحابة لهذه الترجمة</string>

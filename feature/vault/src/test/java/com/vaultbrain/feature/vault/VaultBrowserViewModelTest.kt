@@ -33,6 +33,7 @@ class VaultBrowserViewModelTest {
         Dispatchers.setMain(dispatcher)
         every { context.getSharedPreferences(any(), any()) } returns prefs
         every { prefs.getBoolean(any(), any()) } returns false
+        every { repository.observeArchived() } returns flowOf(emptyList())
     }
 
     @After
@@ -47,7 +48,7 @@ class VaultBrowserViewModelTest {
     @Test
     fun `browser filters expose no fixed lens taxonomy`() {
         assertThat(BrowserFilter.entries.map { it.name })
-            .containsExactly("ALL", "PINNED", "EXPIRING", "NEEDS_REVIEW")
+            .containsExactly("ALL", "PINNED", "EXPIRING", "NEEDS_REVIEW", "ARCHIVED")
     }
 
     @Test
@@ -136,5 +137,56 @@ class VaultBrowserViewModelTest {
         assertThat(states.last().demoMode).isTrue()
         assertThat(states.last().items).isNotEmpty()
         job.cancel()
+    }
+
+    @Test
+    fun `archived items are found under their own filter, including by search`() = runTest(dispatcher) {
+        every { repository.observeActive() } returns flowOf(listOf(VaultItem(id = "i1", title = "Note")))
+        every { repository.observeSearch(any()) } returns flowOf(emptyList())
+        every { repository.observeItemsInCollectionsNamed(any()) } returns flowOf(emptyList())
+        every { repository.observeActiveCollections() } returns flowOf(emptyList())
+        every { repository.observeArchived() } returns flowOf(
+            listOf(
+                VaultItem(id = "a1", title = "Old lease", isArchived = true),
+                VaultItem(id = "a2", title = "Old invoice", isArchived = true)
+            )
+        )
+        val viewModel = VaultBrowserViewModel(repository, intentParser, context)
+        val states = mutableListOf<VaultBrowserUiState>()
+        val job = launch { viewModel.uiState.collect { states.add(it) } }
+        advanceUntilIdle()
+
+        assertThat(states.first().isLoading).isTrue()
+        assertThat(states.last().isLoading).isFalse()
+        assertThat(states.last().items.map { it.id }).containsExactly("i1")
+        assertThat(states.last().filterCounts[BrowserFilter.ARCHIVED]).isEqualTo(2)
+
+        viewModel.onFilterSelected(BrowserFilter.ARCHIVED)
+        advanceUntilIdle()
+        assertThat(states.last().items.map { it.id }).containsExactly("a1", "a2")
+
+        viewModel.onQueryChange("LEASE")
+        advanceUntilIdle()
+        assertThat(states.last().items.map { it.id }).containsExactly("a1")
+        job.cancel()
+    }
+
+    @Test
+    fun `swiping archives instead of deleting and can be undone`() = runTest(dispatcher) {
+        every { repository.observeActive() } returns flowOf(emptyList())
+        every { repository.observeActiveCollections() } returns flowOf(emptyList())
+        io.mockk.coEvery { repository.setArchived(any(), any()) } returns Unit
+        val viewModel = VaultBrowserViewModel(repository, intentParser, context)
+
+        val changed = viewModel.setArchived(listOf("i1"), archived = true)
+        advanceUntilIdle()
+        viewModel.setArchived(changed, archived = false)
+        advanceUntilIdle()
+
+        io.mockk.coVerifyOrder {
+            repository.setArchived("i1", true)
+            repository.setArchived("i1", false)
+        }
+        io.mockk.coVerify(exactly = 0) { repository.delete(any()) }
     }
 }

@@ -33,6 +33,8 @@ data class VaultBrowserUiState(
     val isSelectionMode: Boolean = false,
     val selectedItemIds: Set<String> = emptySet(),
     val filterCounts: Map<BrowserFilter, Int> = emptyMap(),
+    /** True until the first database result arrives, so the empty state never flashes. */
+    val isLoading: Boolean = false,
     val demoMode: Boolean = false,
     val demoItemIds: Set<String> = emptySet()
 )
@@ -45,7 +47,8 @@ enum class BrowserFilter(@StringRes val labelRes: Int) {
     ALL(R.string.filter_all),
     PINNED(R.string.filter_pinned),
     EXPIRING(R.string.filter_expiring),
-    NEEDS_REVIEW(R.string.filter_needs_review)
+    NEEDS_REVIEW(R.string.filter_needs_review),
+    ARCHIVED(R.string.filter_archived)
 }
 
 enum class BrowserSort(@StringRes val labelRes: Int) {
@@ -94,17 +97,20 @@ class VaultBrowserViewModel @Inject constructor(
         }
 
         combine(
-            combine(itemsFlow, demoModeEnabled) { items, demo -> items to demo },
+            combine(itemsFlow, demoModeEnabled, repository.observeArchived()) { items, demo, archived ->
+                Triple(items, demo, archived)
+            },
             activeFilter,
             sortOrder,
             selectedItemIds,
             repository.observeActiveCollections()
-        ) { (allItems, isDemoEnabled), filter, sort, selected, collections ->
+        ) { (allItems, isDemoEnabled, allArchived), filter, sort, selected, collections ->
             val now = System.currentTimeMillis()
             val expiryThreshold = now + 7L * 24 * 60 * 60 * 1000 // 7 days
             val showDemo = isDemoEnabled &&
                 !com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value &&
                 allItems.isEmpty() &&
+                allArchived.isEmpty() &&
                 searchQuery.value.isBlank() &&
                 activeCollectionId.value == null
             val effectiveItems = if (showDemo) demoItems else allItems
@@ -112,6 +118,9 @@ class VaultBrowserViewModel @Inject constructor(
             // Natural-language filters share Brain's validated intent parser. Unknown
             // wording still uses encrypted FTS search above.
             val baseFiltered = applyIntentFilter(effectiveItems, intent, now)
+
+            // Full-text search covers active items only, so match archived ones here.
+            val archived = allArchived.filter { it.matchesText(query) }
 
             fun isExpiringSoon(item: VaultItem): Boolean =
                 (item.expiryDate != null && item.expiryDate!! in now..expiryThreshold) ||
@@ -129,7 +138,8 @@ class VaultBrowserViewModel @Inject constructor(
                 BrowserFilter.ALL to baseFiltered.size,
                 BrowserFilter.PINNED to pinnedCount,
                 BrowserFilter.EXPIRING to expiringCount,
-                BrowserFilter.NEEDS_REVIEW to needsReviewCount
+                BrowserFilter.NEEDS_REVIEW to needsReviewCount,
+                BrowserFilter.ARCHIVED to archived.size
             )
 
             // 1. Filter
@@ -137,6 +147,7 @@ class VaultBrowserViewModel @Inject constructor(
                 BrowserFilter.PINNED -> baseFiltered.filter { it.isPinned }
                 BrowserFilter.EXPIRING -> baseFiltered.filter(::isExpiringSoon)
                 BrowserFilter.NEEDS_REVIEW -> baseFiltered.filter { it.needsReview }
+                BrowserFilter.ARCHIVED -> archived
                 else -> baseFiltered
             }
 
@@ -170,7 +181,7 @@ class VaultBrowserViewModel @Inject constructor(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = VaultBrowserUiState()
+        initialValue = VaultBrowserUiState(isLoading = true)
     )
 
     fun onQueryChange(newQuery: String) {
@@ -189,6 +200,7 @@ class VaultBrowserViewModel @Inject constructor(
             "expiring" -> BrowserFilter.EXPIRING
             "pinned" -> BrowserFilter.PINNED
             "needs_review" -> BrowserFilter.NEEDS_REVIEW
+            "archived" -> BrowserFilter.ARCHIVED
             else -> BrowserFilter.ALL
         }
     }
@@ -242,13 +254,16 @@ class VaultBrowserViewModel @Inject constructor(
         }
     }
 
-    fun deleteItem(item: VaultItem) {
-        if (item.id in demoItemIds) return
-        viewModelScope.launch { repository.delete(item) }
-    }
-
-    fun restoreItem(item: VaultItem) {
-        viewModelScope.launch { repository.save(item) }
+    /**
+     * Archives or restores items. Unlike delete, this is fully reversible: collection
+     * memberships, reminders and links stay attached. Returns the ids that were changed.
+     */
+    fun setArchived(ids: Collection<String>, archived: Boolean): List<String> {
+        val real = ids.filter { it !in demoItemIds }
+        if (real.isNotEmpty()) {
+            viewModelScope.launch { real.forEach { repository.setArchived(it, archived) } }
+        }
+        return real
     }
 
     fun dismissDemoMode() {
@@ -318,6 +333,12 @@ class VaultBrowserViewModel @Inject constructor(
             parsedMetadata["store"],
             title
         ).any { needle in it.normalizedSearch() }
+    }
+
+    private fun VaultItem.matchesText(query: String): Boolean {
+        val needle = query.normalizedSearch()
+        return needle.isEmpty() ||
+            listOfNotNull(title, summary, userNotes, rawOcrText).any { needle in it.normalizedSearch() }
     }
 
     private fun VaultItem.metadataValue(vararg keys: String): String? = keys.firstNotNullOfOrNull { key ->

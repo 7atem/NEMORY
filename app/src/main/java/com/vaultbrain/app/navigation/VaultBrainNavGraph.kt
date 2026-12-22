@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
@@ -477,7 +478,9 @@ private fun MainScaffold(
             }
         }
     ) { innerPadding ->
-        Row(modifier = Modifier.padding(innerPadding)) {
+        // Mark the insets as used: each tab has its own Scaffold, which would otherwise add the
+        // status bar height a second time and leave a blank band above every title.
+        Row(modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)) {
             if (!isCompact) {
                 NavigationRail(
                     containerColor = MaterialTheme.colorScheme.surface,

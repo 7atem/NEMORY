@@ -43,6 +43,8 @@ import com.vaultbrain.feature.vault.components.PreviewData
 import com.vaultbrain.feature.vault.components.VaultItemCard
 import com.vaultbrain.feature.vault.home.AttentionItem
 import com.vaultbrain.feature.vault.home.DeliveriesTrackerCard
+import com.vaultbrain.feature.vault.home.reminderDueAt
+import com.vaultbrain.feature.vault.home.startOfTodayUtc
 import com.vaultbrain.feature.vault.home.VaultHealthAuditCard
 import com.vaultbrain.feature.voice.OnDeviceVoiceCaptureDialog
 import com.vaultbrain.core.common.ui.getMaxContentWidth
@@ -338,7 +340,13 @@ internal fun HomeContent(
                 )
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = {
+            // The add button floats over this corner and used to cover the Undo action.
+            SnackbarHost(
+                snackbarHostState,
+                modifier = Modifier.padding(bottom = com.vaultbrain.core.common.ui.VaultSpacing.fabClearance)
+            )
+        }
     ) { padding ->
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -358,68 +366,22 @@ internal fun HomeContent(
                 ),
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                if (state.isLoading) {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 96.dp),
+                            contentAlignment = Alignment.Center
+                        ) { CircularProgressIndicator() }
+                    }
+                    return@LazyColumn
+                }
+
                 if (state.demoMode) {
                     item {
                         DemoModeBanner(
                             onTryRealScan = onTryRealScan,
                             onDismiss = onDismissDemoMode
                         )
-                    }
-                }
-
-                item {
-                    SectionHeader(
-                        title = stringResource(R.string.home_your_collections),
-                        actionLabel = stringResource(R.string.home_see_all),
-                        onAction = onCollectionsClick
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    if (state.collections.isEmpty()) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable(onClick = onCollectionsClick),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(20.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    stringResource(R.string.home_collections_empty_title),
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    stringResource(R.string.home_collections_empty_body),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                TextButton(onClick = onCollectionsClick) {
-                                    Text(stringResource(R.string.home_create_first_collection))
-                                }
-                            }
-                        }
-                    } else {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(state.collections, key = { it.id }) { collection ->
-                                CollectionCard(
-                                    collection = collection,
-                                    onClick = { onCollectionClick(collection.id) },
-                                    modifier = Modifier.width(rowCardWidth(windowWidthSizeClass))
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Life hubs: the specialized lens screens (trip, spending, medications). Only
-                // hubs with saved items are listed, after the user's own collections.
-                val hubCounts = state.activeItems
-                    .filterNot { it.isArchived || it.isStealth }
-                    .groupingBy { it.primaryLensId }
-                    .eachCount()
-                val hubs = LIFE_HUB_ORDER.mapNotNull { lens -> hubCounts[lens]?.let { lens to it } }
-                if (hubs.isNotEmpty()) {
-                    item {
-                        LifeHubsRow(hubs = hubs, onLensClick = onLensClick)
                     }
                 }
 
@@ -546,6 +508,62 @@ internal fun HomeContent(
                     )
                 }
 
+                item {
+                    SectionHeader(
+                        title = stringResource(R.string.home_your_collections),
+                        actionLabel = stringResource(R.string.home_see_all),
+                        onAction = onCollectionsClick
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    if (state.collections.isEmpty()) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable(onClick = onCollectionsClick),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(20.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    stringResource(R.string.home_collections_empty_title),
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    stringResource(R.string.home_collections_empty_body),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                TextButton(onClick = onCollectionsClick) {
+                                    Text(stringResource(R.string.home_create_first_collection))
+                                }
+                            }
+                        }
+                    } else {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            items(state.collections, key = { it.id }) { collection ->
+                                CollectionCard(
+                                    collection = collection,
+                                    onClick = { onCollectionClick(collection.id) },
+                                    modifier = Modifier.width(rowCardWidth(windowWidthSizeClass))
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Life hubs: the specialized lens screens (trip, spending, medications). Only
+                // hubs with saved items are listed, after the user's own collections.
+                val hubCounts = state.activeItems
+                    .filterNot { it.isArchived || it.isStealth }
+                    .groupingBy { it.primaryLensId }
+                    .eachCount()
+                val hubs = LIFE_HUB_ORDER.mapNotNull { lens -> hubCounts[lens]?.let { lens to it } }
+                if (hubs.isNotEmpty()) {
+                    item {
+                        LifeHubsRow(hubs = hubs, onLensClick = onLensClick)
+                    }
+                }
+
                 if (dailyInsights.isNotEmpty()) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -635,18 +653,22 @@ internal fun HomeContent(
                     }
                 }
 
-                item {
-                    VaultOverviewCard(
-                        itemCount = state.activeItems.size,
-                        reviewCount = state.needsReviewCount,
-                        expiringCount = state.expiringSoonCount,
-                        onAllClick = { onSearchClick(null) },
-                        onReviewClick = { onFilterClick("needs_review") },
-                        onExpiringClick = { onFilterClick("expiring") }
-                    )
+                // Counts, backup and audit cards say nothing useful about an empty vault.
+                val hasItems = state.activeItems.isNotEmpty()
+                if (hasItems) {
+                    item {
+                        VaultOverviewCard(
+                            itemCount = state.activeItems.size,
+                            reviewCount = state.needsReviewCount,
+                            expiringCount = state.expiringSoonCount,
+                            onAllClick = { onSearchClick(null) },
+                            onReviewClick = { onFilterClick("needs_review") },
+                            onExpiringClick = { onFilterClick("expiring") }
+                        )
+                    }
                 }
 
-                if (backupNudgeVisible) {
+                if (backupNudgeVisible && hasItems) {
                     item {
                         BackupNudgeCard(
                             onAction = onSettingsClick,
@@ -676,7 +698,7 @@ internal fun HomeContent(
                                     visible = true,
                                     enter = getStaggeredEnter(index, state.recentItems.size)
                                 ) {
-                                    VaultItemCard(
+                                    RecentItemCard(
                                         item = item,
                                         onClick = { onItemClick(item.id) },
                                         onArchive = if (item.id in state.demoItemIds) null else ({ onArchiveItem(item) }),
@@ -698,14 +720,55 @@ internal fun HomeContent(
                     }
                 }
 
-                item {
-                    VaultHealthAuditCard(items = state.activeItems)
+                if (hasItems) {
+                    item {
+                        VaultHealthAuditCard(items = state.activeItems)
+                    }
                 }
             }
             
         }
     }
 
+}
+
+/**
+ * A card in the sideways-scrolling "recent" row. Archiving is on long-press, not swipe: a swipe
+ * here is how people scroll the row, and it used to archive the card under their finger.
+ */
+@Composable
+private fun RecentItemCard(
+    item: VaultItem,
+    onClick: () -> Unit,
+    onArchive: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val archiveLabel = stringResource(R.string.detail_archive)
+    Box {
+        VaultItemCard(
+            item = item,
+            onClick = onClick,
+            onLongClick = onArchive?.let { { menuOpen = true } },
+            onLongClickLabel = stringResource(R.string.detail_more_options),
+            accessibilityActions = listOfNotNull(
+                onArchive?.let { archive ->
+                    androidx.compose.ui.semantics.CustomAccessibilityAction(archiveLabel) { archive(); true }
+                }
+            ),
+            modifier = modifier
+        )
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text(archiveLabel) },
+                leadingIcon = { Icon(Icons.Default.Archive, contentDescription = null) },
+                onClick = {
+                    menuOpen = false
+                    onArchive?.invoke()
+                }
+            )
+        }
+    }
 }
 
 @Composable
@@ -1010,15 +1073,9 @@ private fun TemporalContextCard(
                     ReminderContextRow(it, onEditReminder, onSnoozeReminder, onCompleteReminder)
                 }
             }
-            HorizontalDivider()
-            Text(stringResource(R.string.home_upcoming), style = MaterialTheme.typography.titleSmall)
-            if (state.upcomingEvents.isEmpty() && state.upcomingReminders.isEmpty()) {
-                Text(
-                    stringResource(R.string.home_upcoming_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
+            if (state.upcomingEvents.isNotEmpty() || state.upcomingReminders.isNotEmpty()) {
+                HorizontalDivider()
+                Text(stringResource(R.string.home_upcoming), style = MaterialTheme.typography.titleSmall)
                 state.upcomingEvents.take(5).forEach { CalendarContextRow(it, onOpenEvent) }
                 state.upcomingReminders.take(5).forEach {
                     ReminderContextRow(it, onEditReminder, onSnoozeReminder, onCompleteReminder)
@@ -1050,13 +1107,10 @@ private fun ReminderContextRow(
     ListItem(
         overlineContent = { Text(stringResource(R.string.home_vault_reminder_overline), color = MaterialTheme.colorScheme.tertiary) },
         headlineContent = { Text(reminder.title) },
-        supportingContent = { Text(formatContextTime(reminder.dueAt)) },
+        supportingContent = { DueTimeText(reminder.dueAt) },
         leadingContent = { Icon(Icons.Default.NotificationsActive, contentDescription = null) },
         trailingContent = {
             Row {
-                IconButton(onClick = { onEdit(reminder) }) {
-                    Icon(Icons.Default.EditCalendar, contentDescription = stringResource(R.string.home_edit_reminder))
-                }
                 IconButton(onClick = { onSnooze(reminder) }) {
                     Icon(Icons.Default.Snooze, contentDescription = stringResource(R.string.home_snooze_reminder))
                 }
@@ -1064,10 +1118,16 @@ private fun ReminderContextRow(
                     Icon(Icons.Default.Check, contentDescription = stringResource(R.string.home_complete_reminder))
                 }
             }
-        }
+        },
+        // Tapping the row edits it, which leaves the title room next to two buttons, not three.
+        modifier = Modifier.clickable(
+            onClickLabel = stringResource(R.string.home_edit_reminder),
+            onClick = { onEdit(reminder) }
+        )
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReminderEditorDialog(
     reminder: VaultReminder?,
@@ -1076,6 +1136,12 @@ private fun ReminderEditorDialog(
 ) {
     var title by rememberSaveable(reminder?.id) { mutableStateOf(reminder?.title.orEmpty()) }
     var delayHours by rememberSaveable(reminder?.id) { mutableIntStateOf(24) }
+    // Non-null once the user picked an exact time; it then wins over the quick choices.
+    var customDueAt by rememberSaveable(reminder?.id) { mutableStateOf<Long?>(null) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var pickingTime by rememberSaveable { mutableStateOf(false) }
+    var pickedDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    val customIsPast = customDueAt?.let { it <= System.currentTimeMillis() } == true
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -1094,28 +1160,126 @@ private fun ReminderEditorDialog(
                     label = { Text(stringResource(R.string.home_reminder_title)) },
                     modifier = Modifier.fillMaxWidth()
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                // Chips wrap at large text sizes, where a segmented row would cut its labels.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(1 to R.string.home_in_one_hour, 24 to R.string.home_tomorrow, 168 to R.string.home_next_week)
-                        .forEachIndexed { index, choice ->
-                            SegmentedButton(
-                                selected = delayHours == choice.first,
-                                onClick = { delayHours = choice.first },
-                                shape = SegmentedButtonDefaults.itemShape(index, 3)
-                            ) { Text(stringResource(choice.second)) }
+                        .forEach { (hours, label) ->
+                            FilterChip(
+                                selected = customDueAt == null && delayHours == hours,
+                                onClick = {
+                                    delayHours = hours
+                                    customDueAt = null
+                                },
+                                label = { Text(stringResource(label)) }
+                            )
                         }
+                    FilterChip(
+                        selected = customDueAt != null,
+                        onClick = { pickingDate = true },
+                        label = {
+                            Text(customDueAt?.let { formatContextTime(it) } ?: stringResource(R.string.home_reminder_pick_time))
+                        },
+                        leadingIcon = {
+                            Icon(Icons.Default.EditCalendar, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    )
+                }
+                if (customIsPast) {
+                    Text(
+                        stringResource(R.string.home_reminder_time_passed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    onSave(title.trim(), System.currentTimeMillis() + delayHours * 60L * 60 * 1000)
+                    onSave(title.trim(), customDueAt ?: (System.currentTimeMillis() + delayHours * 60L * 60 * 1000))
                 },
-                enabled = title.isNotBlank()
+                enabled = title.isNotBlank() && !customIsPast
             ) { Text(stringResource(R.string.home_save_reminder)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.home_cancel)) } }
     )
+
+    if (pickingDate) {
+        ReminderDatePicker(
+            initialDay = pickedDay ?: startOfTodayUtc(),
+            onDismiss = { pickingDate = false },
+            onPicked = {
+                pickedDay = it
+                pickingDate = false
+                pickingTime = true
+            }
+        )
+    }
+    val day = pickedDay
+    if (pickingTime && day != null) {
+        ReminderTimePicker(
+            onDismiss = { pickingTime = false },
+            onPicked = { hour, minute ->
+                customDueAt = reminderDueAt(day, hour, minute)
+                pickingTime = false
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderDatePicker(initialDay: Long, onDismiss: () -> Unit, onPicked: (Long) -> Unit) {
+    val today = remember { startOfTodayUtc() }
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initialDay,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= today
+        }
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = { state.selectedDateMillis?.let(onPicked) },
+                enabled = state.selectedDateMillis != null
+            ) { Text(stringResource(R.string.home_continue)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.home_cancel)) } }
+    ) { DatePicker(state = state) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimePicker(onDismiss: () -> Unit, onPicked: (hour: Int, minute: Int) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val state = rememberTimePickerState(
+        initialHour = 9,
+        initialMinute = 0,
+        is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        // Typed entry fits every screen and text size; the clock dial does not.
+        text = { TimeInput(state = state) },
+        confirmButton = {
+            TextButton(onClick = { onPicked(state.hour, state.minute) }) {
+                Text(stringResource(R.string.home_continue))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.home_cancel)) } }
+    )
+}
+
+/** A reminder's due time; a passed one says so in words, not only by color. */
+@Composable
+private fun DueTimeText(dueAt: Long) {
+    val time = formatContextTime(dueAt)
+    if (dueAt < System.currentTimeMillis()) {
+        Text(stringResource(R.string.home_reminder_overdue, time), color = MaterialTheme.colorScheme.error)
+    } else {
+        Text(time)
+    }
 }
 
 private fun formatContextTime(value: Long?): String = value?.let {
@@ -1205,7 +1369,12 @@ private fun AttentionSection(
                         supportingContent = item.proactiveAction?.let { action ->
                             { Text(stringResource(action.labelRes())) }
                         } ?: item.dueAt?.let { due ->
-                            { Text(formatContextTime(due)) }
+                            {
+                                if (item.kind == AttentionItem.Kind.REMINDER) DueTimeText(due)
+                                else if (item.kind == AttentionItem.Kind.EXPIRING) {
+                                    Text(com.vaultbrain.core.common.metadata.VaultDates.format(due))
+                                } else Text(formatContextTime(due))
+                            }
                         },
                         leadingContent = { Icon(icon, contentDescription = null, tint = tint) },
                         modifier = Modifier.clickable { onClick(item) }
