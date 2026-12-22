@@ -295,7 +295,11 @@ internal fun VaultBrowserContent(
                         FilterChip(
                             selected = selected,
                             onClick = { onFilterSelected(filter) },
-                            label = { Text("${stringResource(filter.labelRes)} ($count)") },
+                            label = {
+                                // No "(0)" for a full vault that has not loaded yet.
+                                val name = stringResource(filter.labelRes)
+                                Text(if (state.isLoading) name else "$name ($count)")
+                            },
                             leadingIcon = if (selected) {
                                 { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                             } else null
@@ -325,7 +329,7 @@ internal fun VaultBrowserContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    androidx.compose.ui.res.pluralStringResource(
+                    if (state.isLoading) "" else androidx.compose.ui.res.pluralStringResource(
                         R.plurals.browser_item_count,
                         state.items.size,
                         state.items.size
@@ -536,17 +540,17 @@ private fun SwipeableSelectableVaultItem(
     isArchived: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) onArchiveToggle()
-            // The row leaves the list when the data changes. Never latch the dismissed
-            // position, or an item brought back by Undo would reappear swiped away.
-            false
-        }
-    )
+    val dismissState = rememberSwipeToDismissBoxState()
+    val swipeScope = rememberCoroutineScope()
 
     SwipeToDismissBox(
         state = dismissState,
+        onDismiss = { direction ->
+            if (direction == SwipeToDismissBoxValue.EndToStart) onArchiveToggle()
+            // Never stay in the dismissed position, or an item brought back by Undo would
+            // reappear swiped away.
+            swipeScope.launch { dismissState.reset() }
+        },
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = !isSelectionMode,
         backgroundContent = {

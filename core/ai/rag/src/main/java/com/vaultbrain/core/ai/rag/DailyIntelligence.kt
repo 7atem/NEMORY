@@ -291,7 +291,7 @@ class DailyIntelligence @Inject constructor(
                         title = item.title,
                         // A flight or appointment date is not an expiry, and cannot be "renewed".
                         evidence = if (item.expiryDate != null) copy.expires(formatDate(due))
-                        else copy.happening(formatDate(due)),
+                        else copy.happening(formatDate(com.vaultbrain.core.common.metadata.VaultDates.eventMillis(item) ?: due)),
                         sourceUpdatedAt = item.updatedAt
                     )
                 )

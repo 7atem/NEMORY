@@ -335,7 +335,8 @@ The Archived filter lists and searches archived items, so archiving is always re
 
 Dates shown to the user go through `VaultDates` (`core/common/.../metadata`). Date-only
 values are stored at UTC midnight and must be read in UTC, otherwise they show one day early
-west of UTC.
+west of UTC. `secondaryAlertDate` is when to remind, usually before the event, so screens show
+`VaultDates.eventMillis` instead.
 
 ### 2.8 Brain
 

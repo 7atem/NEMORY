@@ -232,7 +232,9 @@ class HomeViewModel @Inject constructor(
                 else -> sec
             }
             if (earliest != null) {
-                expiringDocuments += ExpiringDocument(item.id, item.title, earliest)
+                // The list shows the document's own date; the alert date only decides when it appears.
+                val shown = item.expiryDate ?: com.vaultbrain.core.common.metadata.VaultDates.eventMillis(item) ?: earliest
+                expiringDocuments += ExpiringDocument(item.id, item.title, shown)
             }
         }
         val recentTop10 = effectiveRecent.take(10)

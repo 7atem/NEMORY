@@ -46,13 +46,14 @@ object VaultItemPresenter {
         val summary = item.summary?.takeIf(String::isNotBlank)
 
         val dueDate = metadata["due_date"]?.trim()?.takeIf(String::isNotBlank)
+        val eventDate = com.vaultbrain.core.common.metadata.VaultDates.eventMillis(item)
         val dateKind = when {
             dueDate != null && item.expiryDate != null -> VaultCardDateKind.DUE
             item.expiryDate != null -> VaultCardDateKind.EXPIRES
-            item.secondaryAlertDate != null -> VaultCardDateKind.EVENT
+            eventDate != null -> VaultCardDateKind.EVENT
             else -> VaultCardDateKind.SAVED
         }
-        val dateMillis = item.expiryDate ?: item.secondaryAlertDate ?: item.createdAt
+        val dateMillis = item.expiryDate ?: eventDate ?: item.createdAt
         val category = buildCategoryLabel(item)
         val lensId = item.primaryLensId ?: item.lensTags.firstOrNull()
         val isUrgent = dateKind in URGENT_DATE_KINDS &&

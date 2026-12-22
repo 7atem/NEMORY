@@ -69,6 +69,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
 import com.vaultbrain.core.common.ui.softShadow
+import kotlinx.coroutines.launch
 import androidx.compose.material3.CardElevation
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -93,6 +94,7 @@ fun VaultItemCard(
             ItemProcessingStatus.NEEDS_REVIEW -> R.string.card_status_needs_review
         }
     )
+    val keyFactText = presentation.keyFactText()
     val dateText = stringResource(
         when (presentation.dateKind) {
             VaultCardDateKind.SAVED -> R.string.card_date_saved
@@ -116,16 +118,8 @@ fun VaultItemCard(
             addAll(accessibilityActions)
         }
     }
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = {
-            if (it == SwipeToDismissBoxValue.EndToStart) {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onArchive?.invoke()
-            }
-            // Never latch the dismissed position: Undo would bring the card back swiped away.
-            false
-        }
-    )
+    val dismissState = rememberSwipeToDismissBoxState()
+    val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
 
     val sharedTransitionScope = LocalSharedTransitionScope.current
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
@@ -176,8 +170,18 @@ fun VaultItemCard(
                 )
             }
         },
+        onDismiss = { direction ->
+            if (direction == SwipeToDismissBoxValue.EndToStart) {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                onArchive?.invoke()
+            }
+            // Never stay in the dismissed position: Undo would bring the card back swiped away.
+            swipeScope.launch { dismissState.reset() }
+        },
         enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = onArchive != null
+        enableDismissFromEndToStart = onArchive != null,
+        // An idle inner box still captures the drag, which blocked the Vault list's own swipe.
+        gesturesEnabled = onArchive != null
     ) {
         Card(
             modifier = modifier
@@ -187,9 +191,9 @@ fun VaultItemCard(
                 .semantics {
                     contentDescription = listOfNotNull(
                         item.title,
-                        presentation.keyFact,
+                        keyFactText,
                         dateText,
-                        statusText
+                        statusText.takeIf { item.processingStatus != ItemProcessingStatus.READY }
                     ).joinToString(". ")
                     if (semanticActions.isNotEmpty()) customActions = semanticActions
                 }

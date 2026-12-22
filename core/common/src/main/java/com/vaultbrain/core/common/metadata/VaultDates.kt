@@ -1,5 +1,7 @@
 package com.vaultbrain.core.common.metadata
 
+import com.vaultbrain.shared.model.Classification
+import com.vaultbrain.shared.model.VaultItem
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -25,6 +27,20 @@ object VaultDates {
 
     fun format(epochMillis: Long, locale: Locale = Locale.getDefault()): String =
         format(toLocalDate(epochMillis), locale)
+
+    /**
+     * The day the event itself happens. `secondaryAlertDate` is when to remind, usually a day
+     * earlier, so it is only the fallback for items with no saved event date.
+     */
+    fun eventMillis(item: VaultItem): Long? {
+        val key = when (item.effectiveClassification) {
+            Classification.TICKET -> "date"
+            Classification.HOTEL -> "check_in"
+            else -> null
+        }
+        return key?.let(item.parsedMetadata::get)?.let(MetadataValueNormalizer::parseDateToEpochMillis)
+            ?: item.secondaryAlertDate
+    }
 
     /** Shows a normalized `yyyy-MM-dd` value as a readable date; every other value is unchanged. */
     fun displayValue(value: String, locale: Locale = Locale.getDefault()): String {

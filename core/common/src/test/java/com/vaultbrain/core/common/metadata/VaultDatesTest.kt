@@ -1,6 +1,8 @@
 package com.vaultbrain.core.common.metadata
 
 import com.google.common.truth.Truth.assertThat
+import com.vaultbrain.shared.model.Classification
+import com.vaultbrain.shared.model.VaultItem
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -23,6 +25,17 @@ class VaultDatesTest {
             val stored = LocalDate.of(2026, 12, 28).atStartOfDay(zone).toInstant().toEpochMilli()
             assertThat(VaultDates.toLocalDate(stored, zone)).isEqualTo(LocalDate.of(2026, 12, 28))
         }
+    }
+
+    @Test
+    fun `event day comes from the document, not from the earlier alert`() {
+        val checkIn = MetadataValueNormalizer.parseDateToEpochMillis("2026-12-22")!!
+        val hotel = VaultItem(
+            id = "h", title = "Hotel", aiClassification = Classification.HOTEL,
+            parsedMetadata = mapOf("check_in" to "2026-12-22"), secondaryAlertDate = checkIn - 86_400_000L
+        )
+        assertThat(VaultDates.eventMillis(hotel)).isEqualTo(checkIn)
+        assertThat(VaultDates.eventMillis(hotel.copy(parsedMetadata = emptyMap()))).isEqualTo(checkIn - 86_400_000L)
     }
 
     @Test
