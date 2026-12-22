@@ -25,7 +25,9 @@ data class VaultCardPresentation(
 /** [VaultCardPresentation.keyFact] with a localized label when it comes from metadata. */
 @androidx.compose.runtime.Composable
 fun VaultCardPresentation.keyFactText(): String? =
-    if (keyFactKey != null && keyFactValue != null) "${MetadataFields.label(keyFactKey)}: $keyFactValue" else keyFact
+    if (keyFactKey != null && keyFactValue != null) {
+        "${MetadataFields.label(keyFactKey)}: ${com.vaultbrain.core.common.metadata.VaultDates.displayValue(keyFactValue)}"
+    } else keyFact
 
 /** Deterministic, category-aware content for compact vault cards. */
 object VaultItemPresenter {

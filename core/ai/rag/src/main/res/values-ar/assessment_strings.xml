@@ -3,4 +3,14 @@
     <string name="rag_searching">جارٍ البحث في خزنتك…</string>
     <string name="rag_found">تم العثور على %1$d عناصر ذات صلة. جارٍ التفكير…</string>
     <string name="rag_thinking">جارٍ التفكير…</string>
+    <string name="insight_expires">تنتهي صلاحيته في %1$s — راجعه أو جدّده قريبًا.</string>
+    <string name="insight_happening">موعده في %1$s.</string>
+    <string name="insight_expires_before_trip">تنتهي صلاحيته في %1$s، قبل «%2$s» في %3$s.</string>
+    <string name="insight_expires_near_trip">تنتهي صلاحيته في %1$s (خلال 6 أشهر من «%2$s» في %3$s) — تحقق من صلاحية الدخول.</string>
+    <string name="insight_same_day">مستحق في %1$s في نفس يوم «%2$s» — استعد مسبقًا.</string>
+    <string name="insight_missing_bill_title">فاتورة %1$s غير موجودة</string>
+    <string name="insight_missing_bill">لم يُعثر على فاتورة %1$s لشهر %2$s.</string>
+    <string name="insight_no_hotel">رحلة قادمة — لم تحفظ حجز فندق بعد.</string>
+    <string name="insight_no_vehicle_insurance">لا توجد وثيقة تأمين محفوظة لهذه المركبة.</string>
+    <string name="insight_due">مستحق في %1$s.</string>
 </resources>

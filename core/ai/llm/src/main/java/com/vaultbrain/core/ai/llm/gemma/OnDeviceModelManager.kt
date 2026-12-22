@@ -162,7 +162,7 @@ class OnDeviceModelManager @Inject constructor(
         )
     }
 
-    /** Removes the model files and frees ~1.6 GB of user storage. */
+    /** Removes the model files and frees ~1.1 GB of user storage. */
     fun deleteModel() {
         WorkManager.getInstance(context).cancelUniqueWork(OnDeviceModelDownloadWorker.WORK_NAME)
         File(context.filesDir, "models/$MODEL_FILE_NAME.partial").delete()

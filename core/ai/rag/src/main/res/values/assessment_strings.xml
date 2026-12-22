@@ -3,4 +3,14 @@
     <string name="rag_searching">Searching your vault…</string>
     <string name="rag_found">Found %1$d relevant items. Thinking…</string>
     <string name="rag_thinking">Thinking…</string>
+    <string name="insight_expires">Expires %1$s — review or renew soon.</string>
+    <string name="insight_happening">Coming up on %1$s.</string>
+    <string name="insight_expires_before_trip">Expires %1$s, before \"%2$s\" on %3$s.</string>
+    <string name="insight_expires_near_trip">Expires %1$s (within 6 months of \"%2$s\" on %3$s) — verify entry validity.</string>
+    <string name="insight_same_day">Due %1$s on the same day as \"%2$s\" — prepare in advance.</string>
+    <string name="insight_missing_bill_title">Missing %1$s bill</string>
+    <string name="insight_missing_bill">No %1$s utility bill found for %2$s.</string>
+    <string name="insight_no_hotel">Trip coming up — no hotel saved yet.</string>
+    <string name="insight_no_vehicle_insurance">No saved insurance document for this vehicle.</string>
+    <string name="insight_due">Due %1$s.</string>
 </resources>
