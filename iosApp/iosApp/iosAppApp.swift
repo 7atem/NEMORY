@@ -26,6 +26,7 @@ struct iosAppApp: App {
             }
             .onChange(of: scenePhase) { _, newPhase in
                 if newPhase == .background {
+                    diagnostics.markHealthy()
                     lockManager.lockIfEnabled()
                 } else if newPhase == .active, !lockManager.isLocked, !diagnostics.isSafeMode {
                     Task {

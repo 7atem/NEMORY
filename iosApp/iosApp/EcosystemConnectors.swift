@@ -121,36 +121,36 @@ final class RemindersConnector: NSObject, ObservableObject {
                 calendars: nil
             )
 
-            eventStore.fetchReminders(matching: predicate) { reminders in
-                guard let reminders else {
-                    continuation.resume(returning: [])
-                    return
-                }
-
-                let adminKeywords = [
-                    "bill", "pay", "renew", "passport", "visa", "license", "doctor",
-                    "dentist", "tax", "car", "insurance", "flight", "warranty",
-                    "فاتورة", "دفع", "تجديد", "جواز", "تأشيرة", "رخصة", "طبيب",
-                    "دكتور", "ضريبة", "سيارة", "تأمين", "رحلة", "ضمان"
-                ]
-                let filtered = reminders.filter { r in
-                    let lower = (r.title ?? "").lowercased()
-                    return adminKeywords.contains { lower.contains($0) }
-                }
-
-                let result = (filtered.isEmpty ? reminders.prefix(6) : filtered.prefix(6)).map { r in
-                    let due: Date? = r.dueDateComponents?.date
-                    let safeTitle = (r.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-                    return ImportedReminder(
-                        id: r.calendarItemIdentifier,
-                        title: safeTitle.isEmpty ? String(localized: "Reminder") : safeTitle,
-                        dueDate: due,
-                        isCompleted: r.isCompleted
-                    )
-                }
-
-                continuation.resume(returning: Array(result))
+            // EventKit calls this back on a background queue. Without `@Sendable` the closure would
+            // inherit this class's main-actor isolation and Swift 6 aborts the app when it runs.
+            eventStore.fetchReminders(matching: predicate) { @Sendable reminders in
+                continuation.resume(returning: Self.lifeAdminReminders(from: reminders ?? []))
             }
+        }
+    }
+
+    /// Picks up to six reminders, preferring life-admin ones. `nonisolated` because EventKit
+    /// delivers its results off the main thread.
+    nonisolated static func lifeAdminReminders(from reminders: [EKReminder]) -> [ImportedReminder] {
+        let adminKeywords = [
+            "bill", "pay", "renew", "passport", "visa", "license", "doctor",
+            "dentist", "tax", "car", "insurance", "flight", "warranty",
+            "فاتورة", "دفع", "تجديد", "جواز", "تأشيرة", "رخصة", "طبيب",
+            "دكتور", "ضريبة", "سيارة", "تأمين", "رحلة", "ضمان"
+        ]
+        let filtered = reminders.filter { r in
+            let lower = (r.title ?? "").lowercased()
+            return adminKeywords.contains { lower.contains($0) }
+        }
+
+        return (filtered.isEmpty ? reminders : filtered).prefix(6).map { r in
+            let safeTitle = (r.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return ImportedReminder(
+                id: r.calendarItemIdentifier,
+                title: safeTitle.isEmpty ? String(localized: "Reminder") : safeTitle,
+                dueDate: r.dueDateComponents?.date,
+                isCompleted: r.isCompleted
+            )
         }
     }
 }
@@ -826,7 +826,11 @@ final class AutoEcosystemSyncManager: ObservableObject {
         guard !DecoySessionState.shared.isDecoy else { return }
         guard !isSyncing else { return }
         isSyncing = true
-        defer { isSyncing = false }
+        LaunchDiagnostics.shared.beginTracking()
+        defer {
+            isSyncing = false
+            LaunchDiagnostics.shared.markHealthyIfIdle()
+        }
 
         // 0. Silently scan newest unscanned Camera photos & Screenshots (already authorized only — never prompts)
         LaunchDiagnostics.mark("10:photo_scan")
