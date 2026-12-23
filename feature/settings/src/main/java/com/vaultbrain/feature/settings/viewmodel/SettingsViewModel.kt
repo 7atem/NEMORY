@@ -302,7 +302,12 @@ class SettingsViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 backupInProgress = false,
                 toastMessage = result.fold(
-                    onSuccess = { count -> context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_exported_ios, count) },
+                    onSuccess = { exported ->
+                        val res = context.resources
+                        val saved = res.getQuantityString(com.vaultbrain.feature.settings.R.plurals.settings_backup_exported_items, exported.items, exported.items)
+                        if (exported.filesLeftOut == 0) saved
+                        else saved + " " + res.getQuantityString(com.vaultbrain.feature.settings.R.plurals.settings_backup_files_left_out, exported.filesLeftOut, exported.filesLeftOut)
+                    },
                     onFailure = { it.message ?: context.getString(com.vaultbrain.feature.settings.R.string.settings_backup_failed) }
                 )
             )

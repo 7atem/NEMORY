@@ -2,7 +2,7 @@ package com.vaultbrain.sync.drive
 
 import android.content.Context
 import android.net.Uri
-import android.util.Base64
+import com.vaultbrain.core.common.media.VaultMediaStore
 import com.vaultbrain.core.common.security.DecoySessionState
 import com.vaultbrain.core.database.repository.VaultRepository
 import com.vaultbrain.shared.model.SourceType
@@ -11,9 +11,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.io.File
 import java.io.IOException
+import java.util.Base64
 import java.util.UUID
+
+/** [filesLeftOut] counts photos and PDFs that are in the vault but not in the exported file. */
+data class PortableExportResult(val items: Int, val filesLeftOut: Int)
 
 /**
  * Cross-platform `.nemorybackup` (`NMRYBK01`) SAF exporter & importer for Android ↔ iOS migration.
@@ -21,7 +24,9 @@ import java.util.UUID
  */
 class PortableNemoryBackupManager(
     private val context: Context,
-    private val vaultRepository: VaultRepository
+    private val vaultRepository: VaultRepository,
+    private val mediaStore: VaultMediaStore,
+    private val photoBudgetBytes: Long = Runtime.getRuntime().maxMemory() / PHOTO_MEMORY_SHARE
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -33,15 +38,22 @@ class PortableNemoryBackupManager(
         }.getOrDefault(false)
     }
 
-    suspend fun exportToUri(uri: Uri, passphrase: CharArray): Result<Int> = withContext(Dispatchers.IO) {
+    suspend fun exportToUri(uri: Uri, passphrase: CharArray): Result<PortableExportResult> = withContext(Dispatchers.IO) {
         try {
             if (DecoySessionState.isDecoy.value) {
                 return@withContext Result.failure(IllegalStateException("Backup export is unavailable in Decoy Mode."))
             }
             val activeItems = vaultRepository.getActive()
                 .filter { !it.isArchived && !it.isStealth }
+            var photoBytes = 0L
+            var filesLeftOut = 0
             val payloadItems = activeItems.map { item ->
-                val imageB64 = readPlainImageBase64(item.capturedImageUri)
+                val image = item.capturedImageUri?.takeIf(String::isNotBlank)?.let { uri ->
+                    // The format is one in-memory document, so photos stop at a memory budget
+                    // and what did not fit is reported instead of crashing the export.
+                    readImage(uri)?.takeIf { photoBytes + it.size <= photoBudgetBytes }
+                        .also { if (it == null) filesLeftOut++ else photoBytes += it.size }
+                }
                 PortableBackupItem(
                     title = item.title,
                     summary = item.summary,
@@ -51,7 +63,7 @@ class PortableNemoryBackupManager(
                     lensTags = item.lensTags.toList(),
                     primaryLensId = item.primaryLensId ?: item.lensTags.firstOrNull() ?: "GENERAL",
                     expiryDateMillis = item.expiryDate ?: 0L,
-                    imageBase64 = imageB64
+                    imageBase64 = image?.let(Base64.getEncoder()::encodeToString)
                 )
             }
             val archive = PortableBackupArchive(
@@ -64,7 +76,7 @@ class PortableNemoryBackupManager(
                 out.write(encrypted)
                 out.flush()
             } ?: throw IOException("Unable to open backup destination.")
-            Result.success(payloadItems.size)
+            Result.success(PortableExportResult(payloadItems.size, filesLeftOut))
         } catch (e: Exception) {
             Result.failure(e)
         } finally {
@@ -115,28 +127,37 @@ class PortableNemoryBackupManager(
         }
     }
 
-    private fun readPlainImageBase64(uriOrPath: String?): String? {
-        if (uriOrPath.isNullOrBlank()) return null
-        return runCatching {
-            val file = File(uriOrPath.removePrefix("file://"))
-            if (!file.exists() || !file.isFile || file.length() > 12L * 1024L * 1024L) return null
-            val bytes = file.readBytes()
-            val isJpeg = bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()
-            val isPng = bytes.size >= 4 && bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte()
-            if (!isJpeg && !isPng) return null
-            Base64.encodeToString(bytes, Base64.NO_WRAP)
-        }.getOrNull()
+    private suspend fun readImage(uri: String): ByteArray? =
+        mediaStore.read(uri)?.takeIf { it.size <= MAX_PHOTO_BYTES && imageExtension(it) != null }
+
+    private suspend fun writeRestoredImage(imageBase64: String?): String? {
+        if (imageBase64.isNullOrBlank()) return null
+        return try {
+            val bytes = Base64.getMimeDecoder().decode(imageBase64)
+            if (bytes.isEmpty() || bytes.size > MAX_PHOTO_BYTES) null
+            else mediaStore.store(bytes, imageExtension(bytes) ?: "jpg")
+        } catch (_: IllegalArgumentException) {
+            null
+        }
     }
 
-    private fun writeRestoredImage(imageBase64: String?): String? {
-        if (imageBase64.isNullOrBlank()) return null
-        return runCatching {
-            val bytes = Base64.decode(imageBase64, Base64.DEFAULT)
-            if (bytes.isEmpty() || bytes.size > 16 * 1024 * 1024) return null
-            val dir = File(context.noBackupFilesDir, "vault_media").apply { mkdirs() }
-            val outFile = File(dir, "portable-restore-${UUID.randomUUID()}.jpg")
-            outFile.writeBytes(bytes)
-            outFile.absolutePath
-        }.getOrNull()
+    internal companion object {
+        private const val MAX_PHOTO_BYTES = 16 * 1024 * 1024
+
+        /** Base64, JSON and encryption each hold a copy of the photos while exporting. */
+        private const val PHOTO_MEMORY_SHARE = 8
+
+        /** File extension for the photo formats both apps can open; null for anything else, e.g. PDF. */
+        fun imageExtension(bytes: ByteArray): String? {
+            fun ascii(from: Int, to: Int) =
+                if (bytes.size >= to) String(bytes, from, to - from, Charsets.ISO_8859_1) else ""
+            return when {
+                bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte() -> "jpg"
+                ascii(1, 4) == "PNG" -> "png"
+                ascii(0, 4) == "RIFF" && ascii(8, 12) == "WEBP" -> "webp"
+                ascii(4, 8) == "ftyp" && ascii(8, 12) in setOf("heic", "heix", "mif1") -> "heic"
+                else -> null
+            }
+        }
     }
 }

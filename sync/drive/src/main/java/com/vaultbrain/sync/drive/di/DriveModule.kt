@@ -1,6 +1,7 @@
 package com.vaultbrain.sync.drive.di
 
 import android.content.Context
+import com.vaultbrain.core.common.media.VaultMediaStore
 import com.vaultbrain.core.database.VaultDatabase
 import com.vaultbrain.core.database.repository.VaultRepository
 import com.vaultbrain.core.security.KeystoreManager
@@ -29,6 +30,7 @@ object DriveModule {
     @Singleton
     fun providePortableNemoryBackupManager(
         @ApplicationContext context: Context,
-        vaultRepository: VaultRepository
-    ): PortableNemoryBackupManager = PortableNemoryBackupManager(context, vaultRepository)
+        vaultRepository: VaultRepository,
+        mediaStore: VaultMediaStore
+    ): PortableNemoryBackupManager = PortableNemoryBackupManager(context, vaultRepository, mediaStore)
 }
