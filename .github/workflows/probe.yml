@@ -1,27 +1,32 @@
 name: Vision probe
 on: push
 jobs:
-  measure:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - run: python3 sets.py set
-      - run: swift --version && swiftc -parse-as-library -O probe.swift -o probe && ./probe set
-  app-xcode27:
+  test-ios27:
     runs-on: xcode-27
-    timeout-minutes: 45
-    steps:
+    timeout-minutes: 60
+    steps: &prepare
       - uses: actions/checkout@v4
         with: { ref: probe/app27 }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - run: xcodebuild -version && brew install xcodegen
-      - run: cd iosApp && xcodegen generate
-      - run: |
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - run: xcodebuild -version && xcrun simctl list runtimes && brew install xcodegen && cd iosApp && xcodegen generate
+      - name: Unit tests on the iOS 27 simulator
+        if: github.job == 'test-ios27'
+        run: |
           set -o pipefail
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD (FAILED|SUCC)|What went wrong" | tail -40
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for r in sorted(d) if 'iOS-27' in r for x in d[r] if 'iPhone' in x['name']][-1])")
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination "platform=iOS Simulator,id=$ID" -only-testing:iosAppTests -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test 2>&1 | grep -E "error:|Test Case.*(passed|failed|skipped)|Executed|TEST (SUCC|FAIL)|Fatal|crash" | tail -90
+      - name: Installable build
+        if: github.job == 'ipa-xcode27'
+        run: |
+          set -o pipefail
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -sdk iphoneos -configuration Release -derivedDataPath out CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO build 2>&1 | grep -E "error:|\*\* BUILD|went wrong" | tail -30
+          mkdir Payload && cp -R out/Build/Products/Release-iphoneos/iosApp.app Payload/ && zip -qr Nemory-iOS27.ipa Payload && ls -la *.ipa
+          otool -L Payload/iosApp.app/iosApp | grep -i foundationmodels
+      - uses: actions/upload-artifact@v4
+        if: github.job == 'ipa-xcode27'
+        with: { name: Nemory-iOS27-IPA, path: Nemory-iOS27.ipa, retention-days: 7 }
+  ipa-xcode27:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps: *prepare
