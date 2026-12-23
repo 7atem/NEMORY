@@ -276,6 +276,24 @@ sandbox. They benefit from Android sandbox isolation and decoy-mode suppression,
 they are not encrypted at rest with an application-managed key. This is a deliberate
 trade-off for local search performance; the settings privacy summary discloses it.
 
+### Deleting an item
+
+Delete removes the row, its queued alerts, its photo or PDF and its search vectors.
+`VaultRepository.delete` calls every `DeletedItemCleaner` (Hilt set; `CapturedContentCleaner`
+in feature/capture) after the row is gone, and hands over the file only when no other item,
+archived or hidden ones included, still uses it (`countItemsUsingMedia`). iOS does the same in
+`IosVaultBridge.deleteItem`. `EmbeddingBackfillWorker` also removes vectors whose item no longer
+exists. Files left by deletions made before 1.3.7 are not cleaned up automatically.
+
+### Stored photo addresses
+
+Modules that cannot depend on feature/capture read and write vault media through
+`VaultMediaStore` (core/common); never read files in `vault_media` directly, they are encrypted.
+Coil maps `file://` addresses to `File` before choosing a fetcher, so `VaultMediaFetcher.Factory`
+must stay registered for `File`. On iOS the app's folder can move when the app updates:
+items keep the path saved at capture, and the shared repository resolves it with
+`currentMediaPath` whenever it is read, so never use the stored column directly.
+
 ## Backup and Gmail integration
 
 `sync/drive/DriveBackupManager` implements portable SAF export/import, not direct Drive
@@ -287,6 +305,10 @@ Snapshots use `sqlcipher_export` in a transaction on a separate connection and r
 Room schema identity/version. Import requires the current schema. Key ciphertext is
 staged under its final basename, verified, and atomically installed; unreadable keys
 are never silently regenerated. Legacy `.tmp`-authenticated keys are recovered when possible.
+`PortableNemoryBackupManager` writes the `.nemorybackup` file shared with iOS. It includes
+decrypted photos up to a memory budget; photos that do not fit, and PDFs, are counted and
+reported on screen (`PortableExportResult.filesLeftOut`), never dropped silently. Restored
+photos are encrypted again through `VaultMediaStore`.
 
 `sync/gmail/GmailConnector` is a read-only connector foundation with sanitization,
 bounded local retention/polling, decoy isolation, and Today/Brain context. Its default
@@ -363,5 +385,7 @@ ordering does not require an LLM.
 - All user-facing strings bilingual: `values/strings.xml` (EN) + `values-ar/strings.xml` (AR).
 - Minimal, surgical edits; match the surrounding style.
 - Build: `./gradlew :app:assembleDebug` (on Windows use `gradlew.bat`).
+- Native libraries must support 16 KB memory pages (a Google Play requirement):
+  `python scripts/check_page_size.py <apk>`. CI runs it on the release APKs.
 - Unit tests: `./gradlew :core:database:testDebugUnitTest :feature:capture:testDebugUnitTest :core:ai:vision:testDebugUnitTest :core:ai:heuristics:testDebugUnitTest`
 - Windows CI / local verification: Gradle on Windows can hit incremental-build corruption and file-lock races when `clean`, `assemble`, and `lint` run concurrently. Run verification commands sequentially, or with `--max-workers=1`, and avoid `clean` while another Gradle process is active.
