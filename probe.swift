@@ -39,7 +39,7 @@ func clean(_ s: String, _ n: Int = 1500) -> String { String(s.replacingOccurrenc
             let t = VNRecognizeTextRequest(); t.recognitionLevel = .accurate; t.usesLanguageCorrection = true; t.recognitionLanguages = ["ar-SA", "en-US"]
             let c = VNClassifyImageRequest()
             let h = VNImageRequestHandler(cgImage: image, options: [:])
-            let t0 = Date(); try? h.perform([t]); let t1 = Date(); try? h.perform([c]); let t2 = Date()
+            let t0 = Date(); do { try h.perform([t]) } catch { print("TEXTERR|\(name)|", error) }; let t1 = Date(); try? h.perform([c]); let t2 = Date()
             let lines = (t.results ?? []).sorted { $0.boundingBox.maxY > $1.boundingBox.maxY }.compactMap { $0.topCandidates(1).first?.string }
             print("TEXT|\(name)|\(Int(t1.timeIntervalSince(t0) * 1000))ms|", clean(lines.joined(separator: "\n")))
             let labels = (c.results ?? []).filter { $0.hasMinimumRecall(0.01, forPrecision: 0.7) }
