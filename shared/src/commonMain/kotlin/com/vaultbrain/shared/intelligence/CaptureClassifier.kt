@@ -21,7 +21,7 @@ object CaptureClassifier {
     private const val PHRASE_POINTS = 3
     private const val MAX_SUPPORT = 5
 
-    private enum class Sign { AMOUNT, TOTAL, PRICES, IBAN, FLIGHT, ROUTE, SEAT, DOSE, DOCTOR, LAB_UNIT, PASSPORT_CODE, LOOKS_LIKE_RECEIPT, LOOKS_LIKE_MEDICINE, LOOKS_LIKE_PASSPORT }
+    private enum class Sign { AMOUNT, TOTAL, PRICES, IBAN, FLIGHT, ROUTE, SEAT, DOSE, DOSE_LINE, DOCTOR, LAB_UNIT, PASSPORT_CODE, LOOKS_LIKE_RECEIPT, LOOKS_LIKE_MEDICINE, LOOKS_LIKE_PASSPORT }
 
     private class Kind(
         val lens: String,
@@ -134,9 +134,9 @@ object CaptureClassifier {
             Kind(
                 "HEALTH", "Medicine",
                 "film-coated tablets, active ingredient, keep out of the reach of children, oral suspension, أقراص مغلفة, المادة الفعالة, بعيدا عن متناول الأطفال",
-                "tablet, capsule, syrup, cream, ointment, injection, oral, pharma, pharmaceuticals, paracetamol, paracétamol, ibuprofen, comprimés, gélules, " +
+                "tablet, capsule, syrup, cream, ointment, injection, oral, orale, pharma, pharmaceuticals, paracetamol, paracétamol, ibuprofen, comprimés, gélules, " +
                     "أقراص, كبسولة, كبسولات, شراب, مرهم, حقن, باراسيتامول, للأدوية",
-                mapOf(Sign.DOSE to 3, Sign.LOOKS_LIKE_MEDICINE to 3),
+                mapOf(Sign.DOSE to 3, Sign.DOSE_LINE to 1, Sign.LOOKS_LIKE_MEDICINE to 3),
             ),
             Kind(
                 "HEALTH", "Medical Record",
@@ -306,6 +306,8 @@ object CaptureClassifier {
     private val route = Regex("\\b([A-Z]{3})\\s*(?:->|→|➔|✈|-|–|/|to|TO)\\s*([A-Z]{3})\\b")
     private val seat = Regex("(?:seat|مقعد)\\s*:?\\s*[0-9]{1,2}\\s?[a-k]\\b", RegexOption.IGNORE_CASE)
     private val dose = Regex("[0-9]\\s?(?:mg\\b|mcg\\b|ملجم|مجم|ملغ)", RegexOption.IGNORE_CASE)
+    private val doseLine = Regex("[^a-z0-9]*[0-9]{1,4}\\s?(?:mg|mcg|ملجم|مجم|ملغ)[^a-z0-9]*", RegexOption.IGNORE_CASE)
+    private val foodLabelWords = listOf("calories", "sodium", "protein", "carbohydrate", "nutrition", "سعرات", "صوديوم", "بروتين")
     private val doctor = Regex("(?:\\bdr(?:\\.|\\s)\\s*[a-z]{2})|(?:\\bdoctor\\s+[a-z]{2})|(?:دكتور)|(?:(?:^|\\s)د\\.\\s?[ء-ي])", RegexOption.IGNORE_CASE)
     private val labUnit = Regex("(?:mg/dl|g/dl|mmol/l|miu/l|u/l|ng/ml)", RegexOption.IGNORE_CASE)
     private val totalWords = listOf("total", "الاجمالي", "المجموع", "اجمالي")
@@ -336,7 +338,11 @@ object CaptureClassifier {
         if (flight.containsMatchIn(text)) add(Sign.FLIGHT)
         if (route.findAll(text).any { it.groupValues[1] in airports && it.groupValues[2] in airports }) add(Sign.ROUTE)
         if (seat.containsMatchIn(text)) add(Sign.SEAT)
-        if (dose.containsMatchIn(text)) add(Sign.DOSE)
+        if (dose.containsMatchIn(text) && foodLabelWords.none { it.isIn(words) }) {
+            add(Sign.DOSE)
+            // A box prints the strength on its own line; in a chat it is part of a sentence.
+            if (text.lineSequence().any(doseLine::matches)) add(Sign.DOSE_LINE)
+        }
         if (doctor.containsMatchIn(text)) add(Sign.DOCTOR)
         if (labUnit.containsMatchIn(text)) add(Sign.LAB_UNIT)
         if ("P<" in text) add(Sign.PASSPORT_CODE)
