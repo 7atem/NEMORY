@@ -310,23 +310,20 @@ final class PhotoLibraryScanner: ObservableObject {
             let assetId = asset.localIdentifier
             let creationDate = asset.creationDate
 
-            let ocrText: String? = await Task.detached(priority: .utility) {
+            let reading: PhotoReading? = await Task.detached(priority: .utility) {
                 guard !Task.isCancelled else { return nil }
-                guard let image = await Self.loadImage(
-                    for: asset,
-                    targetSize: CGSize(width: 900, height: 1200),
-                    fastDelivery: true
-                ) else {
+                guard let image = await Self.loadImageForReading(asset) else {
                     return nil
                 }
                 guard !Task.isCancelled else { return nil }
-                return Self.performFastOcr(on: image)
+                return Self.readPhoto(image)
             }.value
 
-            if let text = ocrText {
+            if let reading {
                 if let doc = analyzeOcrForDocument(
                     id: assetId,
-                    text: text,
+                    text: reading.text,
+                    photoLabels: reading.labels,
                     isScreenshot: entry.isScreenshot,
                     creationDate: creationDate
                 ) {
@@ -483,27 +480,24 @@ final class PhotoLibraryScanner: ObservableObject {
             let assetId = entry.id
             let creationDate = asset.creationDate
 
-            let ocrText: String? = await Task.detached(priority: .utility) {
+            let reading: PhotoReading? = await Task.detached(priority: .utility) {
                 guard !Task.isCancelled else { return nil }
-                guard let image = await Self.loadImage(
-                    for: asset,
-                    targetSize: CGSize(width: 900, height: 1200),
-                    fastDelivery: true
-                ) else {
+                guard let image = await Self.loadImageForReading(asset) else {
                     return nil
                 }
                 guard !Task.isCancelled else { return nil }
-                return Self.performFastOcr(on: image)
+                return Self.readPhoto(image)
             }.value
 
             guard isCurrentScan(scan) else { return }
             if scanCancelled || Task.isCancelled { break }
 
-            if let text = ocrText {
+            if let reading {
                 loadedImagesCount += 1
                 let document = analyzeOcrForDocument(
                     id: assetId,
-                    text: text,
+                    text: reading.text,
+                    photoLabels: reading.labels,
                     isScreenshot: isScreenshot,
                     creationDate: creationDate
                 )
@@ -637,6 +631,15 @@ final class PhotoLibraryScanner: ObservableObject {
         }.value
     }
 
+    /// Full quality first: the quick preview can be too small to read. The preview is the fallback
+    /// when the photo is in iCloud and does not arrive in time.
+    private nonisolated static func loadImageForReading(_ asset: PHAsset) async -> UIImage? {
+        let size = CGSize(width: 1200, height: 1600)
+        if let image = await loadImage(for: asset, targetSize: size) { return image }
+        guard !Task.isCancelled else { return nil }
+        return await loadImage(for: asset, targetSize: size, fastDelivery: true)
+    }
+
     private nonisolated static func loadImage(
         for asset: PHAsset,
         targetSize: CGSize,
@@ -729,6 +732,25 @@ final class PhotoLibraryScanner: ObservableObject {
         }
     }
 
+    private struct PhotoReading: Sendable {
+        let text: String
+        let labels: [String]
+    }
+
+    /// Photos without text cannot be documents, so they are not looked at any further.
+    private nonisolated static func readPhoto(_ image: UIImage) -> PhotoReading {
+        let text = performFastOcr(on: image)
+        guard !text.isEmpty, let cgImage = image.cgImage else { return PhotoReading(text: text, labels: []) }
+        let labels = autoreleasepool {
+            DocumentIntelligenceService.photoLabels(using: VNImageRequestHandler(
+                cgImage: cgImage,
+                orientation: cgImageOrientation(from: image.imageOrientation),
+                options: [:]
+            ))
+        }
+        return PhotoReading(text: text, labels: labels)
+    }
+
     func performFastOcr(on image: UIImage) -> String {
         Self.performFastOcr(on: image)
     }
@@ -739,7 +761,7 @@ final class PhotoLibraryScanner: ObservableObject {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
             request.usesLanguageCorrection = false
-            request.recognitionLanguages = ["en-US", "ar-SA"]
+            request.recognitionLanguages = DocumentIntelligenceService.recognitionLanguages
 
             let orientation = cgImageOrientation(from: image.imageOrientation)
             let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
@@ -771,15 +793,16 @@ final class PhotoLibraryScanner: ObservableObject {
     private func analyzeOcrForDocument(
         id: String,
         text: String,
+        photoLabels: [String] = [],
         isScreenshot: Bool = false,
         creationDate: Date? = nil
     ) -> DiscoveredDocument? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count >= 20 else { return nil }
+        guard trimmed.count >= 10 else { return nil }
         let lower = trimmed.lowercased()
         let fallbackDate = creationDate?.formatted(date: .abbreviated, time: .omitted)
 
-        let classified = DocumentIntelligenceService.shared.classifyTextOnly(trimmed)
+        let classified = DocumentIntelligenceService.shared.classify(trimmed, photoLabels: photoLabels)
         let detectedDate = extractDate(from: trimmed) ?? fallbackDate
         let detectedAmount = extractPrice(from: trimmed)
 
@@ -815,7 +838,7 @@ final class PhotoLibraryScanner: ObservableObject {
             "confirmation", "reference", "ref #", "order #", "booking", "account", "policy",
             "member id", "serial", "tracking", "shipment", "delivered", "appointment",
             "رقم الطلب", "رقم المرجع", "تأكيد", "شحنة", "موعد", "حساب"
-        ].contains(where: { lower.contains($0) }) {
+        ].filter({ lower.contains($0) }).count >= 2 {
             var meta: [(String, String)] = [("Document Type", "Document Screenshot"), ("Lens", "GENERAL")]
             if let dt = detectedDate { meta.append(("Date", dt)) }
             return DiscoveredDocument(

@@ -276,6 +276,23 @@ sandbox. They benefit from Android sandbox isolation and decoy-mode suppression,
 they are not encrypted at rest with an application-managed key. This is a deliberate
 trade-off for local search performance; the settings privacy summary discloses it.
 
+### How iOS sorts photos and screenshots
+
+`DocumentIntelligenceService.analyze` reads text, barcodes and image labels with Vision, then sorts.
+- Vision's `recognitionLanguages` must list `ar-SA` first. With `en-US` first it returns no Arabic
+  text at all; Arabic first reads both languages.
+- `CaptureClassifier` (KMP `shared/.../intelligence`) holds the bilingual sorting rules for every iOS
+  import path. A category needs a phrase typical of the document plus another sign, or several signs;
+  otherwise the item is `GENERAL`. Never let one everyday word or a price decide. Add each real
+  mistake to `CaptureClassifierTest`. `KeywordDictionary` lists household goods and is not for sorting.
+- `PhotoSubject` names pictures from Vision's labels. Pictures without text are `GENERAL`; `MEDIA` is
+  shown as "Watchlist" and is only for films, books and recipes.
+- What Vision sees in the photo is passed to the classifier as one more sign (a medicine box, a receipt).
+- Apple's on-device model decides only what the rules find unclear (`resolveCategory`). From iOS 27 it
+  is also shown the image; that code compiles only with Xcode 27 (`#if compiler(>=6.4)`). It has no
+  Arabic, so Arabic lines are never sent and Arabic documents keep their own title.
+- The scanner reads full-quality images; the quick preview is only a fallback for iCloud photos.
+
 ### Deleting an item
 
 Delete removes the row, its queued alerts, its photo or PDF and its search vectors.

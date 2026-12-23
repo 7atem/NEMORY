@@ -21,7 +21,7 @@ struct VaultListView: View {
     @State private var selectedLens: String? = nil
     @State private var pinnedOnly = false
 
-    private let lenses = ["MONEY", "HEALTH", "TRAVEL", "BUREAUCRACY", "MEDIA"]
+    private let lenses = ["MONEY", "HEALTH", "TRAVEL", "BUREAUCRACY", "MEDIA", "GENERAL"]
 
     private var filteredItems: [VaultItemSummary] {
         var result = items

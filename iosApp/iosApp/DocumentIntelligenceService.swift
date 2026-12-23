@@ -44,33 +44,59 @@ final class DocumentIntelligenceService: @unchecked Sendable {
 
     private init() {}
 
-    /// Analyzes an image asynchronously using Apple Vision OCR and heuristic document parsers.
+    /// Order matters: Vision reads no Arabic at all when English is listed first, while Arabic first
+    /// reads Arabic, English and mixed images correctly (measured on macOS Vision, OCR revision 3).
+    nonisolated static let recognitionLanguages = ["ar-SA", "en-US"]
+
+    /// Reads the text and barcodes in an image, names what it shows, and sorts it.
     func analyze(image: UIImage) async -> DocumentAnalysisResult {
         #if canImport(Vision)
         guard let cgImage = image.cgImage else {
-            return fallbackResult(for: "Document")
+            return photoResult(subject: nil)
         }
 
-        // Perform text + barcode recognition in one Vision pass
-        let (recognizedBlocks, barcodeInfo) = await recognizeTextAndBarcodes(cgImage: cgImage, orientation: image.imageOrientation)
-        if recognizedBlocks.isEmpty && barcodeInfo == nil {
-            return fallbackResult(for: "Photo")
-        }
-
-        var result = processRecognizedBlocks(
-            recognizedBlocks,
-            barcode: barcodeInfo,
-            imageSize: CGSize(width: cgImage.width, height: cgImage.height)
+        let (blocks, barcode, labels) = await readImage(cgImage: cgImage, orientation: image.imageOrientation)
+        let sortedBlocks = blocks.sorted { $0.normalizedRect.origin.y < $1.normalizedRect.origin.y }
+        let fullText = sortedBlocks.map(\.text).joined(separator: "\n")
+        let hasMuchText = fullText.unicodeScalars.filter(\.properties.isAlphabetic).count >= 40
+        let subject = PhotoSubject.shared.name(labels: labels, hasMuchText: hasMuchText)
+        let ruled = classify(fullText, photoLabels: labels)
+        let reply = await AppleIntelligenceBridge.shared.refineDocument(
+            ocrExcerpt: String(fullText.prefix(1200)),
+            photoSubject: subject,
+            image: cgImage,
+            orientation: cgImageOrientation(from: image.imageOrientation)
         )
-        if !DecoySessionState.shared.isDecoy &&
-            AppleIntelligenceBridge.shared.isAvailable() &&
-            result.rawText.count >= 20 {
-            result = await refineWithAppleIntelligence(result)
-        }
-        return result
+        let category = Self.resolveCategory(ruled: ruled, modelLens: reply?.lens, modelType: reply?.documentType)
+        let result = blocks.isEmpty && barcode == nil
+            ? photoResult(subject: subject)
+            : processRecognizedBlocks(
+                sortedBlocks,
+                category: category,
+                photoSubject: hasMuchText ? nil : subject,
+                barcode: barcode
+            )
+        // The model writes no Arabic, so an Arabic document keeps its own words as its title.
+        guard let reply, !AppleIntelligenceBridge.isMostlyArabicScript(fullText) else { return result }
+        return applyWording(of: reply, to: result)
         #else
-        return fallbackResult(for: "Document")
+        return photoResult(subject: nil)
         #endif
+    }
+
+    /// Clear evidence in the text beats the language model; the model decides the unclear cases.
+    /// Confidence always stays that of the text rules.
+    nonisolated static func resolveCategory(
+        ruled: (lens: String, docType: String, confidence: Float),
+        modelLens: String?,
+        modelType: String?
+    ) -> (lens: String, docType: String, confidence: Float) {
+        let allowed: Set<String> = ["MONEY", "TRAVEL", "HEALTH", "BUREAUCRACY", "MEDIA", "GENERAL"]
+        guard let lens = modelLens?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
+              allowed.contains(lens), lens != ruled.lens else { return ruled }
+        if ruled.lens != "GENERAL" && ruled.confidence >= 0.75 { return ruled }
+        let type = modelType?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return (lens, lens == "GENERAL" || type.isEmpty || type.count > 30 ? "Document" : type, ruled.confidence)
     }
 
     #if canImport(Vision)
@@ -86,7 +112,7 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         let normalizedRect: CGRect
     }
 
-    private func recognizeTextAndBarcodes(cgImage: CGImage, orientation: UIImage.Orientation) async -> ([TextBlock], BarcodeInfo?) {
+    private func readImage(cgImage: CGImage, orientation: UIImage.Orientation) async -> ([TextBlock], BarcodeInfo?, [String]) {
         await withCheckedContinuation { continuation in
             let cgOrientation = cgImageOrientation(from: orientation)
             DispatchQueue.global(qos: .userInitiated).async {
@@ -94,17 +120,15 @@ final class DocumentIntelligenceService: @unchecked Sendable {
                     let textRequest = VNRecognizeTextRequest()
                     textRequest.recognitionLevel = .accurate
                     textRequest.usesLanguageCorrection = true
-                    textRequest.recognitionLanguages = ["en-US", "ar-SA"]
+                    textRequest.recognitionLanguages = Self.recognitionLanguages
 
                     let barcodeRequest = VNDetectBarcodesRequest()
 
                     let handler = VNImageRequestHandler(cgImage: cgImage, orientation: cgOrientation, options: [:])
-                    do {
-                        try handler.perform([textRequest, barcodeRequest])
-                    } catch {
-                        continuation.resume(returning: ([], nil))
-                        return
-                    }
+                    // Separate passes, so one that is unavailable does not lose the others' results.
+                    try? handler.perform([textRequest])
+                    try? handler.perform([barcodeRequest])
+                    let labels = Self.photoLabels(using: handler)
 
                     var blocks: [TextBlock] = []
                     if let observations = textRequest.results {
@@ -142,27 +166,43 @@ final class DocumentIntelligenceService: @unchecked Sendable {
                         )
                     }
 
-                    continuation.resume(returning: (blocks, barcode))
+                    continuation.resume(returning: (blocks, barcode, labels))
                 }
             }
         }
     }
 
-    private func processRecognizedBlocks(_ blocks: [TextBlock], barcode: BarcodeInfo?, imageSize: CGSize) -> DocumentAnalysisResult {
-        let sortedBlocks = blocks.sorted { $0.normalizedRect.origin.y < $1.normalizedRect.origin.y }
+    /// What Vision is sure the image shows. Empty when it cannot tell.
+    nonisolated static func photoLabels(using handler: VNImageRequestHandler) -> [String] {
+        let request = VNClassifyImageRequest()
+        try? handler.perform([request])
+        return (request.results ?? [])
+            .filter { $0.hasMinimumRecall(0.01, forPrecision: 0.9) }
+            .map(\.identifier)
+    }
+
+    private func processRecognizedBlocks(
+        _ sortedBlocks: [TextBlock],
+        category: (lens: String, docType: String, confidence: Float),
+        photoSubject: String?,
+        barcode: BarcodeInfo?
+    ) -> DocumentAnalysisResult {
         let fullText = sortedBlocks.map(\.text).joined(separator: "\n")
-        let lower = fullText.lowercased()
+        let (lens, docType, lensConfidence) = category
+        // In a chat or a street sign, the first line is no issuer and a number is no price, so
+        // document details are only taken from something recognised as a document.
+        let isDocument = lens != "GENERAL" && lens != "MEDIA"
 
         // 1. Extract Named Entities via Apple NaturalLanguage neural NER (Organizations, People, Places)
         let (nlOrg, nlPerson, nlPlace) = extractNamedEntities(from: fullText)
 
         // 2. Extract Merchant / Issuer (noise-filtered for iPhone screenshots, enhanced with Apple NER)
-        let (rawMerchant, merchantRect) = extractMerchant(from: sortedBlocks)
-        let merchant = rawMerchant ?? nlOrg
+        let (rawMerchant, merchantRect) = isDocument ? extractMerchant(from: sortedBlocks) : (nil, nil)
+        let merchant = rawMerchant ?? (isDocument ? nlOrg : nil)
 
         // 3. Extract Amounts (Total, Subtotal, Tax)
-        let (amountString, totalRect) = extractTotalAmount(from: sortedBlocks)
-        let (subtotalString, taxString, subtotalRect, taxRect) = extractTaxAndSubtotal(from: sortedBlocks)
+        let (amountString, totalRect) = isDocument ? extractTotalAmount(from: sortedBlocks) : (nil, nil)
+        let (subtotalString, taxString, subtotalRect, taxRect) = isDocument ? extractTaxAndSubtotal(from: sortedBlocks) : (nil, nil, nil, nil)
 
         // 4. Extract Dates (Document date & Expiry date — numeric, month-name, and next-line labels)
         let (dateString, expiryDate, dateRect, expiryRect) = extractDates(from: sortedBlocks)
@@ -172,28 +212,19 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         let ibanInfo = extractIban(from: sortedBlocks)
 
         // 6. Extract Payment Method
-        let paymentMethod = extractPaymentMethod(from: sortedBlocks)
+        let paymentMethod = isDocument ? extractPaymentMethod(from: sortedBlocks) : nil
 
         // 7. Extract Contact Info (Phone, Email, Website)
         let (phone, email, website) = extractContactInfo(from: sortedBlocks)
 
         // 8. Extract Domain-Specific Details (Travel & Health)
-        let (flight, seat, gate, route, flightRect) = extractTravelDetails(from: sortedBlocks)
-        let (doctor, medication, doctorRect, medRect) = extractHealthDetails(from: sortedBlocks)
-
-        // 9. Detect Lens and Document Type using KMP KeywordDictionary + Bilingual Signals + Structural Evidence
-        let (lens, docType, lensConfidence) = classifyDocument(
-            fullText: fullText,
-            lower: lower,
-            hasAmount: amountString != nil || ibanInfo != nil || paymentMethod != nil,
-            hasTravel: flight != nil || route != nil || seat != nil || gate != nil,
-            hasHealth: doctor != nil || medication != nil,
-            hasExpiry: expiryDate != nil
-        )
+        let (flight, seat, gate, route, flightRect) = lens == "TRAVEL" ? extractTravelDetails(from: sortedBlocks) : (nil, nil, nil, nil, nil)
+        let (doctor, medication, doctorRect, medRect) = lens == "HEALTH" ? extractHealthDetails(from: sortedBlocks) : (nil, nil, nil, nil)
 
         // 10. Build structured metadata (maximum useful evidence for Home, Brain, Briefing & Lenses)
         var metadata: [String: String] = [:]
         metadata["Document Type"] = docType
+        if let photoSubject { metadata["Photo Shows"] = photoSubject }
         if let merchant { metadata["Merchant / Issuer"] = merchant }
         if let amountString { metadata["Total Amount"] = amountString }
         if let subtotalString { metadata["Subtotal"] = subtotalString }
@@ -244,7 +275,10 @@ final class DocumentIntelligenceService: @unchecked Sendable {
 
         // 11. Generate Clean, Intelligent Title
         let title: String
-        if let merchant {
+        if !isDocument {
+            let header = sortedBlocks.first { !isUiChromeNoise($0.text) && $0.text.count >= 4 }?.text
+            title = photoSubject.map(Self.subjectTitle) ?? header.map { String($0.prefix(48)) } ?? String(localized: "Photo")
+        } else if let merchant {
             title = merchant.lowercased().contains(docType.lowercased()) ? merchant : "\(merchant) — \(docType)"
         } else if let flight, let route {
             title = "\(docType) \(flight) (\(route))"
@@ -262,8 +296,12 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         var summaryParts: [String] = []
         if let merchant {
             summaryParts.append("\(merchant) \(docType)")
-        } else {
+        } else if isDocument || lens == "MEDIA" {
             summaryParts.append(docType)
+        } else {
+            // Nothing recognised: the text itself says more than a made-up description.
+            let lines = sortedBlocks.map(\.text).filter { !isUiChromeNoise($0) && $0 != title }
+            summaryParts.append(lines.isEmpty ? title : String(lines.prefix(3).joined(separator: " ").prefix(120)))
         }
         if let amountString { summaryParts.append(amountString) }
         if let flight { summaryParts.append("Flight \(flight)") }
@@ -288,7 +326,7 @@ final class DocumentIntelligenceService: @unchecked Sendable {
             inferredTitle: title,
             inferredSummary: summary,
             inferredLens: lens,
-            confidence: max(0.60, lensConfidence),
+            confidence: lensConfidence,
             metadata: metadata,
             evidenceCoordinates: evidenceCoordinates,
             detectedExpiryDate: expiryDate
@@ -327,252 +365,14 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         #endif
     }
 
-    /// Fast, synchronous text-only classification entry point shared by PhotoLibraryScanner,
-    /// BatchFilesImporter, and Email import so every ingestion path uses the same whole-word,
-    /// Arabic-proclitic, Tier-1 disambiguation, and currency rules.
+    /// Sorts text with the rules shared with the Kotlin module, for every way of importing.
     func classifyTextOnly(_ rawText: String) -> (lens: String, docType: String, confidence: Float) {
-        let normalized = Self.normalizeArabicNumerals(rawText)
-        let lines = normalized
-            .components(separatedBy: CharacterSet.newlines)
-            .map { $0.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        let blocks = lines.map { TextBlock(text: $0, normalizedRect: .zero, confidence: 1.0) }
-        let fullText = lines.joined(separator: "\n")
-        let lower = fullText.lowercased()
-
-        let (amount, _) = extractTotalAmount(from: blocks)
-        let (_, expiry, _, _) = extractDates(from: blocks)
-        let (flight, seat, gate, route, _) = extractTravelDetails(from: blocks)
-        let (doctor, medication, _, _) = extractHealthDetails(from: blocks)
-
-        return classifyDocument(
-            fullText: fullText,
-            lower: lower,
-            hasAmount: amount != nil,
-            hasTravel: flight != nil || route != nil || seat != nil || gate != nil,
-            hasHealth: doctor != nil || medication != nil,
-            hasExpiry: expiry != nil
-        )
+        classify(rawText, photoLabels: [])
     }
 
-    private func normalizeArabic(_ text: String) -> String {
-        var out = ""
-        out.reserveCapacity(text.count)
-        for scalar in text.unicodeScalars {
-            switch scalar.value {
-            case 0x064B...0x065F, 0x0670, 0x0640: // tashkeel & tatweel
-                continue
-            case 0x0622, 0x0623, 0x0625: // آ أ إ -> ا
-                out.append("\u{0627}")
-            case 0x0649: // ى -> ي
-                out.append("\u{064A}")
-            case 0x0629: // ة -> ه
-                out.append("\u{0647}")
-            default:
-                out.unicodeScalars.append(scalar)
-            }
-        }
-        return out
-    }
-
-    private func matchesWord(_ text: String, _ word: String) -> Bool {
-        let isLatin = word.unicodeScalars.allSatisfy { $0.isASCII }
-        if isLatin {
-            let escaped = NSRegularExpression.escapedPattern(for: word)
-            let pattern = "(?i)(?:^|[^a-z0-9])\(escaped)(?:$|[^a-z0-9])"
-            return text.range(of: pattern, options: .regularExpression) != nil
-        }
-        // Normalize Arabic orthography and allow optional proclitics + definite article (ال / بال / لل / وال / فال / كال)
-        let normText = normalizeArabic(text)
-        let normWord = normalizeArabic(word)
-        let escaped = NSRegularExpression.escapedPattern(for: normWord)
-        let pattern = "(?:^|[\\s\\p{P}])(?:[وفبكل]?ال|[وفبكل])?\(escaped)(?:$|[\\s\\p{P}])"
-        return normText.range(of: pattern, options: .regularExpression) != nil
-    }
-
-    private func matchesAnyWord(_ text: String, _ words: [String]) -> Bool {
-        words.contains { matchesWord(text, $0) }
-    }
-
-    private func countWordMatches(_ text: String, _ words: [String]) -> Int {
-        words.reduce(0) { $0 + (matchesWord(text, $1) ? 1 : 0) }
-    }
-
-    private func classifyDocument(
-        fullText: String,
-        lower: String,
-        hasAmount: Bool,
-        hasTravel: Bool,
-        hasHealth: Bool,
-        hasExpiry: Bool
-    ) -> (lens: String, docType: String, confidence: Float) {
-        // Tier 1: High-precision disambiguation rules (prevents cross-lens traps like
-        // flight invoices, insurance premiums, and visa fees being misclassified as MONEY).
-        let isBoardingPass = matchesAnyWord(lower, ["boarding pass", "بطاقة صعود"]) ||
-            (hasTravel && matchesAnyWord(lower, ["boarding", "gate", "seat", "terminal", "airline", "flight", "pnr", "طيران", "بوابة"]))
-        if isBoardingPass {
-            return ("TRAVEL", "Boarding Pass", 0.94)
-        }
-
-        let isHotelBooking = matchesAnyWord(lower, ["hotel", "resort", "airbnb", "booking.com", "فندق"]) &&
-            matchesAnyWord(lower, ["check-in", "check in", "check-out", "check out", "reservation", "booking", "nights", "room", "حجز"])
-        if isHotelBooking {
-            return ("TRAVEL", "Hotel Booking", 0.92)
-        }
-
-        let isFlightTicket = matchesAnyWord(lower, ["e-ticket", "etkt", "flight", "airline", "itinerary", "departure", "arrival", "airport", "طيران", "تذكرة طيران", "رحلة طيران"]) &&
-            (hasTravel || matchesAnyWord(lower, ["passenger", "pnr", "booking", "airport", "terminal", "مطار", "مسافر", "حجز"]))
-        if isFlightTicket {
-            return ("TRAVEL", "Flight Ticket", 0.91)
-        }
-
-        // Check Travel Visa BEFORE Passport (real visas almost always mention "Passport No."),
-        // and exclude Visa credit/debit cards.
-        let isPaymentCard = matchesAnyWord(lower, ["credit card", "debit card", "mastercard", "contactless", "card ending", "pin entry", "visa debit", "visa credit"])
-            || lower.range(of: #"visa\s*\*+\d{4}"#, options: .regularExpression) != nil
-        if !isPaymentCard && matchesAnyWord(lower, ["visa", "تأشيرة"]) && matchesAnyWord(lower, ["entry", "passport", "embassy", "consulate", "schengen", "valid", "expiry", "سفر", "دخول", "إقامة"]) {
-            return ("TRAVEL", "Visa", 0.92)
-        }
-        if matchesAnyWord(lower, ["passport", "جواز سفر"]) {
-            return ("BUREAUCRACY", "Passport", 0.95)
-        }
-        if matchesAnyWord(lower, ["national id", "iqama", "identity card", "driving license", "driver's license", "driver license", "بطاقة رقم قومي", "هوية وطنية", "رخصة قيادة", "إقامة"]) {
-            let docType = matchesAnyWord(lower, ["license", "رخصة"]) ? "Driver's License" : "ID Card"
-            return ("BUREAUCRACY", docType, 0.93)
-        }
-
-        // Check Prescriptions & Lab Results BEFORE generic insurance+medical so clinic bills/Rx aren't shadowed.
-        let isPrescription = matchesAnyWord(lower, ["prescription", "rx", "وصفة طبية", "روشتة"]) ||
-            (hasHealth && matchesAnyWord(lower, ["tablet", "capsule", "dosage", "pharmacy", "refill", "daily", "صيدلية", "دواء", "قرص"]))
-        if isPrescription {
-            return ("HEALTH", "Prescription", 0.93)
-        }
-
-        let isLabResult = matchesAnyWord(lower, ["lab result", "laboratory", "blood test", "pathology", "radiology", "x-ray", "mri", "ultrasound", "hemoglobin", "cholesterol", "glucose", "hba1c", "cbc", "tsh", "reference range", "تحليل", "مختبر", "معمل", "أشعة", "تقرير طبي", "صورة دم"])
-        if isLabResult {
-            return ("HEALTH", "Lab Result", 0.91)
-        }
-
-        if matchesAnyWord(lower, ["insurance policy", "policy number", "policy #", "بوليصة تأمين", "وثيقة تأمين"]) ||
-            (matchesAnyWord(lower, ["insurance", "تأمين"]) && matchesAnyWord(lower, ["policy", "coverage", "premium", "claim", "vehicle", "car", "medical", "وثيقة", "تغطية"])) {
-            return ("BUREAUCRACY", "Insurance Policy", 0.92)
-        }
-
-        let isDelivery = matchesAnyWord(lower, ["tracking number", "out for delivery", "order confirmed", "order confirmation", "shipment", "aramex", "smsa", "bosta", "dhl", "fedex", "ups", "شحنة", "طرد", "رقم التتبع", "توصيل"])
-        if isDelivery {
-            return ("MONEY", "Order Confirmation", 0.90)
-        }
-
-        // Tier 2: Whole-word weighted scoring across all 5 lenses + shared KMP KeywordDictionary
-        var scores: [String: Int] = ["MONEY": 0, "HEALTH": 0, "TRAVEL": 0, "BUREAUCRACY": 0, "MEDIA": 0]
-        var kmpSubmodule: String? = nil
-
-        let kmpMatches = KeywordDictionary.shared.detectHierarchy(text: fullText)
-        for (lensKey, submodule) in kmpMatches {
-            let normalized = lensKey.uppercased()
-            if scores[normalized] != nil {
-                scores[normalized, default: 0] += 3
-                if kmpSubmodule == nil { kmpSubmodule = submodule }
-            }
-        }
-
-        let moneyWords = [
-            "invoice", "tax invoice", "receipt", "subtotal", "grand total", "total", "vat", "sales tax",
-            "payment", "paid", "amount due", "balance", "bank transfer", "transfer", "instapay", "stc pay",
-            "fawry", "vodafone cash", "iban", "bank statement", "salary", "payroll", "installment",
-            "order summary", "order confirmed", "tracking number", "shipped", "delivery", "amazon", "noon",
-            "talabat", "uber", "careem", "subscription", "electricity", "water bill", "utility", "warranty", "refund",
-            "فاتورة", "إيصال", "ضريبة", "المجموع", "الإجمالي", "المبلغ", "تحويل", "حوالة", "تم التحويل",
-            "إنستا باي", "انستاباي", "فوري", "فودافون كاش", "عملية ناجحة", "رصيد", "حساب بنكي",
-            "كهرباء", "مياه", "اشتراك", "قسط", "ضمان", "شحن", "طلب", "جنيه", "ريال", "درهم", "دينار"
-        ]
-        let healthWords = [
-            "doctor", "clinic", "hospital", "patient", "pharmacy", "medical", "diagnosis", "dosage",
-            "tablet", "capsule", "dental", "dentist", "vaccine", "allergy", "blood", "symptom", "surgery",
-            "دواء", "وصفة", "صيدلية", "مستشفى", "عيادة", "طبيب", "دكتور", "تحليل", "مختبر", "أشعة"
-        ]
-        let travelWords = [
-            "flight", "airline", "boarding", "terminal", "airport", "hotel", "resort", "check-in",
-            "check-out", "booking", "reservation", "itinerary", "departure", "arrival", "passenger",
-            "pnr", "airbnb", "expedia", "luggage", "baggage",
-            "طيران", "رحلة", "تذكرة", "سفر", "فندق", "حجز", "تأشيرة", "مطار", "مسافر"
-        ]
-        let bureaucracyWords = [
-            "contract", "lease", "agreement", "tenancy", "license", "permit", "ministry", "government",
-            "certificate", "registration", "notary", "legal", "tax id", "insurance", "policy", "vehicle",
-            "vin", "diploma", "degree", "transcript", "embassy", "municipality",
-            "عقد", "إيجار", "اتفاقية", "هوية", "إقامة", "رخصة", "تأمين", "وثيقة", "شهادة", "حكومة", "وزارة"
-        ]
-        let mediaWords = [
-            "recipe", "ingredients", "tablespoon", "teaspoon", "preheat", "book review", "chapter",
-            "author", "movie", "episode", "season", "podcast", "watchlist", "album", "playlist",
-            "مقال", "كتاب", "فيلم", "مسلسل", "بودكاست"
-        ]
-
-        scores["MONEY", default: 0] += countWordMatches(lower, moneyWords) * 2
-        scores["HEALTH", default: 0] += countWordMatches(lower, healthWords) * 3
-        scores["TRAVEL", default: 0] += countWordMatches(lower, travelWords) * 3
-        scores["BUREAUCRACY", default: 0] += countWordMatches(lower, bureaucracyWords) * 3
-        scores["MEDIA", default: 0] += countWordMatches(lower, mediaWords) * 2
-
-        if hasAmount { scores["MONEY", default: 0] += 3 }
-        if hasTravel { scores["TRAVEL", default: 0] += 4 }
-        if hasHealth { scores["HEALTH", default: 0] += 4 }
-        if hasExpiry && scores["BUREAUCRACY", default: 0] > 0 { scores["BUREAUCRACY", default: 0] += 2 }
-
-        let sorted = scores.sorted { $0.value > $1.value }
-        let top = sorted.first!
-
-        // Require a real minimum score (>= 3) before assigning a lens; otherwise stay honestly GENERAL.
-        if top.value < 3 {
-            return ("GENERAL", "Document", 0.50)
-        }
-
-        let lens = top.key
-        let docType: String
-        switch lens {
-        case "MONEY":
-            if matchesAnyWord(lower, ["transfer", "instapay", "stc pay", "iban", "تحويل"]) {
-                docType = "Bank Transfer"
-            } else if matchesAnyWord(lower, ["bank statement", "statement", "رصيد"]) {
-                docType = "Bank Statement"
-            } else if matchesAnyWord(lower, ["order summary", "order confirmed", "tracking number", "shipped", "delivery", "شحن"]) {
-                docType = "Order Confirmation"
-            } else if matchesAnyWord(lower, ["electricity", "water bill", "utility", "كهرباء", "مياه"]) {
-                docType = "Utility Bill"
-            } else if matchesAnyWord(lower, ["subscription", "اشتراك"]) {
-                docType = "Subscription"
-            } else if matchesAnyWord(lower, ["invoice", "tax invoice", "فاتورة"]) {
-                docType = "Invoice"
-            } else {
-                docType = "Receipt"
-            }
-        case "HEALTH":
-            docType = matchesAnyWord(lower, ["prescription", "rx", "وصفة"]) ? "Prescription" : "Medical Record"
-        case "TRAVEL":
-            docType = matchesAnyWord(lower, ["hotel", "resort", "فندق"]) ? "Hotel Booking" : "Travel Document"
-        case "BUREAUCRACY":
-            if matchesAnyWord(lower, ["contract", "lease", "عقد", "إيجار"]) {
-                docType = "Contract"
-            } else if matchesAnyWord(lower, ["certificate", "diploma", "شهادة"]) {
-                docType = "Certificate"
-            } else {
-                docType = "Official Document"
-            }
-        case "MEDIA":
-            if matchesAnyWord(lower, ["recipe", "ingredients"]) {
-                docType = "Recipe"
-            } else if matchesAnyWord(lower, ["movie", "episode", "فيلم", "مسلسل"]) {
-                docType = "Watchlist Item"
-            } else {
-                docType = kmpSubmodule?.capitalized ?? "Saved Note"
-            }
-        default:
-            docType = "Document"
-        }
-
-        let confidence = min(0.97, Float(top.value) / 12.0 + 0.55)
-        return (lens, docType, confidence)
+    func classify(_ rawText: String, photoLabels: [String]) -> (lens: String, docType: String, confidence: Float) {
+        let category = CaptureClassifier.shared.classify(text: rawText, photoLabels: photoLabels)
+        return (category.lens, category.documentType, category.confidence)
     }
 
     /// Converts Arabic-Indic (٠-٩) and Extended Arabic-Indic (۰-۹) numerals plus Arabic decimal/thousands
@@ -690,7 +490,7 @@ final class DocumentIntelligenceService: @unchecked Sendable {
 
         for b in blocks {
             let lower = b.text.lowercased()
-            let hasExpiryKeyword = lower.contains("exp") || lower.contains("expiry") || lower.contains("valid until") ||
+            let hasExpiryKeyword = lower.range(of: #"\bexp(?:iry|ires?|iration)?\b"#, options: .regularExpression) != nil || lower.contains("valid until") ||
                 lower.contains("valid thru") || lower.contains("due") || lower.contains("انتهاء") || lower.contains("صالح حتى")
             let nsString = b.text as NSString
             let matches = regex.matches(in: b.text, range: NSRange(location: 0, length: nsString.length))
@@ -834,7 +634,7 @@ final class DocumentIntelligenceService: @unchecked Sendable {
 
         let flightPattern = #"(?i)\b(?:flight|flt)[\s#:]*([A-Z0-9]{2,3}\s*\d{2,4})\b"#
         let seatPattern = #"(?i)\b(?:seat)[\s#:]*([0-9]{1,2}[A-K])\b"#
-        let gatePattern = #"(?i)\b(?:gate)[\s#:]*([A-Z0-9]{1,4})\b"#
+        let gatePattern = #"(?i)\bgate[\s#:]+([A-Z]?[0-9]{1,3}[A-Z]?)\b"#
         let routePattern = #"\b([A-Z]{3})\s*(?:->|→|-|to|TO)\s*([A-Z]{3})\b"#
 
         let flightRegex = try? NSRegularExpression(pattern: flightPattern)
@@ -878,8 +678,9 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         var doctorRect: CGRect?
         var medRect: CGRect?
 
-        let doctorPattern = #"(?i)\b((?:Dr\.?|د\.)\s*[A-Za-z\u0600-\u06FF]+(?:\s+[A-Za-z\u0600-\u06FF]+){0,2})"#
-        let medPattern = #"(?i)\b([A-Za-z]{4,24}\s+\d{1,4}\s*(?:mg|mcg|ml|g))\b"#
+        // "Dr" needs a dot or space after it, or "drive" and "dress" become doctors.
+        let doctorPattern = #"(?i)\b((?:Dr\.\s*|Dr\s+|د\.\s*)[A-Za-z\u0600-\u06FF]+(?:\s+[A-Za-z\u0600-\u06FF]+){0,2})"#
+        let medPattern = #"(?i)\b([A-Za-z]{4,24}\s+\d{1,4}\s*(?:mg|mcg|ml))\b"#
         let doctorRegex = try? NSRegularExpression(pattern: doctorPattern)
         let medRegex = try? NSRegularExpression(pattern: medPattern)
 
@@ -931,31 +732,18 @@ final class DocumentIntelligenceService: @unchecked Sendable {
     }
     #endif
 
-    /// When Apple Intelligence (iOS 26+ FoundationModels) is available, asks the on-device model
-    /// to refine lens, title and summary from the OCR text with guided generation. The model never
-    /// raises confidence: the result still goes through review like any deterministic result.
-    /// Fails closed to the deterministic result on any error, invalid value, or Arabic text.
-    private func refineWithAppleIntelligence(_ base: DocumentAnalysisResult) async -> DocumentAnalysisResult {
-        let excerpt = String(base.rawText.prefix(1200))
-        guard let reply = await AppleIntelligenceBridge.shared.refineDocument(ocrExcerpt: excerpt) else {
-            return base
-        }
-
-        let allowedLenses: Set<String> = ["MONEY", "TRAVEL", "HEALTH", "BUREAUCRACY", "MEDIA", "GENERAL"]
-        let aiLens = reply.lens.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        let validLens = allowedLenses.contains(aiLens) ? aiLens : base.inferredLens
-
-        let aiTitle = reply.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let validTitle = (aiTitle.count >= 3 && aiTitle.count <= 60) ? aiTitle : base.inferredTitle
-
-        let aiSummary = reply.summary.trimmingCharacters(in: .whitespacesAndNewlines)
-        let validSummary = (aiSummary.count >= 6 && aiSummary.count <= 220) ? aiSummary : base.inferredSummary
-
+    /// Uses the model's title and summary when they are usable.
+    private func applyWording(
+        of reply: AppleIntelligenceBridge.DocumentRefinementResult,
+        to base: DocumentAnalysisResult
+    ) -> DocumentAnalysisResult {
+        let title = reply.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let summary = reply.summary.trimmingCharacters(in: .whitespacesAndNewlines)
         return DocumentAnalysisResult(
             rawText: base.rawText,
-            inferredTitle: validTitle,
-            inferredSummary: validSummary,
-            inferredLens: validLens,
+            inferredTitle: (3...60).contains(title.count) ? title : base.inferredTitle,
+            inferredSummary: (6...220).contains(summary.count) ? summary : base.inferredSummary,
+            inferredLens: base.inferredLens,
             confidence: base.confidence,
             metadata: base.metadata,
             evidenceCoordinates: base.evidenceCoordinates,
@@ -963,19 +751,55 @@ final class DocumentIntelligenceService: @unchecked Sendable {
         )
     }
 
-    private func fallbackResult(for label: String) -> DocumentAnalysisResult {
-        let now = Date()
+    /// A picture without text. It is General, not MEDIA: that lens is the films and books watchlist.
+    private func photoResult(subject: String?) -> DocumentAnalysisResult {
         let df = DateFormatter()
         df.dateStyle = .medium
+        let date = df.string(from: Date())
+        let name = subject.map(Self.subjectTitle) ?? String(localized: "Photo")
+        var metadata = ["Document Type": "Photo", "Date": date]
+        if let subject { metadata["Photo Shows"] = subject }
         return DocumentAnalysisResult(
             rawText: "",
-            inferredTitle: "\(label) \(df.string(from: now))",
-            inferredSummary: "Captured on \(df.string(from: now)).",
-            inferredLens: "MEDIA",
+            inferredTitle: "\(name) \(date)",
+            inferredSummary: name,
+            inferredLens: "GENERAL",
             confidence: 0.5,
-            metadata: ["Type": label, "Date": df.string(from: now)],
+            metadata: metadata,
             evidenceCoordinates: [:],
             detectedExpiryDate: nil
         )
+    }
+
+    /// The user's language for a name from the shared `PhotoSubject`.
+    static func subjectTitle(_ subject: String) -> String {
+        switch subject {
+        case "Receipt": return String(localized: "Receipt")
+        case "Payment Card": return String(localized: "Payment Card")
+        case "Passport": return String(localized: "Passport")
+        case "Medicine": return String(localized: "Medicine")
+        case "Ticket": return String(localized: "Ticket")
+        case "Cat": return String(localized: "Cat")
+        case "Dog": return String(localized: "Dog")
+        case "Food": return String(localized: "Food")
+        case "Drink": return String(localized: "Drink")
+        case "People": return String(localized: "People")
+        case "Animal": return String(localized: "Animal")
+        case "Car": return String(localized: "Car")
+        case "Vehicle": return String(localized: "Vehicle")
+        case "Flowers": return String(localized: "Flowers")
+        case "Handwritten Note": return String(localized: "Handwritten Note")
+        case "Document": return String(localized: "Document")
+        case "Artwork": return String(localized: "Artwork")
+        case "Beach": return String(localized: "Beach")
+        case "Sunset": return String(localized: "Sunset")
+        case "Sea": return String(localized: "Sea")
+        case "Mountains": return String(localized: "Mountains")
+        case "City": return String(localized: "City")
+        case "Home": return String(localized: "Home")
+        case "Plants": return String(localized: "Plants")
+        case "Landscape": return String(localized: "Landscape")
+        default: return subject
+        }
     }
 }
