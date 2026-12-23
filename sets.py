@@ -2,16 +2,13 @@
 import json,sys,time,urllib.request as u,urllib.parse as p,os
 from concurrent.futures import ThreadPoolExecutor as T
 H={'User-Agent':'vision-eval/1.0'}; D=sys.argv[1]; os.makedirs(D,exist_ok=True)
-SETS=[('MONEY','receipts','mychen76/invoices-and-receipts_ocr_v1',[0,40,90,140,190,260,330,400,500,600,700,800]),
-('MONEY','arinvoice','KhalfounMehdi/arabic-latin-invoices-synthetic',[0,7,15,22,31,40,55,70]),
-('HEALTH','tnmedicine','Malek-Messaoudi/Tunisian_Medicine_Boxes',[0,5,12,20,28,36,45,52]),
-('HEALTH','prescription','chinmays18/medical-prescription-dataset',[0,10,25,40]),
-('GENERAL','food','ethz/food101',[0,1500,4000,9000,20000,40000]),
-('GENERAL','pets','microsoft/cats_vs_dogs',[0,300,13000,18000]),
-('GENERAL','scenes','lmms-lab/COCO-Caption',[0,60,130,250,400,700,900,1500]),
-('GENERAL','screens','Voxel51/rico',[0,50,100,200,300]),
-('GENERAL','screens2','rootsautomation/ScreenSpot',[0,300,600,900,1200,1500]),
-('GENERAL','olddocs','jordyvl/rvl_cdip_100_examples_per_class',[0,60,150,220,300,370,450])]
+SETS=[('MONEY','receipts','mychen76/invoices-and-receipts_ocr_v1',[510,550,620,650,680,720,750,780,820,850,880,900]),
+('MONEY','arinvoice','KhalfounMehdi/arabic-latin-invoices-synthetic',[3,11,18,27,35,48,61,83,90,99]),
+('HEALTH','tnmedicine','Malek-Messaoudi/Tunisian_Medicine_Boxes',[2,8,16,24,32,40,49,57,63,70]),
+('GENERAL','food','ethz/food101',[800,2500,30000]),
+('GENERAL','pets','microsoft/cats_vs_dogs',[100,15000]),
+('GENERAL','screens','Voxel51/rico',[20,75,130,170,230,260,340,400,450,500]),
+('GENERAL','olddocs','jordyvl/rvl_cdip_100_examples_per_class',[30,90,180,260,330,410,480,520,900])]
 def j(x):
     for i in range(3):
         try: return json.loads(u.urlopen(u.Request(x,headers=H),timeout=30).read())

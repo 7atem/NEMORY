@@ -5,13 +5,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [xcode-27, macos-26, macos-15-intel]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - run: python3 sets.py set
-      - run: swiftc -parse-as-library probe2.swift -o probe2 && ./probe2
       - run: swift --version && swiftc -parse-as-library -O probe.swift -o probe && ./probe set
   app-xcode27:
     runs-on: xcode-27
