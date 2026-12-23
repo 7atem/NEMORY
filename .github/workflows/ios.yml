@@ -170,9 +170,9 @@ jobs:
 
   ios-ipa:
     name: iOS Release IPA
-    # Intel runners have their own queue: arm64 ones are often unavailable and the job is dropped
-    # after 15 minutes. Only this device build can move; the tests need an arm64 simulator.
-    runs-on: macos-15-intel
+    # Xcode 27 is needed for Apple's on-device model to see images (`#if compiler(>=6.4)`), and
+    # it exists only on this arm64 image. A job dropped from a full queue can be re-run.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -183,25 +183,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Install Android SDK required by Gradle configuration
         run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0'
-      - name: Select Apple toolchain
+      - name: Check Apple toolchain
         run: |
           set -euo pipefail
           mkdir -p iosApp/build
-          XCODE_APP="/Applications/Xcode_${XCODE_VERSION}.app"
-          if [ ! -d "$XCODE_APP" ]; then
-            XCODE_APP=$(ls -d /Applications/Xcode_26.*.app 2>/dev/null | sort -V | tail -n 1 || true)
-          fi
-          if [ -z "$XCODE_APP" ] || [ ! -d "$XCODE_APP" ]; then
-            XCODE_APP="/Applications/Xcode.app"
-          fi
-          if [ ! -d "$XCODE_APP" ]; then
-            echo "::error::No Xcode installation found on this runner image"
-            ls -d /Applications/Xcode*.app || true
-            exit 1
-          fi
-          echo "Using Xcode: $XCODE_APP"
-          sudo xcode-select -s "$XCODE_APP/Contents/Developer"
           xcodebuild -version
+          xcodebuild -version | grep -q "^Xcode 27" || { echo "::error::The release app must be built with Xcode 27"; exit 1; }
       - name: Generate Xcode project
         run: |
           set -euo pipefail
