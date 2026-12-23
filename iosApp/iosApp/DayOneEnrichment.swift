@@ -316,7 +316,7 @@ final class PhotoLibraryScanner: ObservableObject {
                     return nil
                 }
                 guard !Task.isCancelled else { return nil }
-                return Self.readPhoto(image)
+                return await Self.readPhoto(image)
             }.value
 
             if let reading {
@@ -486,7 +486,7 @@ final class PhotoLibraryScanner: ObservableObject {
                     return nil
                 }
                 guard !Task.isCancelled else { return nil }
-                return Self.readPhoto(image)
+                return await Self.readPhoto(image)
             }.value
 
             guard isCurrentScan(scan) else { return }
@@ -738,8 +738,8 @@ final class PhotoLibraryScanner: ObservableObject {
     }
 
     /// Photos without text cannot be documents, so they are not looked at any further.
-    private nonisolated static func readPhoto(_ image: UIImage) -> PhotoReading {
-        let text = performFastOcr(on: image)
+    private nonisolated static func readPhoto(_ image: UIImage) async -> PhotoReading {
+        let text = await readText(in: image)
         guard !text.isEmpty, let cgImage = image.cgImage else { return PhotoReading(text: text, labels: []) }
         let labels = autoreleasepool {
             DocumentIntelligenceService.photoLabels(using: VNImageRequestHandler(
@@ -751,29 +751,11 @@ final class PhotoLibraryScanner: ObservableObject {
         return PhotoReading(text: text, labels: labels)
     }
 
-    func performFastOcr(on image: UIImage) -> String {
-        Self.performFastOcr(on: image)
-    }
-
-    nonisolated static func performFastOcr(on image: UIImage) -> String {
-        autoreleasepool {
-            guard let cgImage = image.cgImage else { return "" }
-            let request = VNRecognizeTextRequest()
-            request.recognitionLevel = .accurate
-            request.usesLanguageCorrection = false
-            request.recognitionLanguages = DocumentIntelligenceService.recognitionLanguages
-
-            let orientation = cgImageOrientation(from: image.imageOrientation)
-            let handler = VNImageRequestHandler(cgImage: cgImage, orientation: orientation, options: [:])
-            do {
-                try handler.perform([request])
-                guard let observations = request.results else { return "" }
-                let lines = observations.compactMap { $0.topCandidates(1).first?.string }
-                return lines.joined(separator: "\n")
-            } catch {
-                return ""
-            }
-        }
+    nonisolated static func readText(in image: UIImage) async -> String {
+        guard let cgImage = image.cgImage else { return "" }
+        return await TextReader.read(cgImage, orientation: cgImageOrientation(from: image.imageOrientation))
+            .map(\.text)
+            .joined(separator: "\n")
     }
 
     private nonisolated static func cgImageOrientation(from orientation: UIImage.Orientation) -> CGImagePropertyOrientation {
@@ -1181,7 +1163,7 @@ final class BatchFilesImporter: ObservableObject {
                     let thumb = doc.page(at: 0)?.thumbnail(of: CGSize(width: 1000, height: 1400), for: .mediaBox) ?? UIImage()
                     if text.count < 15 {
                         // Scanned PDF without embedded text layer: run bilingual Vision OCR on page 1.
-                        let ocr = PhotoLibraryScanner.performFastOcr(on: thumb)
+                        let ocr = await PhotoLibraryScanner.readText(in: thumb)
                         if !ocr.isEmpty { text = ocr }
                     }
                     return (text, thumb)

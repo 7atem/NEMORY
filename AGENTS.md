@@ -279,8 +279,9 @@ trade-off for local search performance; the settings privacy summary discloses i
 ### How iOS sorts photos and screenshots
 
 `DocumentIntelligenceService.analyze` reads text, barcodes and image labels with Vision, then sorts.
-- Vision's `recognitionLanguages` must list `ar-SA` first. With `en-US` first it returns no Arabic
-  text at all; Arabic first reads both languages.
+- All text reading goes through `TextReader`. It lists `ar-SA` first (with `en-US` first Vision returns
+  no Arabic), uses `RecognizeTextRequest` on iOS 18+ because `VNRecognizeTextRequest` can stall or
+  silently return nothing on iOS 27, and limits every attempt in time. Do not call Vision OCR directly.
 - `CaptureClassifier` (KMP `shared/.../intelligence`) holds the bilingual sorting rules for every iOS
   import path. A category needs a phrase typical of the document plus another sign, or several signs;
   otherwise the item is `GENERAL`. Never let one everyday word or a price decide. Add each real

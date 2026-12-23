@@ -21,13 +21,13 @@ final class PhotoRecognitionTests: XCTestCase {
         }
     }
 
-    private func requireTextRecognition() throws {
-        let sample = PhotoLibraryScanner.performFastOcr(on: picture(["Hello world"]))
+    private func requireTextRecognition() async throws {
+        let sample = await PhotoLibraryScanner.readText(in: picture(["Hello world"]))
         try XCTSkipIf(sample.isEmpty, "Text recognition is not available on this simulator")
     }
 
     func testArabicBillIsReadAndFiledUnderMoney() async throws {
-        try requireTextRecognition()
+        try await requireTextRecognition()
         let result = await DocumentIntelligenceService.shared.analyze(
             image: picture(["شركة الكهرباء", "المبلغ المستحق ٢٥٠ جنيه", "تاريخ الاستحقاق ٢٠٢٦/١٢/٣٠"])
         )
@@ -37,13 +37,13 @@ final class PhotoRecognitionTests: XCTestCase {
     }
 
     func testMixedScreenshotKeepsBothLanguages() async throws {
-        try requireTextRecognition()
-        let text = PhotoLibraryScanner.performFastOcr(on: picture(["InstaPay", "عملية ناجحة", "Transfer to Ahmed Ali"]))
+        try await requireTextRecognition()
+        let text = await PhotoLibraryScanner.readText(in: picture(["InstaPay", "عملية ناجحة", "Transfer to Ahmed Ali"]))
         XCTAssertTrue(text.contains("InstaPay") && text.contains("ناجحة"), text)
     }
 
     func testChatIsNotTurnedIntoADocument() async throws {
-        try requireTextRecognition()
+        try await requireTextRecognition()
         let result = await DocumentIntelligenceService.shared.analyze(
             image: picture(["Drive safe, see you at the table tonight", "Bring the phone charger please", "Your battery is always empty"])
         )
@@ -58,6 +58,16 @@ final class PhotoRecognitionTests: XCTestCase {
         let result = await DocumentIntelligenceService.shared.analyze(image: blank)
         XCTAssertEqual(result.inferredLens, "GENERAL")
         XCTAssertTrue(result.rawText.isEmpty)
+    }
+
+    func testAStalledReaderIsGivenUpOn() async {
+        let stalled = await TextReader.withTimeLimit(0.2) { () async -> Int in
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            return 1
+        }
+        guard case .timedOut = stalled else { return XCTFail("should have timed out") }
+        let quick = await TextReader.withTimeLimit(5) { () async -> Int in 2 }
+        guard case .finished(2) = quick else { return XCTFail("should have finished") }
     }
 
     func testModelDecidesOnlyUnclearCases() {

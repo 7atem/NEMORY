@@ -44,10 +44,6 @@ final class DocumentIntelligenceService: @unchecked Sendable {
 
     private init() {}
 
-    /// Order matters: Vision reads no Arabic at all when English is listed first, while Arabic first
-    /// reads Arabic, English and mixed images correctly (measured on macOS Vision, OCR revision 3).
-    nonisolated static let recognitionLanguages = ["ar-SA", "en-US"]
-
     /// Reads the text and barcodes in an image, names what it shows, and sorts it.
     func analyze(image: UIImage) async -> DocumentAnalysisResult {
         #if canImport(Vision)
@@ -113,41 +109,19 @@ final class DocumentIntelligenceService: @unchecked Sendable {
     }
 
     private func readImage(cgImage: CGImage, orientation: UIImage.Orientation) async -> ([TextBlock], BarcodeInfo?, [String]) {
-        await withCheckedContinuation { continuation in
-            let cgOrientation = cgImageOrientation(from: orientation)
+        let cgOrientation = cgImageOrientation(from: orientation)
+        let blocks = await TextReader.read(cgImage, orientation: cgOrientation).map {
+            TextBlock(text: Self.normalizeArabicNumerals($0.text), normalizedRect: $0.rect, confidence: $0.confidence)
+        }
+        let (barcode, labels): (BarcodeInfo?, [String]) = await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 autoreleasepool {
-                    let textRequest = VNRecognizeTextRequest()
-                    textRequest.recognitionLevel = .accurate
-                    textRequest.usesLanguageCorrection = true
-                    textRequest.recognitionLanguages = Self.recognitionLanguages
-
                     let barcodeRequest = VNDetectBarcodesRequest()
 
                     let handler = VNImageRequestHandler(cgImage: cgImage, orientation: cgOrientation, options: [:])
                     // Separate passes, so one that is unavailable does not lose the others' results.
-                    try? handler.perform([textRequest])
                     try? handler.perform([barcodeRequest])
                     let labels = Self.photoLabels(using: handler)
-
-                    var blocks: [TextBlock] = []
-                    if let observations = textRequest.results {
-                        for obs in observations {
-                            guard let candidate = obs.topCandidates(1).first else { continue }
-                            let visionRect = obs.boundingBox
-                            let uikitRect = CGRect(
-                                x: visionRect.origin.x,
-                                y: 1.0 - visionRect.origin.y - visionRect.size.height,
-                                width: visionRect.size.width,
-                                height: visionRect.size.height
-                            )
-                            let raw = candidate.string.trimmingCharacters(in: .whitespacesAndNewlines)
-                            let text = Self.normalizeArabicNumerals(raw)
-                            if !text.isEmpty {
-                                blocks.append(TextBlock(text: text, normalizedRect: uikitRect, confidence: candidate.confidence))
-                            }
-                        }
-                    }
 
                     var barcode: BarcodeInfo? = nil
                     if let firstBarcode = barcodeRequest.results?.first(where: { !($0.payloadStringValue ?? "").isEmpty }),
@@ -166,10 +140,11 @@ final class DocumentIntelligenceService: @unchecked Sendable {
                         )
                     }
 
-                    continuation.resume(returning: (blocks, barcode, labels))
+                    continuation.resume(returning: (barcode, labels))
                 }
             }
         }
+        return (blocks, barcode, labels)
     }
 
     /// What Vision is sure the image shows. Empty when it cannot tell.
