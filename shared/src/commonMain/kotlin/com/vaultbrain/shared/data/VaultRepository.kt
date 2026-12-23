@@ -24,6 +24,8 @@ class VaultRepository(
     private val database: SharedVaultDatabase,
     /** Optional meaning-based ranking added after keyword matches (iOS search and Brain). */
     private val semanticSearch: SemanticSearch? = null,
+    /** Turns a saved photo path into its present one; iOS moves the app folder when it updates. */
+    private val currentMediaPath: (String) -> String = { it },
 ) {
 
     private val items get() = database.vaultItemDao()
@@ -163,8 +165,11 @@ class VaultRepository(
         return id
     }
 
-    suspend fun deleteItem(id: String) {
+    /** Deletes an item and returns the name of its stored photo if no other item uses it. */
+    suspend fun deleteItem(id: String): String? {
+        val fileName = items.getById(id)?.capturedImageUri?.substringAfterLast('/')
         items.deleteById(id)
+        return fileName?.takeIf { it.isNotBlank() && items.countItemsUsingMedia(it) == 0 }
     }
 
     // region Collections
@@ -443,7 +448,7 @@ class VaultRepository(
             lensTags = parseLensTags(lensTags),
             createdAtMillis = createdAt,
             updatedAtMillis = updatedAt,
-            capturedImageUri = capturedImageUri,
+            capturedImageUri = capturedImageUri?.let(currentMediaPath),
             userNotes = userNotes,
             isArchived = isArchived,
             isPinned = isPinned,
@@ -641,7 +646,7 @@ class VaultRepository(
             createdAtMillis = createdAt,
             lensTags = parseLensTags(lensTags),
             isPinned = isPinned,
-            capturedImageUri = capturedImageUri,
+            capturedImageUri = capturedImageUri?.let(currentMediaPath),
         )
     }
 

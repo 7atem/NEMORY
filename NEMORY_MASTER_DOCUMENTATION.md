@@ -24,7 +24,7 @@
 > Gmail/tasks linking is not implemented by this change. See
 > [Dynamic Brain roadmap](DYNAMIC_BRAIN_ROADMAP.md) for audited planner and sync gaps.
 > **Last revised:** 2026-09-06
-> **Applies to:** Current candidate worktree: Nemory `1.1.2` (`versionCode 15`); release candidate `v1.1.2-rc2`.
+> **Applies to:** Current candidate: Nemory `1.3.7` (`versionCode 23`).
 > **Android application ID:** `com.nemory.app`
 > **Repository package namespace:** primarily `com.vaultbrain.*`
 > **Current Room schema:** 20
@@ -91,8 +91,8 @@ The product's defining principles are:
 
 ### 1.1 Current release snapshot
 
-**Current published release:** 1.1.1 / versionCode 10
-**Current development candidate:** 1.1.2 / versionCode 15 (release candidate `v1.1.2-rc2`)
+**Current published release:** 1.3.6 / versionCode 22
+**Current development candidate:** 1.3.7 / versionCode 23
 
 | Item | Current value |
 |---|---|
@@ -815,6 +815,8 @@ Documentation cannot substitute for verifying the exact shipped SDKs and endpoin
 ### 6.4 Retention and deletion
 
 - Vault items remain until the user deletes them or clears application data.
+- Deleting an item also deletes its stored photo or PDF (unless another item uses the same
+  file), its search vectors and its queued alerts, on both platforms.
 - Deleting a collection does not delete its items.
 - Archived collections retain memberships for restoration.
 - Calendar and other external records are bounded by connector retention and sync
@@ -1143,6 +1145,7 @@ Useful official references:
 - [ ] Increment `versionCode` and set the intended `versionName`.
 - [ ] Confirm application ID, name, icons, and adaptive icon rendering.
 - [ ] Build and install the signed, minified release artifact.
+- [ ] Run `scripts/check_page_size.py` on it (16 KB memory pages, required by Google Play).
 - [ ] Run unit, migration, and targeted instrumentation tests.
 - [ ] Re-run the physical matrix for changed device-dependent features.
 - [ ] Confirm Room schema JSON and migrations are committed.

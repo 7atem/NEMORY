@@ -16,9 +16,9 @@ The rest of this note is the original research, kept for its reasoning and sourc
 
 | Job | Android | iOS |
 |---|---|---|
-| Text recognition (OCR) | ML Kit, Latin script only | Apple Vision `VNRecognizeTextRequest`, `en-US` + `ar-SA` |
+| Text recognition (OCR) | ML Kit, Latin script only | Apple Vision `VNRecognizeTextRequest`, `ar-SA` then `en-US` (English first returns no Arabic) |
 | Language model | Qwen3-VL-2B (GGUF, llama.cpp on the CPU, about 1.55 GB download); Gemini Nano text fallback; Gemma 3 1B download fallback | Apple Foundation Models (iOS 26, Apple Intelligence devices) |
-| Image understanding | ML Kit labels and barcodes, TFLite classifier; CPU vision with Qwen3-VL is disabled because one receipt took about 50 minutes | Vision barcodes and OCR |
+| Image understanding | ML Kit labels and barcodes, TFLite classifier; CPU vision with Qwen3-VL is disabled because one receipt took about 50 minutes | Vision barcodes, OCR and image labels; from iOS 27, Foundation Models sees the image (needs an Xcode 27 build) |
 | Search embeddings | All-MiniLM (English) and MobileCLIP, 100 dimensions, ObjectBox | None (keyword search) |
 
 ## The three gaps that matter most

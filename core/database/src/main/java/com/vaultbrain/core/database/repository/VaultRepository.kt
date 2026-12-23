@@ -22,6 +22,8 @@ import com.vaultbrain.shared.database.entity.PersonalCollectionSuggestionEntity
 import com.vaultbrain.core.database.mapper.VaultItemMapper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import java.util.UUID
@@ -37,7 +39,8 @@ open class VaultRepository @Inject constructor(
     private val auditLogDao: AuditLogDao,
     private val notificationQueueDao: NotificationQueueDao,
     private val personalCollectionDao: PersonalCollectionDao,
-    private val personalCollectionSuggestionDao: PersonalCollectionSuggestionDao
+    private val personalCollectionSuggestionDao: PersonalCollectionSuggestionDao,
+    private val deletedItemCleaners: Set<@JvmSuppressWildcards DeletedItemCleaner> = emptySet()
 ) {
 
     fun observeActiveCollections(): Flow<List<PersonalCollection>> =
@@ -460,9 +463,24 @@ open class VaultRepository @Inject constructor(
 
     suspend fun delete(item: VaultItem) {
         if (DecoySessionState.isDecoy.value) return
+        // The stored row, not the caller's copy, says which photo belongs to this item.
+        val mediaUri = vaultItemDao.getById(item.id)?.capturedImageUri
         vaultItemDao.delete(VaultItemMapper.toEntity(item))
         auditLogDao.insert(AuditLogEntity(action = "DELETE", itemId = item.id))
+        // Leaving the screen must not stop halfway and keep the deleted document's photo.
+        withContext(NonCancellable) {
+            notificationQueueDao.deleteForTarget(item.id)
+            val unusedMediaUri = mediaUri?.takeIf { uri ->
+                val fileName = uri.substringAfterLast('/')
+                fileName.isNotBlank() && vaultItemDao.countItemsUsingMedia(fileName) == 0
+            }
+            deletedItemCleaners.forEach { it.onItemDeleted(item.id, unusedMediaUri) }
+        }
     }
+
+    /** Every item id, including archived and hidden items. Null in decoy mode: "unknown", not "none". */
+    suspend fun getAllItemIds(): Set<String>? =
+        if (DecoySessionState.isDecoy.value) null else vaultItemDao.getAllIds().toSet()
 
     suspend fun search(query: String): List<VaultItem> {
         val ftsQuery = buildFtsQuery(query) ?: return emptyList()

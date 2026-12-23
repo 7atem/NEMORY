@@ -19,7 +19,7 @@ object IosLensMapping {
     private val TRAVEL_DATE_KEYS = listOf("Departure Date", "Check-in", "Check-in Date", "Date")
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** iOS document types (see `classifyDocument` in DocumentIntelligenceService.swift). */
+    /** iOS document types (see `CaptureClassifier`). */
     private val DOCUMENT_TYPES = mapOf(
         "boarding pass" to Classification.TICKET,
         "flight ticket" to Classification.TICKET,
@@ -28,6 +28,7 @@ object IosLensMapping {
         "id card" to Classification.IDENTITY_DOCUMENT,
         "driver's license" to Classification.DRIVERS_LICENSE,
         "prescription" to Classification.PRESCRIPTION,
+        "medicine" to Classification.PRESCRIPTION,
         "lab result" to Classification.LAB_RESULT,
         "medical record" to Classification.MEDICAL_RECORD,
         "receipt" to Classification.RECEIPT,
@@ -37,7 +38,10 @@ object IosLensMapping {
         "bank statement" to Classification.BANK_STATEMENT,
         "bank transfer" to Classification.BANK_STATEMENT,
         "contract" to Classification.LEGAL_DOCUMENT,
-        "warranty" to Classification.WARRANTY_CARD
+        "warranty" to Classification.WARRANTY_CARD,
+        "recipe" to Classification.RECIPE,
+        "film or series" to Classification.MOVIE,
+        "book" to Classification.BOOK
     )
 
     fun map(detail: VaultItemDetail, parseDate: (String) -> Long?): LensItem {

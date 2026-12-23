@@ -45,6 +45,12 @@ class EmbeddingBackfillWorker @AssistedInject constructor(
             prefs.edit().putString(KEY_MODEL_ID, embeddingModel.modelId).apply()
             Log.i(TAG, "Embedding model changed to ${embeddingModel.modelId}; re-embedding the vault")
         }
+        // Vectors left by items deleted before deletion cleaned them up, or re-added by an indexing
+        // run that was in progress. Read the index first so an item saved meanwhile is kept.
+        val indexed = vectorStore.indexedItemIds()
+        val existing = repository.getAllItemIds() ?: return Result.retry()
+        (indexed - existing).forEach(vectorStore::deleteEmbeddingsForItem)
+
         var failures = 0
         for (item in repository.getActive()) {
             if (com.vaultbrain.core.common.security.DecoySessionState.isDecoy.value) {

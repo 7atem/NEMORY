@@ -56,10 +56,12 @@ final class DuplicateCaptureTests: XCTestCase {
         let secondResult = try await importDocument(text: text)
         let after = try Set(FileManager.default.contentsOfDirectory(atPath: folder))
         await delete(itemId)
+        let photoLeftBehind = FileManager.default.fileExists(atPath: path)
         try? FileManager.default.removeItem(atPath: path)
 
         XCTAssertEqual(secondResult, itemId)
         XCTAssertEqual(after, before)
+        XCTAssertFalse(photoLeftBehind, "Deleting an item must delete its photo")
         XCTAssertTrue(before.contains(URL(fileURLWithPath: path).lastPathComponent))
     }
 }

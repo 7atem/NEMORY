@@ -56,6 +56,7 @@ dependencies {
     ksp(libs.hilt.compiler.work)
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     implementation(project(":shared"))

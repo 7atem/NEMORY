@@ -124,6 +124,7 @@ func nemoryLensDisplayString(_ id: String) -> String {
     case "TRAVEL": return String(localized: "Travel")
     case "BUREAUCRACY": return String(localized: "Bureaucracy")
     case "MEDIA": return String(localized: "Watchlist")
+    case "GENERAL": return String(localized: "General")
     default: return id.capitalized
     }
 }
@@ -136,6 +137,7 @@ func nemoryLensDisplayName(_ id: String) -> LocalizedStringKey {
     case "TRAVEL": return "Travel"
     case "BUREAUCRACY": return "Bureaucracy"
     case "MEDIA": return "Watchlist"
+    case "GENERAL": return "General"
     default: return LocalizedStringKey(id.capitalized)
     }
 }

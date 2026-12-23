@@ -81,7 +81,14 @@
     <string name="settings_backup_failed">Backup failed</string>
     <string name="settings_backup_restore_failed">Restore failed</string>
     <string name="settings_backup_restored_reopen">Backup restored. Close and reopen Nemory now.</string>
-    <string name="settings_backup_exported_ios">Exported %1$d items (iOS compatible)</string>
+    <plurals name="settings_backup_exported_items">
+        <item quantity="one">Exported %1$d item.</item>
+        <item quantity="other">Exported %1$d items.</item>
+    </plurals>
+    <plurals name="settings_backup_files_left_out">
+        <item quantity="one">%1$d photo or PDF didn’t fit in this file. Use Export backup to keep everything.</item>
+        <item quantity="other">%1$d photos or PDFs didn’t fit in this file. Use Export backup to keep everything.</item>
+    </plurals>
     <string name="settings_backup_imported_portable">Imported %1$d items from portable backup</string>
     <string name="settings_backup_restore">Restore backup</string>
     <string name="settings_backup_passphrase">Backup passphrase</string>

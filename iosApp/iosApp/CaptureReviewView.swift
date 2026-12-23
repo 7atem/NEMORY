@@ -31,7 +31,8 @@ struct CaptureReviewView: View {
         ("HEALTH", "cross.case.fill", Color.red),
         ("TRAVEL", "airplane", Color.blue),
         ("BUREAUCRACY", "building.columns.fill", Color.purple),
-        ("MEDIA", "photo.on.rectangle.angled", Color.orange)
+        ("MEDIA", "photo.on.rectangle.angled", Color.orange),
+        ("GENERAL", "tray.fill", Color.gray)
     ]
 
     var body: some View {

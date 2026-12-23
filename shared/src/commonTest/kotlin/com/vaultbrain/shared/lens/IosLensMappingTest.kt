@@ -50,6 +50,13 @@ class IosLensMappingTest {
     }
 
     @Test
+    fun aMedicineBoxCountsAsASavedMedicine() {
+        val item = map(detail("""{"Document Type":"Medicine","Medication":"Algidol 500 mg"}"""))
+        assertEquals(Classification.PRESCRIPTION, item.classification)
+        assertEquals("Algidol 500 mg", item.medication)
+    }
+
+    @Test
     fun anAmountWithoutACurrencyMarkerIsNeverDollars() {
         val item = map(detail("""{"Total Amount":"48.20"}"""))
         assertClose(48.2, item.amount)

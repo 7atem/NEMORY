@@ -11,6 +11,7 @@ import coil.request.Options
 import com.vaultbrain.feature.capture.MediaVaultStorage
 import okio.buffer
 import okio.source
+import java.io.File
 
 class VaultMediaFetcher(
     private val options: Options,
@@ -27,14 +28,16 @@ class VaultMediaFetcher(
         )
     }
 
+    /**
+     * Registered for [File], not [Uri]: Coil turns every `file://` address into a file before it
+     * chooses a fetcher, so a Uri factory is never asked and the encrypted bytes fail to decode.
+     */
     class Factory(
         private val mediaVaultStorage: MediaVaultStorage
-    ) : Fetcher.Factory<Uri> {
-        override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
-            if (mediaVaultStorage.isVaultMedia(data)) {
-                return VaultMediaFetcher(options, data, mediaVaultStorage)
-            }
-            return null
+    ) : Fetcher.Factory<File> {
+        override fun create(data: File, options: Options, imageLoader: ImageLoader): Fetcher? {
+            val uri = Uri.fromFile(data)
+            return if (mediaVaultStorage.isVaultMedia(uri)) VaultMediaFetcher(options, uri, mediaVaultStorage) else null
         }
     }
 }
