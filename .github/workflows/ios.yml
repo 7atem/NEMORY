@@ -187,8 +187,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p iosApp/build
-          xcodebuild -version
-          xcodebuild -version | grep -q "^Xcode 27" || { echo "::error::The release app must be built with Xcode 27"; exit 1; }
+          version=$(xcodebuild -version)
+          echo "$version"
+          if [[ "$version" != "Xcode 27"* ]]; then
+            echo "::error::The release app must be built with Xcode 27"
+            exit 1
+          fi
       - name: Generate Xcode project
         run: |
           set -euo pipefail
