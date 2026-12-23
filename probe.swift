@@ -5,7 +5,6 @@ import Vision
 import FoundationModels
 #endif
 
-setvbuf(stdout, nil, _IOLBF, 0)
 func load(_ url: URL) -> CGImage? {
     guard let s = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
     return CGImageSourceCreateThumbnailAtIndex(s, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -20,6 +19,7 @@ func clean(_ s: String, _ n: Int = 1500) -> String { String(s.replacingOccurrenc
 
 @main struct Probe {
     static func main() async {
+        setvbuf(stdout, nil, _IOLBF, 0)
         if #available(macOS 26.0, *) {
             var r = RecognizeDocumentsRequest()
             print("DOCLANGS", r.supportedRecognitionLanguages.map { $0.maximalIdentifier })
