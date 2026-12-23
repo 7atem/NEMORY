@@ -135,6 +135,18 @@ class CaptureClassifierTest {
         assertEquals("GENERAL", CaptureClassifier.classify("Happy birthday", listOf("receipt")).lens)
     }
 
+    /** Text as Vision really read it from photographs, mistakes included. */
+    @Test
+    fun sortsTextAsItIsReadFromRealPhotos() {
+        fun type(text: String, vararg labels: String) = CaptureClassifier.classify(text, labels.toList()).documentType
+        assertEquals("Medicine", type("Algidol\nParacétamol 500 mg\n500 mg\n16 vomptima\nVole oral\n( PHARMACARE"))
+        assertEquals("Medicine", type("Amlovar\n5mg/ 160mg\n30\nFl-iched tablres\nVais arale | Oral route"))
+        assertEquals("Receipt", type("Tbl 10/1\nChk 2050\n1 Pork Burger\n28.00\n1 Braised Beef\n36.00\n134.00\nSUBTOTAL\n10% Serv Chg\n7% GST", "receipt"))
+        assertEquals("Receipt", type("ChickenTikka\n80.00-\nYellow Dal\n60.00-\nTL\n297 .\nCASH\n297.00", "receipt"))
+        assertEquals("Invoice", type("مؤسسة\nفاتورة\nرقم الفاتورة\nالأيبان: SA79659043661175961649\n٨٣٩,٥٧ ر.س\nالإجمالي"))
+        assertEquals("Document", type("CIGARETTE LENGTH\n85.0\nTOTAL R.T.D.\n24.80\nAPPROVED"))
+    }
+
     @Test
     fun watchlistNeedsMoreThanAPassingMention() {
         check("MEDIA/Recipe", "Chocolate cake recipe\nIngredients\n2 cups flour\n1 tsp salt\nPreheat the oven")

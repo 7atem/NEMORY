@@ -21,7 +21,7 @@ object CaptureClassifier {
     private const val PHRASE_POINTS = 3
     private const val MAX_SUPPORT = 5
 
-    private enum class Sign { AMOUNT, TOTAL, IBAN, FLIGHT, ROUTE, SEAT, DOSE, DOCTOR, LAB_UNIT, PASSPORT_CODE, LOOKS_LIKE_RECEIPT, LOOKS_LIKE_MEDICINE, LOOKS_LIKE_PASSPORT }
+    private enum class Sign { AMOUNT, TOTAL, PRICES, IBAN, FLIGHT, ROUTE, SEAT, DOSE, DOCTOR, LAB_UNIT, PASSPORT_CODE, LOOKS_LIKE_RECEIPT, LOOKS_LIKE_MEDICINE, LOOKS_LIKE_PASSPORT }
 
     private class Kind(
         val lens: String,
@@ -134,7 +134,8 @@ object CaptureClassifier {
             Kind(
                 "HEALTH", "Medicine",
                 "film-coated tablets, active ingredient, keep out of the reach of children, oral suspension, أقراص مغلفة, المادة الفعالة, بعيدا عن متناول الأطفال",
-                "tablet, capsule, syrup, cream, ointment, injection, أقراص, كبسولة, كبسولات, شراب, مرهم, حقن",
+                "tablet, capsule, syrup, cream, ointment, injection, oral, pharma, pharmaceuticals, paracetamol, paracétamol, ibuprofen, comprimés, gélules, " +
+                    "أقراص, كبسولة, كبسولات, شراب, مرهم, حقن, باراسيتامول, للأدوية",
                 mapOf(Sign.DOSE to 3, Sign.LOOKS_LIKE_MEDICINE to 3),
             ),
             Kind(
@@ -152,6 +153,9 @@ object CaptureClassifier {
                 "transfer, sent, recipient, beneficiary, reference, transaction, from account, to account, stc pay, vodafone cash, " +
                     "فودافون كاش, انستاباي, تحويل, المستفيد, المستلم, المرسل, رقم العملية, رقم المرجع",
                 mapOf(Sign.AMOUNT to 2, Sign.IBAN to 2),
+                // Invoices also print an IBAN and an amount.
+                requires = "transfer, transferred, transaction successful, money sent, instapay, stc pay, vodafone cash, " +
+                    "فودافون كاش, انستاباي, تحويل, التحويل, حوالة, عملية ناجحة, تمت العملية بنجاح, المستفيد",
             ),
             Kind(
                 "MONEY", "Bank Statement",
@@ -188,8 +192,8 @@ object CaptureClassifier {
             ),
             Kind(
                 "MONEY", "Invoice",
-                "invoice, فاتورة",
-                "total, subtotal, vat, amount due, bill to, due date, qty, quantity, unit price, invoice no, invoice number, tax, " +
+                "invoice, facture, فاتورة",
+                "total, subtotal, vat, amount due, bill to, due date, qty, quantity, unit price, invoice no, invoice number, tax, tva, montant, " +
                     "الإجمالي, المجموع, ضريبة, ضريبية, الكمية, السعر, رقم الفاتورة",
                 mapOf(Sign.AMOUNT to 1, Sign.TOTAL to 1, Sign.LOOKS_LIKE_RECEIPT to 1),
                 generic = true,
@@ -197,9 +201,9 @@ object CaptureClassifier {
             Kind(
                 "MONEY", "Receipt",
                 "receipt, thank you for shopping, customer copy, merchant copy, إيصال, شكرا لزيارتكم",
-                "total, subtotal, grand total, vat, tax, cash, change, qty, cashier, visa, mastercard, mada, card ending, approved, paid, " +
+                "total, subtotal, grand total, vat, tax, cash, change, qty, cashier, visa, mastercard, mada, card ending, approved, paid, gst, service charge, serv chg, " +
                     "الإجمالي, المجموع, ضريبة, نقدا, الكاشير, الكمية, المدفوع, الباقي",
-                mapOf(Sign.AMOUNT to 1, Sign.TOTAL to 2, Sign.LOOKS_LIKE_RECEIPT to 2),
+                mapOf(Sign.AMOUNT to 1, Sign.TOTAL to 2, Sign.PRICES to 1, Sign.LOOKS_LIKE_RECEIPT to 3),
                 generic = true,
             ),
             Kind(
@@ -325,7 +329,9 @@ object CaptureClassifier {
         val hasAmount = amount.containsMatchIn(text)
         if (hasAmount) add(Sign.AMOUNT)
         // Shops print the word and the number in separate columns, so they need not be on one line.
-        if (totalWords.any { it.isIn(words) } && (hasAmount || decimalNumber.containsMatchIn(text))) add(Sign.TOTAL)
+        val hasPrices = decimalNumber.findAll(text).take(3).count() == 3
+        if (hasPrices) add(Sign.PRICES)
+        if (totalWords.any { it.isIn(words) } && (hasAmount || hasPrices)) add(Sign.TOTAL)
         if (iban.containsMatchIn(text)) add(Sign.IBAN)
         if (flight.containsMatchIn(text)) add(Sign.FLIGHT)
         if (route.findAll(text).any { it.groupValues[1] in airports && it.groupValues[2] in airports }) add(Sign.ROUTE)

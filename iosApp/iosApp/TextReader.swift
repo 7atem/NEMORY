@@ -40,12 +40,15 @@ enum TextReader {
             case .timedOut: stalls.withLock { $0 += 1 }
             }
         }
-        // The fast level reads no Arabic and guesses at textures, so only confident lines count.
+        // The fast level turns Arabic into text like "L>J40 l oJ9>L9", so such lines are dropped.
         let fallback = await withTimeLimit(fastLimit) {
             await read(image, orientation: orientation, level: .fast)
         }
         guard case .finished(let lines?) = fallback else { return [] }
-        return lines.filter { $0.confidence >= 0.5 && $0.text.filter(\.isLetter).count >= 3 }
+        return lines.filter { line in
+            line.confidence >= 0.5 && line.text.filter(\.isLetter).count >= 3
+                && !line.text.contains { "<>".contains($0) }
+        }
     }
 
     /// Nil when the request fails; empty when the image has no text.
