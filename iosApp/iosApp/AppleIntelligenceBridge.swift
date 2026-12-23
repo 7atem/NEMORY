@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import shared
 
 #if canImport(FoundationModels)
