@@ -1,71 +1,71 @@
-// Temporary measurement: how Apple Vision reads English/Arabic text and which labels it offers.
+// Temporary measurement on public, labelled images: text reading, document reading, photo labels.
 import AppKit
 import Vision
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
-func render(_ lines: [String], size: CGFloat = 30, dark: Bool = false) -> CGImage {
-    let w = 900, h = 90 + lines.count * Int(size * 1.9)
-    let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
-                        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: false)
-    (dark ? NSColor.black : NSColor.white).setFill()
-    NSRect(x: 0, y: 0, width: w, height: h).fill()
-    for (i, l) in lines.enumerated() {
-        let rtl = l.unicodeScalars.contains { (0x600...0x6FF).contains($0.value) }
-        let p = NSMutableParagraphStyle(); p.alignment = rtl ? .right : .left
-        p.baseWritingDirection = rtl ? .rightToLeft : .leftToRight
-        (l as NSString).draw(in: NSRect(x: 40, y: CGFloat(h) - 50 - CGFloat(i + 1) * size * 1.9, width: 820, height: size * 1.8),
-            withAttributes: [.font: NSFont.systemFont(ofSize: size), .foregroundColor: dark ? NSColor.white : NSColor.black, .paragraphStyle: p])
-    }
-    NSGraphicsContext.restoreGraphicsState()
-    return ctx.makeImage()!
+setvbuf(stdout, nil, _IOLBF, 0)
+func load(_ url: URL) -> CGImage? {
+    guard let s = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+    return CGImageSourceCreateThumbnailAtIndex(s, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 1600] as CFDictionary)
 }
+func clean(_ s: String, _ n: Int = 1500) -> String { String(s.replacingOccurrences(of: "\n", with: " / ").prefix(n)) }
 
-let samples: [(String, [String])] = [
-    ("english", ["CARREFOUR CITY CENTRE", "TAX INVOICE", "Milk 1L 32.50", "Bread 18.00", "Total EGP 50.50", "Paid by card"]),
-    ("arabic", ["فاتورة ضريبية", "شركة الكهرباء", "المبلغ المستحق ٢٥٠ جنيه", "تاريخ الاستحقاق ٢٠٢٦/١٢/٣٠", "رقم الحساب ١٢٣٤٥٦"]),
-    ("mixed", ["InstaPay", "عملية ناجحة", "تم تحويل 1,500 جنيه", "Transfer to Ahmed Ali", "Reference 88213377"]),
-]
-let configs: [(String, [String], Bool, Bool)] = [
-    ("en,ar", ["en-US", "ar-SA"], false, true), ("en,ar no-correction", ["en-US", "ar-SA"], false, false),
-    ("ar,en", ["ar-SA", "en-US"], false, true), ("auto en,ar", ["en-US", "ar-SA"], true, true),
-    ("auto ar,en", ["ar-SA", "en-US"], true, true), ("en only", ["en-US"], false, true),
-]
-let probe = VNRecognizeTextRequest()
-print("OCR revision", probe.revision, "languages", (try? probe.supportedRecognitionLanguages()) ?? [])
-for (name, lines) in samples {
-    for size in [CGFloat(30), 13] {
-        let image = render(lines, size: size)
-        for (label, langs, auto, corr) in configs {
-            let r = VNRecognizeTextRequest()
-            r.recognitionLevel = .accurate; r.recognitionLanguages = langs
-            r.automaticallyDetectsLanguage = auto; r.usesLanguageCorrection = corr
-            do {
-                try VNImageRequestHandler(cgImage: image, options: [:]).perform([r])
-                print("OCR|\(name)|\(Int(size))px|\(label)|", (r.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: " / "))
-            } catch { print("OCR|\(name)|\(label)| ERROR \(error)") }
+#if compiler(>=6.4)
+@available(macOS 27.0, *)
+@Generable enum Kind { case receiptOrInvoice, bankOrPayment, travelDocument, prescriptionOrMedicine, medicalReport, identityDocument, contractOrCertificate, chatOrSocialPost, appScreen, photoOfPeople, photoOfFood, photoOfAnimal, photoOfPlace, otherPhoto, otherDocument }
+#endif
+
+@main struct Probe {
+    static func main() async {
+        if #available(macOS 26.0, *) {
+            var r = RecognizeDocumentsRequest()
+            print("DOCLANGS", r.supportedRecognitionLanguages.map { $0.maximalIdentifier })
+            r.textRecognitionOptions.recognitionLanguages = [Locale.Language(identifier: "ar-SA"), Locale.Language(identifier: "en-US")]
+            #if canImport(FoundationModels)
+            print("FM availability:", SystemLanguageModel.default.availability, "languages:", SystemLanguageModel.default.supportedLanguages.map { $0.minimalIdentifier }.sorted())
+            #endif
+        }
+        #if compiler(>=6.4)
+        print("COMPILER 6.4+")
+        #endif
+        let dir = URL(fileURLWithPath: CommandLine.arguments.count > 1 ? CommandLine.arguments.last! : "set")
+        let files = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).sorted { $0.path < $1.path }
+        for f in files {
+            guard let image = load(f) else { continue }
+            let name = f.deletingPathExtension().lastPathComponent
+            let t = VNRecognizeTextRequest(); t.recognitionLevel = .accurate; t.usesLanguageCorrection = true; t.recognitionLanguages = ["ar-SA", "en-US"]
+            let c = VNClassifyImageRequest()
+            let h = VNImageRequestHandler(cgImage: image, options: [:])
+            let t0 = Date(); try? h.perform([t]); let t1 = Date(); try? h.perform([c]); let t2 = Date()
+            let lines = (t.results ?? []).sorted { $0.boundingBox.maxY > $1.boundingBox.maxY }.compactMap { $0.topCandidates(1).first?.string }
+            print("TEXT|\(name)|\(Int(t1.timeIntervalSince(t0) * 1000))ms|", clean(lines.joined(separator: "\n")))
+            let labels = (c.results ?? []).filter { $0.hasMinimumRecall(0.01, forPrecision: 0.7) }
+            print("LABEL|\(name)|\(Int(t2.timeIntervalSince(t1) * 1000))ms|", labels.map { "\($0.identifier)\($0.hasMinimumRecall(0.01, forPrecision: 0.9) ? "*" : "")=\(String(format: "%.2f", $0.confidence))" }.joined(separator: ","))
+            if #available(macOS 26.0, *), !name.hasPrefix("GENERAL") {
+                var r = RecognizeDocumentsRequest()
+                r.textRecognitionOptions.recognitionLanguages = [Locale.Language(identifier: "ar-SA"), Locale.Language(identifier: "en-US")]
+                let d0 = Date()
+                do {
+                    let obs = try await r.perform(on: image)
+                    let doc = obs.first?.document
+                    print("DOC|\(name)|\(Int(Date().timeIntervalSince(d0) * 1000))ms|tables=\(doc?.tables.count ?? 0)|", clean(doc?.text.transcript ?? "", 700))
+                } catch { print("DOC|\(name)| ERROR \(error)") }
+            }
+            #if compiler(>=6.4)
+            if #available(macOS 27.0, *), SystemLanguageModel.default.isAvailable {
+                do {
+                    let m0 = Date()
+                    let out = try await LanguageModelSession().respond(generating: Kind.self, options: GenerationOptions(samplingMode: .greedy)) {
+                        "Choose what this picture is:"
+                        Attachment(image)
+                    }
+                    print("MODEL|\(name)|\(Int(Date().timeIntervalSince(m0) * 1000))ms|", out.content)
+                } catch { print("MODEL|\(name)| ERROR \(error)") }
+            }
+            #endif
         }
     }
 }
-func classify(_ image: CGImage, _ name: String) {
-    let r = VNClassifyImageRequest()
-    do {
-        try VNImageRequestHandler(cgImage: image, options: [:]).perform([r])
-        let top = (r.results ?? []).filter { $0.confidence > 0.1 }.prefix(12).map { "\($0.identifier)=\(String(format: "%.2f", $0.confidence)) p70=\($0.hasMinimumRecall(0.01, forPrecision: 0.7)) p90=\($0.hasMinimumRecall(0.01, forPrecision: 0.9))" }
-        print("LABEL|\(name)|", top.joined(separator: "; "))
-    } catch { print("LABEL|\(name)| ERROR \(error)") }
-}
-for (name, lines) in samples { classify(render(lines), name) }
-classify(render(["Hi, are you coming tonight?", "Yes, see you at 8", "Great!"], dark: true), "chat")
-let dirs = ["/System/Library/Desktop Pictures", "/Library/User Pictures", "/System/Library/Desktop Pictures/.thumbnails", "/System/Library/CoreServices/DefaultDesktop.heic"]
-var shown = 0
-for d in dirs {
-    let e = FileManager.default.enumerator(atPath: d)
-    while let f = e?.nextObject() as? String, shown < 60 {
-        guard ["heic", "jpg", "png", "tif", "jpeg"].contains((f as NSString).pathExtension.lowercased()),
-              let s = CGImageSourceCreateWithURL(URL(fileURLWithPath: d + "/" + f) as CFURL, nil),
-              let i = CGImageSourceCreateThumbnailAtIndex(s, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 900] as CFDictionary) else { continue }
-        shown += 1; classify(i, f)
-    }
-}
-print("IDENTIFIERS", ((try? VNClassifyImageRequest().supportedIdentifiers()) ?? []).joined(separator: ","))

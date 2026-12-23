@@ -1,13 +1,27 @@
 name: Vision probe
 on: push
 jobs:
-  probe:
+  measure:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15-intel]
+        os: [xcode-27, macos-26]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: swift probe.swift
+      - run: python3 sets.py set
+      - run: swift --version && swiftc -parse-as-library -O probe.swift -o probe && ./probe set
+  app-xcode27:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: feat/enhance-max }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: xcodebuild -version && brew install xcodegen
+      - run: cd iosApp && xcodegen generate
+      - run: |
+          set -o pipefail
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|warning: unre|BUILD|FAILED|What went wrong" | tail -40
