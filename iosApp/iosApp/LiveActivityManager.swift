@@ -142,10 +142,13 @@ final class LiveActivityManager: ObservableObject {
 
     func stopFlightLiveActivity() {
         self.isFlightActivityActive = false
-        let activity = self.flightActivity
+        guard let id = self.flightActivity?.id else { return }
         self.flightActivity = nil
-        Task { @MainActor in
-            await activity?.end(nil, dismissalPolicy: .immediate)
+        // Looked up again by id: an Activity must not be shared between the main actor and this task.
+        Task.detached {
+            for activity in Activity<FlightLiveActivityAttributes>.activities where activity.id == id {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
         }
     }
 
@@ -184,10 +187,13 @@ final class LiveActivityManager: ObservableObject {
 
     func stopDeliveryLiveActivity() {
         self.isDeliveryActivityActive = false
-        let activity = self.deliveryActivity
+        guard let id = self.deliveryActivity?.id else { return }
         self.deliveryActivity = nil
-        Task { @MainActor in
-            await activity?.end(nil, dismissalPolicy: .immediate)
+        // Looked up again by id: an Activity must not be shared between the main actor and this task.
+        Task.detached {
+            for activity in Activity<DeliveryLiveActivityAttributes>.activities where activity.id == id {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
         }
     }
 
