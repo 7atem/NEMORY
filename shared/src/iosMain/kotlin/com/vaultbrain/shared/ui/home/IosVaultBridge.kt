@@ -30,6 +30,7 @@ object IosVaultBridge {
         VaultRepository(
             database,
             com.vaultbrain.shared.embeddings.SemanticSearch(com.vaultbrain.shared.embeddings.IosEmbeddingAssets::load),
+            currentMediaPath = { mediaStorage.currentPath(it) },
         )
     }
     private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
@@ -140,7 +141,10 @@ object IosVaultBridge {
     }
 
     fun deleteItem(id: String, onDone: () -> Unit) = launchGuardedWrite(onDone) {
-        repository.deleteItem(id)
+        // The photo goes with the document; the row alone would leave the image on the phone.
+        repository.deleteItem(id)?.let { fileName ->
+            withContext(Dispatchers.Default) { mediaStorage.deleteMedia(fileName) }
+        }
     }
 
     // region Search, archive, notes

@@ -29,3 +29,13 @@ interface MediaVaultStorage {
 
 /** CompositionLocal for providing the platform-specific MediaVaultStorage. */
 val LocalMediaVaultStorage = androidx.compose.runtime.staticCompositionLocalOf<MediaVaultStorage?> { null }
+
+/**
+ * Where a stored file is now. iOS can move an app's folder when it updates, so the full path saved
+ * with an item stops working while the file itself is intact. Paths outside the vault are unchanged.
+ */
+internal fun currentMediaPath(storedPath: String, vaultDirectory: String): String {
+    val folder = "/" + vaultDirectory.substringAfterLast('/') + "/"
+    val fileName = storedPath.substringAfterLast('/')
+    return if (folder in storedPath && fileName.isNotBlank()) "$vaultDirectory/$fileName" else storedPath
+}

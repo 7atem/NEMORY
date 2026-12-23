@@ -3,6 +3,7 @@ package com.vaultbrain.feature.capture
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.vaultbrain.core.common.media.VaultMediaStore
 import com.vaultbrain.core.common.security.DecoySessionState
 import com.vaultbrain.core.security.KeystoreManager
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -29,7 +30,7 @@ import javax.inject.Singleton
 class MediaVaultStorage @Inject constructor(
     @ApplicationContext private val context: Context,
     private val keystoreManager: KeystoreManager
-) {
+) : VaultMediaStore {
     val mediaDirectory: File
         get() = if (DecoySessionState.isDecoy.value) {
             File(context.noBackupFilesDir, "vault_media_decoy").apply { mkdirs() }
@@ -87,10 +88,32 @@ class MediaVaultStorage @Inject constructor(
      * Checks whether a URI belongs to the vault media store.
      */
     fun isVaultMedia(uri: Uri): Boolean {
-        val file = uri.takeIf { it.scheme == "file" }?.path?.let(::File) ?: return false
+        val file = localFile(uri) ?: return false
         val realCanonical = runCatching { realMediaDirectory.canonicalFile }.getOrNull() ?: return false
         val fileCanonical = runCatching { file.canonicalFile }.getOrNull() ?: return false
         return fileCanonical.startsWith(realCanonical)
+    }
+
+    override suspend fun read(uri: String): ByteArray? = withContext(Dispatchers.IO) {
+        val parsed = Uri.parse(uri)
+        if (!isVaultMedia(parsed)) return@withContext null
+        openInputStream(parsed)?.use { it.readBytes() }
+    }
+
+    override suspend fun store(bytes: ByteArray, extension: String): String = withContext(Dispatchers.IO) {
+        check(!DecoySessionState.isDecoy.value) { "Cannot store media during a decoy session" }
+        val destination = File(mediaDirectory, "${UUID.randomUUID()}.$extension")
+        destination.writeBytes(encryptBytes(bytes))
+        Uri.fromFile(destination).toString()
+    }
+
+    /**
+     * Permanently deletes a stored file. Files outside the vault media store are never touched.
+     */
+    suspend fun delete(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        if (!isVaultMedia(uri)) return@withContext false
+        val file = uri.path?.let(::File)?.takeIf(File::isFile) ?: return@withContext false
+        runCatching { file.delete() }.getOrDefault(false)
     }
 
     /**
@@ -102,7 +125,7 @@ class MediaVaultStorage @Inject constructor(
             return null
         }
 
-        val file = uri.takeIf { it.scheme == "file" }?.path?.let(::File)
+        val file = localFile(uri)
         if (file != null && file.exists()) {
             val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
             if (isEncrypted(bytes)) {
@@ -131,6 +154,10 @@ class MediaVaultStorage @Inject constructor(
             else -> null
         }
     }
+
+    /** Older portable restores saved a bare path instead of a `file://` URI. */
+    private fun localFile(uri: Uri): File? =
+        uri.takeIf { it.scheme == "file" || it.scheme == null }?.path?.takeIf(String::isNotEmpty)?.let(::File)
 
     private fun isEncrypted(bytes: ByteArray): Boolean {
         if (bytes.size < HEADER_SIZE) return false

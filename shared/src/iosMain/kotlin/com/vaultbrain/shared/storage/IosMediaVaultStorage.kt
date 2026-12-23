@@ -42,6 +42,9 @@ class IosMediaVaultStorage : MediaVaultStorage {
         vaultDir
     }
 
+    /** The file's path in this installation; see [currentMediaPath]. */
+    fun currentPath(storedPath: String): String = currentMediaPath(storedPath, vaultDirectory)
+
     override suspend fun saveMedia(fileName: String, payload: ByteArray): String {
         if (com.vaultbrain.shared.security.DecoySessionState.isDecoy) {
             throw IllegalStateException("Cannot save media during a decoy session")

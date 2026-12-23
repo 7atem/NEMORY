@@ -69,6 +69,21 @@ class MediaVaultStorageTest {
     }
 
     @Test
+    fun `delete removes a vault file and nothing outside the vault`() = runTest {
+        val outside = File(cacheDir, "outside.jpg").apply { writeBytes(byteArrayOf(1)) }
+        val source = File(tempFolder.newFolder("incoming"), "id.jpg").apply { writeBytes(byteArrayOf(2)) }
+        val stored = storage.import(Uri.fromFile(source))
+
+        assertFalse(storage.delete(Uri.fromFile(outside)))
+        assertTrue(outside.exists())
+        assertFalse(storage.delete(Uri.fromFile(File(noBackupDir, "vault_media"))))
+
+        assertTrue(storage.delete(stored))
+        assertFalse(File(stored.path!!).exists())
+        assertFalse(storage.delete(stored))
+    }
+
+    @Test
     fun `encrypted import and openInputStream roundtrip preserves bytes`() = runTest {
         val testData = "CONFIDENTIAL_NATIONAL_ID_PAYLOAD_12345".toByteArray()
         val incomingFile = File(cacheDir, "temp_scan.jpg").apply { writeBytes(testData) }

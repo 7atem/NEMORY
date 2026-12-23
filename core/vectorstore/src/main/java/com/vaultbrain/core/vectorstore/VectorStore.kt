@@ -76,6 +76,17 @@ class VectorStore @Inject constructor(
         }
     }
 
+    /** Ids of every item that has vectors, including items that no longer exist in the vault. */
+    fun indexedItemIds(): Set<String> {
+        if (DecoySessionState.isDecoy.value) return emptySet()
+        return runCatching {
+            val box = embeddingBox ?: return emptySet()
+            box.query().build().use { query ->
+                query.property(VaultEmbedding_.itemId).distinct().findStrings().orEmpty().toSet()
+            }
+        }.getOrDefault(emptySet())
+    }
+
     /**
      * Finds the top-k nearest neighbors for a query vector.
      *

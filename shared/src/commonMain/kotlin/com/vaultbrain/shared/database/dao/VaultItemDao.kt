@@ -35,6 +35,13 @@ interface VaultItemDao {
     @Query("DELETE FROM vault_items WHERE id = :id")
     suspend fun deleteById(id: String)
 
+    @Query("SELECT id FROM vault_items")
+    suspend fun getAllIds(): List<String>
+
+    /** Items, archived and hidden ones included, whose photo is the stored file [fileName]. */
+    @Query("SELECT COUNT(*) FROM vault_items WHERE captured_image_uri IS NOT NULL AND instr(captured_image_uri, :fileName) > 0")
+    suspend fun countItemsUsingMedia(fileName: String): Int
+
     @Query("SELECT * FROM vault_items WHERE id = :id")
     suspend fun getById(id: String): VaultItemEntity?
 
