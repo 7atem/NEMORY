@@ -62,6 +62,9 @@ android {
                 cppFlags("-std=c++17")
                 arguments(
                     "-DCMAKE_BUILD_TYPE=Release",
+                    // Google Play and Android 15+ devices with 16 KB memory pages need aligned
+                    // libraries; NDK 27 still builds for 4 KB unless asked.
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
                     "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--strip-all",
                     "-DGGML_NATIVE=OFF",
                     "-DGGML_OPENMP=OFF"
